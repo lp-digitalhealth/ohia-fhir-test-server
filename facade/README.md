@@ -57,7 +57,7 @@ Environment variables (see `src/main/resources/application.yml`): `API_TOKEN`, `
 
 ```bash
 cd facade
-mvn test          # 283 tests, no network or Docker needed
+mvn test          # 287 tests, no network or Docker needed
 mvn package       # builds target/ohia-facade-0.1.0.jar
 ```
 
@@ -83,6 +83,10 @@ Docker (as the compose file does it): `docker compose build facade`.
 - **`GET /ode/payer/notifications?referralId=&limit=`** lists the provider-to-payer notices found in received referrals, newest first; `referralId` is an exact match on the referral's `urn:ohia:referral-id`. The notice travels inside the referral Bundle (F17). What counts as one is this server's own rule: a `Communication` that is `basedOn` a `ServiceRequest` and has an `Organization` recipient (`PayerNotifications`).
 - **The page** has a "View as" switch. Developer: the tabs above plus "All exchanges" and per-receipt checks. Receiving practice: referral requests, then the request and the clinical data that came with it. Dental plan: the notices, with find-by-referral-id. All three are read-only. Every value from a payload is inserted as text; resources are indexed in maps with no prototype.
 - Browser check: `e2e/roles_check.js` (run `run_uc07_receive_e2e.py` and `run_uc04a_e2e.py` first). Tester case: `payer-notice` in `ohia-facade-tester`.
+
+## UC03 replay: physician and family views
+
+`POST /ode/admin/seed-story/uc03` loads the five cumulative UC03 interaction Bundles from the data repository at the commit pinned in `facade.story.data-ref` (all checked first; nothing is stored if one fails; nothing goes to HAPI). `GET /ode/story/uc03` reports what is loaded and `GET /ode/story/uc03/steps/{n}` returns one step. The page's Physician and Family workspaces draw from these and are labelled as a replay, not a live exchange. To change the data, change the pin.
 
 ## Oral claims-sharing EOBs (read and search)
 

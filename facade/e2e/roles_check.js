@@ -156,9 +156,33 @@ function writeHostile() {
   check('no script error on the page', errors.filter((e) => !/Content Security Policy|Failed to load resource/.test(e)).length === 0, errors.join(' | '));
   await page.screenshot({ path: path.join(SHOTS, 'practice-hostile.png'), fullPage: true });
 
+  // ---- UC03 replay: the physician's chart and the family's phone (needs the story loaded, or a reachable data host)
+  await page.click('#role-physician');
+  check('the replay bar shows and says it is not a live exchange', await page.locator('#story-bar').isVisible() && (await page.locator('#story-bar').innerText()).includes('not a live exchange'));
+  await page.waitForSelector('#physician .blank, #phys-tab-referral');
+  if (await page.locator('#story-load').isVisible()) { await page.click('#story-load'); }
+  await page.waitForSelector('#phys-tab-referral', { timeout: 30000 });
+  let phys = await page.locator('#physician').evaluate((n) => n.textContent);
+  check('step 1: the referral is sent and no result has come back', phys.includes('Timothy Jones') && phys.includes('REF-2026-UC03-001') && phys.includes('No result yet') && !phys.includes('K05.211'));
+  await page.click('#story-step-4');
+  await page.waitForFunction(() => document.querySelector('#physician').textContent.includes('K05.211'));
+  phys = await page.locator('#physician').evaluate((n) => n.textContent);
+  check('step 4: the dentist\'s summary, new diagnosis, treatment and care plan are in the chart', phys.includes('Gingivitis has progressed') && phys.includes('D4341') && phys.includes('Six-month periodontal recall') && phys.includes('Referral closed'));
+  check('step 4: the alert raised by the dentist is marked as new from dental, and the other summary is mentioned', phys.includes('New from dental: Active periodontal disease') && phys.includes('pediatric endocrinologist'));
+  await page.screenshot({ path: path.join(SHOTS, 'physician.png'), fullPage: true });
+  await page.click('#role-family');
+  await page.waitForSelector('#family .phone');
+  let fam = await page.locator('#family .phone').innerText();
+  check('the family sees the visit complete and the care plan at step 4', fam.includes('Dental visit complete') && fam.includes('Six-month periodontal recall') && (await page.locator('#family ol.tracker li.on').count()) === 4);
+  await page.click('#story-step-3');
+  await page.waitForFunction(() => document.querySelector('#family').textContent.includes('Step 3'));
+  fam = await page.locator('#family .phone').innerText();
+  check('at the dental visit the phone shows nothing new, and the page says the family is not notified', !fam.includes('Dental visit complete') && !fam.toLowerCase().includes('periodontitis') && (await page.locator('#family .family-side').evaluate((n) => n.textContent)).includes('Nothing is sent to the family'));
+  await page.screenshot({ path: path.join(SHOTS, 'family.png'), fullPage: true });
+
   // ---- forgetting the token empties the new views
   await page.click('#forget');
-  check('"Forget token" empties the practice and plan views', (await page.locator('#inbox').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#chart').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#payer-feed').evaluate((n) => n.textContent)).trim() === '');
+  check('"Forget token" empties the practice, plan, physician and family views', (await page.locator('#inbox').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#chart').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#payer-feed').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#physician').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#family').evaluate((n) => n.textContent)).trim() === '');
 
   await browser.close();
   const failed = results.filter((r) => !r[1]).length;

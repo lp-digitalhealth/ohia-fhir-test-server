@@ -657,7 +657,7 @@
   function day(value) {
     var v = str(value);
     if (!v) { return ''; }
-    return v.length <= 10 ? v : clock(v);
+    return clock(v);
   }
 
   function noteText(r) { return arr(obj(r).note).map(function (n) { return str(obj(n).text); }).filter(Boolean).join(' '); }
@@ -717,7 +717,7 @@
 
   // ---------------------------------------------------------------- roles
 
-  var ROLES = ['developer', 'practice', 'payer'];
+  var ROLES = ['developer', 'practice', 'payer', 'physician', 'family'];
   var currentRole = 'developer';
 
   function showRole(name) {
@@ -726,9 +726,11 @@
       $('role-view-' + r).hidden = r !== name;
       $('role-' + r).setAttribute('aria-pressed', r === name ? 'true' : 'false');
     });
+    $('story-bar').hidden = name !== 'physician' && name !== 'family';
     if (!token) { say('Enter the access token first.', true); return; }
     if (name === 'practice') { loadInbox(); }
     if (name === 'payer') { loadPayer(''); }
+    if (name === 'physician' || name === 'family') { loadStory(); }
   }
 
   // Opens one received exchange in the developer's view, from any other view.
@@ -847,6 +849,9 @@
   function priorityKind(p) { return p === 'routine' ? 'calm' : (p === 'urgent' || p === 'asap' || p === 'stat' ? 'hot' : ''); }
 
   function clock(iso) {
+    // a date with no time is shown as that calendar day, never shifted by the reader's time zone
+    var only = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+    if (only) { return new Date(Number(only[1]), Number(only[2]) - 1, Number(only[3])).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
     var d = new Date(iso);
     if (isNaN(d.getTime())) { return String(iso); }
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -1381,6 +1386,368 @@
     $('payer-detail-card').scrollIntoView();
   }
 
+  // ---------------------------------------------------------------- UC03 replay: the story the physician and the family see
+  //
+  // These two seats are drawn from the published UC03 test data (cumulative Bundles, one per interaction), loaded by
+  // the organizer. Nothing here was exchanged with this server; the bar above the view says so.
+
+  var STEPS = [
+    { name: 'Referral', providers: 'At the well-child visit the pediatrician finds gum disease in a child with Type 1 diabetes and refers him to a pediatric dentist through the state health information exchange.', family: true },
+    { name: 'Records ahead', providers: 'A week before the visit, the pediatrician’s records (diabetes, insulin pump, medications) go to the dental office through the exchange, so the dentist does not start from a blank chart.', family: false },
+    { name: 'Dental visit', providers: 'The dentist examines and treats the child. The plan’s authorization for the treatment is requested and approved during the visit.', family: false },
+    { name: 'Summary back', providers: 'The dentist’s summary goes to the pediatrician and, separately, to the endocrinologist. The referral is closed.', family: true },
+    { name: 'Billing', providers: 'The dental office bills the plan for the visit.', family: false }
+  ];
+  var story = { loaded: false, step: 1, steps: 0, idx: null };
+
+  function loadStory() {
+    return api('/ode/story/uc03').then(function (r) { return r.json(); }).then(function (st) {
+      story.loaded = !!st.loaded;
+      story.steps = st.loaded ? Math.min(st.entries.length, STEPS.length) : 0;
+      $('story-load').hidden = story.loaded;
+      $('story-status').textContent = st.loaded ? 'Data version ' + String(st.ref).slice(0, 7) : 'The UC03 data is not loaded yet.';
+      var host = $('story-steps');
+      clear(host);
+      for (var n = 1; n <= story.steps; n++) { host.appendChild(stepButton(n)); }
+      if (!story.loaded) {
+        clear($('physician'));
+        clear($('family'));
+        $('physician').appendChild(el('p', 'Load the UC03 data to see the physician’s chart.', 'blank'));
+        $('family').appendChild(el('p', 'Load the UC03 data to see what the family sees.', 'blank'));
+        return null;
+      }
+      if (story.step > story.steps) { story.step = 1; }
+      return pickStep(story.step);
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function stepButton(n) {
+    var b = el('button', null, 'story-step');
+    b.type = 'button';
+    b.id = 'story-step-' + n;
+    b.appendChild(el('span', String(n), 'story-n'));
+    b.appendChild(el('span', STEPS[n - 1].name));
+    b.addEventListener('click', function () { pickStep(n); });
+    return b;
+  }
+
+  function pickStep(n) {
+    story.step = n;
+    for (var i = 1; i <= story.steps; i++) { $('story-step-' + i).setAttribute('aria-pressed', i === n ? 'true' : 'false'); }
+    return fetch('/ode/story/uc03/steps/' + n, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : failure(r); })
+      .then(function (bundle) {
+        story.idx = indexBundle(bundle);
+        renderPhysician(story.idx, n);
+        renderFamily(story.idx, n);
+        say('');
+      }).catch(function (e) { say(e.message, true); });
+  }
+
+  function seedStory() {
+    $('story-load').disabled = true;
+    say('Loading the UC03 data from the data repository...');
+    return apiPost('/ode/admin/seed-story/uc03').then(function () { return loadStory(); })
+      .catch(function (e) { say(e.message, true); }).then(function () { $('story-load').disabled = false; });
+  }
+
+  // What the cumulative Bundle says has happened so far, as the referring physician would track it.
+  function storyFacts(idx) {
+    var f = referralOf(idx);
+    var sr = obj(all(idx, 'ServiceRequest').filter(function (s) { return arr(s.category).some(function (c) { return concept(c).toLowerCase().indexOf('referral') >= 0; }); })[0] || all(idx, 'ServiceRequest')[0]);
+    var srKey = 'ServiceRequest/' + str(sr.id);
+    var task = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference) === srKey; })[0] || null;
+    var appointment = all(idx, 'Appointment')[0] || null;
+    var recordsTask = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference).indexOf('Bundle/') === 0; })[0] || null;
+    var summaries = all(idx, 'ClinicalImpression');
+    var mine = summaries.filter(function (c) { return concept(c.code).toLowerCase().indexOf('referring') >= 0; })[0] || summaries[0] || null;
+    var visits = all(idx, 'Encounter').filter(function (e) { return str(e.id) !== refKey(obj(sr.encounter).reference).split('/')[1]; });
+    var closed = !!task && str(task.status) === 'completed';
+    var events = [];
+    function ev(when, text, kind) { if (str(when)) { events.push({ when: str(when), text: text, kind: kind || '' }); } }
+    ev(sr.authoredOn, 'Referral ordered by ' + (display(idx, sr.requester) || 'the referring provider') + ' and sent to ' + (display(idx, arr(sr.performer)[0]) || 'the dental practice'), 'sent');
+    if (appointment) { ev(appointment.created, 'Dental appointment booked for ' + clock(appointment.start), 'ok'); }
+    if (recordsTask) { ev(recordsTask.lastModified, 'Medical records delivered to ' + (display(idx, recordsTask.owner) || 'the dental practice'), 'ok'); }
+    visits.forEach(function (e) { ev(obj(e.period).start, 'Seen at ' + (display(idx, e.serviceProvider) || 'the dental practice'), 'ok'); });
+    if (mine) { ev(mine.date, 'Dental summary received from ' + (display(idx, mine.assessor) || 'the dentist'), 'ok'); }
+    if (closed) { ev(task.lastModified, 'Referral closed: ' + (concept(task.businessStatus) || 'completed'), 'done'); }
+    events.sort(function (a, b) { return new Date(a.when).getTime() - new Date(b.when).getTime(); });
+    return { f: f, sr: sr, task: task, appointment: appointment, recordsTask: recordsTask, summaries: summaries, mine: mine, closed: closed, events: events };
+  }
+
+  function recordHeader(idx, f, extra) {
+    var patient = obj(all(idx, 'Patient')[0]);
+    var head = el('div', null, 'patient');
+    var id = el('div', null, 'patient-id');
+    id.appendChild(el('span', (f.patient || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(), 'avatar'));
+    var names = el('div');
+    names.appendChild(el('p', f.patient || 'Patient not named', 'patient-name'));
+    var yrs = age(f.birthDate);
+    names.appendChild(el('p', [f.birthDate ? 'DOB ' + f.birthDate : '', yrs ? yrs + ' yrs' : '', f.gender].filter(Boolean).join('  ·  '), 'patient-sub'));
+    names.appendChild(el('p', [str(obj(arr(patient.identifier)[0]).value) ? 'MRN ' + str(obj(arr(patient.identifier)[0]).value) : '', f.phone].filter(Boolean).join('  ·  '), 'patient-contact'));
+    id.appendChild(names);
+    head.appendChild(id);
+    var strip = el('div', null, 'patient-strip');
+    extra(strip);
+    head.appendChild(strip);
+    return head;
+  }
+
+  function renderPhysician(idx, step) {
+    var host = $('physician');
+    clear(host);
+    var s = storyFacts(idx);
+    var f = s.f;
+    var guardian = all(idx, 'RelatedPerson').filter(function (p) { return arr(p.relationship).some(function (r) { return concept(r).toLowerCase().indexOf('guardian') >= 0; }); })[0];
+    host.appendChild(recordHeader(idx, f, function (strip) {
+      field(strip, 'Primary care', f.from);
+      field(strip, 'Insurance', f.plan || f.payer);
+      field(strip, 'Member ID', f.memberId);
+      if (guardian) { field(strip, 'Guardian', concept(arr(guardian.relationship)[0]) + (str(obj(arr(guardian.telecom)[0]).value) ? ', ' + str(obj(arr(guardian.telecom)[0]).value) : '')); }
+    }));
+
+    var problems = all(idx, 'Condition');
+    var meds = all(idx, 'MedicationRequest').concat(all(idx, 'MedicationStatement'));
+    var devices = all(idx, 'Device');
+    var flags = all(idx, 'Flag');
+    var requesterOrg = organizationOf(idx, s.sr.requester);
+    function fromDental(resource, who) { var name = display(idx, who); return !!name && !!s.mine && name.split(' — ')[0] === display(idx, s.mine.assessor).split(' — ')[0]; }
+
+    var alerts = el('div', null, 'alerts');
+    alerts.appendChild(el('span', 'Alerts', 'alerts-label'));
+    if (!flags.length) { alerts.appendChild(chip('None', 'plain')); }
+    flags.forEach(function (x) {
+      var c = chip((fromDental(x, x.author) ? 'New from dental: ' : '') + concept(x.code), 'hot');
+      alerts.appendChild(c);
+    });
+    host.appendChild(alerts);
+
+    var tabs = el('div', null, 'rec-tabs');
+    tabs.setAttribute('role', 'tablist');
+    var panels = el('div', null, 'rec-panels');
+    var keys = [];
+    function tab(key, label, count, fresh) {
+      var b = el('button', null, 'rec-tab');
+      b.type = 'button';
+      b.id = 'phys-tab-' + key;
+      b.setAttribute('role', 'tab');
+      b.appendChild(el('span', label));
+      if (count !== undefined) { b.appendChild(el('span', String(count), 'count' + (fresh ? ' fresh' : ''))); }
+      var p = el('div', null, 'rec-panel');
+      p.id = 'phys-panel-' + key;
+      p.setAttribute('role', 'tabpanel');
+      keys.push(key);
+      b.addEventListener('click', function () { pick(key); });
+      tabs.appendChild(b);
+      panels.appendChild(p);
+      return p;
+    }
+    function pick(key) {
+      keys.forEach(function (k) {
+        $('phys-panel-' + k).hidden = k !== key;
+        $('phys-tab-' + k).setAttribute('aria-selected', k === key ? 'true' : 'false');
+      });
+    }
+    var pRef = tab('referral', 'Referral tracking');
+    var pResult = tab('result', 'Consult result', s.mine ? 1 : 0, !!s.mine);
+    var pChart = tab('chart', 'Chart', problems.length + meds.length + devices.length);
+    var pTeam = tab('team', 'Care team');
+    host.appendChild(tabs);
+
+    var gain = el('p', null, 'provenance');
+    if (s.mine) {
+      var given = arr(obj(arr(s.mine.investigation)[0]).item).length;
+      gain.appendChild(el('strong', 'The dentist’s findings came back as data, ' + clock(s.mine.date) + '. '));
+      gain.appendChild(el('span', given + ' procedure(s), ' + arr(s.mine.finding).length + ' new diagnosis, a care plan and ' + flags.filter(function (x) { return fromDental(x, x.author); }).length
+        + ' new alert arrived ready to file in this chart. No fax to chase, nothing to scan or retype.'));
+    } else {
+      gain.appendChild(el('strong', 'Referral sent electronically' + (s.appointment ? ' and booked.' : '.') + ' '));
+      gain.appendChild(el('span', 'The dental office received the reason, the diagnoses and the diabetes alert with it. Status updates below arrive without a phone call.'));
+    }
+    host.appendChild(gain);
+    host.appendChild(panels);
+
+    // ---- Referral tracking
+    var cols = el('div', null, 'two-col');
+    var order = el('section', null, 'block');
+    var oh = el('div', null, 'block-head');
+    oh.appendChild(el('h3', 'Referral order'));
+    oh.appendChild(chip(s.closed ? 'Closed, result received' : s.appointment ? 'Scheduled' : 'Sent', s.closed ? 'good' : 'calm'));
+    order.appendChild(oh);
+    var dl = el('dl', null, 'facts pad');
+    fact(dl, 'Referred to', f.to);
+    fact(dl, 'For', f.service);
+    dl.appendChild(el('dt', 'Diagnoses'));
+    var why = el('dd');
+    f.reasons.forEach(function (c) {
+      var line = el('div');
+      var cut = c.indexOf(': ');
+      if (cut > 0) { line.appendChild(el('span', c.slice(0, cut), 'code')); line.appendChild(el('span', ' ' + c.slice(cut + 2))); } else { line.textContent = c; }
+      why.appendChild(line);
+    });
+    dl.appendChild(why);
+    fact(dl, 'Priority', f.priority);
+    fact(dl, 'Ordered', day(f.asked));
+    if (s.appointment) { fact(dl, 'Appointment', clock(s.appointment.start)); }
+    fact(dl, 'Referral ID', str(obj(arr(s.sr.identifier)[0]).value));
+    order.appendChild(dl);
+    cols.appendChild(order);
+
+    var track = el('section', null, 'block');
+    var th = el('div', null, 'block-head');
+    th.appendChild(el('h3', 'Tracking'));
+    track.appendChild(th);
+    var line = el('ol', null, 'timeline');
+    s.events.forEach(function (e) {
+      var li = el('li', null, e.kind);
+      li.appendChild(el('span', clock(e.when), 'when'));
+      li.appendChild(el('span', e.text, 'what'));
+      line.appendChild(li);
+    });
+    if (!s.closed) {
+      var wait = el('li', null, 'waiting');
+      wait.appendChild(el('span', '', 'when'));
+      wait.appendChild(el('span', s.appointment ? 'Waiting for the dental visit and its result' : 'Waiting for the dental office to schedule', 'what'));
+      line.appendChild(wait);
+    }
+    track.appendChild(line);
+    cols.appendChild(track);
+    pRef.appendChild(cols);
+
+    // ---- Consult result
+    if (!s.mine) {
+      pResult.appendChild(el('p', 'No result yet. The dentist’s summary will appear here when the visit is complete.', 'blank'));
+    } else {
+      var res = el('section', null, 'block');
+      var rh = el('div', null, 'block-head');
+      rh.appendChild(el('h3', concept(s.mine.code) || 'Dental summary'));
+      rh.appendChild(el('span', [display(idx, s.mine.assessor), clock(s.mine.date)].filter(Boolean).join('  ·  '), 'muted'));
+      res.appendChild(rh);
+      res.appendChild(el('p', str(s.mine.summary), 'doc-text pad'));
+      pResult.appendChild(res);
+      panelTable(pResult, 'New diagnoses from this visit', ['Diagnosis', 'Status'], arr(s.mine.finding).map(function (x) { return resolve(idx, obj(x).itemReference) || { code: { text: display(idx, obj(x).itemReference) } }; }),
+        function (c) { return [coded(c.code), [concept(c.clinicalStatus), concept(c.verificationStatus)].filter(Boolean).join(', ')]; }, 'None.');
+      panelTable(pResult, 'Treatment provided', ['Procedure'], arr(obj(arr(s.mine.investigation)[0]).item), function (i) {
+        var p = resolve(idx, i);
+        return [p ? coded(p.code) : display(idx, i)];
+      }, 'None listed.');
+      all(idx, 'CarePlan').forEach(function (cp) {
+        panelTable(pResult, str(cp.title) || 'Care plan', ['Plan item', 'Status'], arr(cp.activity), function (a) { return [str(obj(obj(a).detail).description), str(obj(obj(a).detail).status)]; }, 'No items.');
+      });
+      var others = s.summaries.filter(function (c) { return c !== s.mine; });
+      if (others.length) {
+        pResult.appendChild(el('p', 'A separate summary also went to: ' + others.map(function (c) { return concept(c.code); }).join('; ') + '.', 'pane-foot'));
+      }
+    }
+
+    // ---- Chart
+    panelTable(pChart, 'Problem list', ['Problem', 'Status', 'Source'], problems, function (c) {
+      var who = display(idx, c.asserter) || display(idx, c.recorder);
+      return [coded(c.code), [concept(c.clinicalStatus), concept(c.verificationStatus)].filter(Boolean).join(', '), fromDental(c, c.asserter || c.recorder) ? chip('From dental', 'calm') : (who || requesterOrg)];
+    }, 'None.');
+    panelTable(pChart, 'Medications', ['Medication', 'Directions', 'Status'], meds, function (m) {
+      return [concept(m.medicationCodeableConcept) || display(idx, m.medicationReference), arr(m.dosageInstruction || m.dosage).map(function (d) { return str(obj(d).text); }).filter(Boolean).join('; '), str(m.status)];
+    }, 'None.');
+    panelTable(pChart, 'Devices', ['Device', 'Status'], devices, function (d) { return [concept(d.type), str(d.status)]; }, 'None.');
+
+    // ---- Care team
+    var members = all(idx, 'CareTeam').reduce(function (a, t) { return a.concat(arr(t.participant)); }, []);
+    panelTable(pTeam, 'Care team', ['Role', 'Member', 'Organization'], members, function (m) {
+      return [concept(arr(obj(m).role)[0]), display(idx, obj(m).member), display(idx, obj(m).onBehalfOf)];
+    }, 'None recorded.');
+    if (f.to) { pTeam.appendChild(el('p', 'Dental: ' + f.to + (s.closed ? ' (referral completed)' : ' (referral open)') + '.', 'pane-foot')); }
+
+    pick(s.mine ? 'result' : 'referral');
+  }
+
+  function renderFamily(idx, step) {
+    var host = $('family');
+    clear(host);
+    var s = storyFacts(idx);
+    var f = s.f;
+    var first = (f.patient || 'Your child').split(/\s+/)[0];
+    var dentist = (f.to || 'the dentist').split(' — ')[0];
+    var plans = s.closed ? all(idx, 'CarePlan') : [];
+
+    var phone = el('div', null, 'phone');
+    var bar = el('div', null, 'phone-bar');
+    bar.appendChild(el('span', first + '’s care', 'phone-title'));
+    phone.appendChild(bar);
+    var proxy = el('p', null, 'phone-proxy');
+    proxy.appendChild(el('strong', 'Parent or guardian access. '));
+    proxy.appendChild(el('span', 'You are seeing ' + (f.patient || 'your child') + '’s information' + (age(f.birthDate) ? ' (age ' + age(f.birthDate) + ')' : '') + '.'));
+    phone.appendChild(proxy);
+
+    var stages = [
+      { label: 'Referred', on: f.present },
+      { label: 'Scheduled', on: !!s.appointment },
+      { label: 'Visit complete', on: s.closed },
+      { label: 'Care plan ready', on: plans.length > 0 }
+    ];
+    var tracker = el('ol', null, 'tracker');
+    stages.forEach(function (st) { tracker.appendChild(el('li', st.label, st.on ? 'on' : '')); });
+    var card = el('section', null, 'phone-card');
+    card.appendChild(el('h3', 'Dental referral'));
+    card.appendChild(el('p', f.service ? f.service.split(' — ')[0] : 'Dental referral', 'phone-strong'));
+    card.appendChild(el('p', 'With ' + (f.to || 'the dental practice'), 'muted'));
+    card.appendChild(tracker);
+    phone.appendChild(card);
+
+    var notes = [];
+    if (f.present) { notes.push({ when: f.asked, title: 'Referral created', body: 'Dr. ' + (f.from || '').replace(/^Dr\.\s*/, '').split(',')[0] + ' referred ' + first + ' for a dental evaluation.' }); }
+    if (s.appointment) { notes.push({ when: str(s.appointment.created), title: 'Appointment booked', body: clock(s.appointment.start) + ' with ' + dentist + '.' }); }
+    if (s.closed) { notes.push({ when: str(s.task.lastModified), title: 'Dental visit complete', body: plans.length ? 'The care plan is available below.' : 'A summary went to ' + first + '’s doctor.' }); }
+    notes.sort(function (a, b) { return new Date(b.when).getTime() - new Date(a.when).getTime(); });
+    var feed = el('section', null, 'phone-card');
+    feed.appendChild(el('h3', 'Updates'));
+    var ul = el('ul', null, 'phone-feed');
+    notes.forEach(function (n) {
+      var li = el('li');
+      li.appendChild(el('span', n.title, 'phone-strong'));
+      li.appendChild(el('span', n.body));
+      li.appendChild(el('span', clock(n.when), 'when'));
+      ul.appendChild(li);
+    });
+    feed.appendChild(ul);
+    phone.appendChild(feed);
+
+    if (s.appointment && !s.closed) {
+      var appt = el('section', null, 'phone-card');
+      appt.appendChild(el('h3', 'Next appointment'));
+      appt.appendChild(el('p', clock(s.appointment.start), 'phone-strong'));
+      appt.appendChild(el('p', f.to || '', 'muted'));
+      phone.appendChild(appt);
+    }
+    plans.forEach(function (cp) {
+      var plan = el('section', null, 'phone-card');
+      plan.appendChild(el('h3', 'Care plan'));
+      var list = el('ul', null, 'phone-list');
+      arr(cp.activity).forEach(function (a) { list.appendChild(el('li', str(obj(obj(a).detail).description))); });
+      plan.appendChild(list);
+      plan.appendChild(el('p', 'From ' + (display(idx, cp.author) || dentist), 'muted'));
+      phone.appendChild(plan);
+    });
+    var cover = el('section', null, 'phone-card');
+    cover.appendChild(el('h3', 'Coverage'));
+    cover.appendChild(el('p', f.plan || f.payer || 'Not recorded', 'phone-strong'));
+    cover.appendChild(el('p', f.memberId ? 'Member ID ' + f.memberId : '', 'muted'));
+    phone.appendChild(cover);
+    host.appendChild(phone);
+
+    // beside the phone: what is going on between the providers at this step, and whether the family hears about it
+    var side = el('aside', null, 'pane family-side');
+    var sh = el('div', null, 'pane-head');
+    sh.appendChild(el('h2', 'Step ' + step + ': ' + STEPS[step - 1].name));
+    sh.appendChild(chip(STEPS[step - 1].family ? 'The family is notified' : 'Nothing is sent to the family', STEPS[step - 1].family ? 'good' : 'plain'));
+    side.appendChild(sh);
+    side.appendChild(el('p', STEPS[step - 1].providers, 'pad'));
+    side.appendChild(el('p', STEPS[step - 1].family
+      ? 'The family sees this without calling either office.'
+      : 'This step is between providers and the plan. The use case says the family’s app should stay quiet here, so the phone shows nothing new.', 'pad muted'));
+    side.appendChild(el('p', 'The update wording on the phone is this page’s own. The data behind each update (referral, appointment, completed visit, care plan) comes from the UC03 test data.', 'pane-foot'));
+    host.appendChild(side);
+  }
+
   // ---------------------------------------------------------------- wiring
 
   $('auth-form').addEventListener('submit', function (ev) {
@@ -1414,6 +1781,11 @@
     clear($('payer-feed'));
     clear($('payer-detail'));
     $('payer-detail-card').hidden = true;
+    clear($('physician'));
+    clear($('family'));
+    clear($('story-steps'));
+    $('story-status').textContent = '';
+    story = { loaded: false, step: 1, steps: 0, idx: null };
     $('payer-referral').value = '';
     if (lightboxOpen()) { closeLightbox(); }
     clear($('send-result'));
@@ -1434,6 +1806,7 @@
   $('send-usecase').addEventListener('change', function () { loadClients(); refreshSeedStatus(); });
   VIEWS.forEach(function (v) { $('tab-' + v).addEventListener('click', function () { showView(v); }); });
   ROLES.forEach(function (r) { $('role-' + r).addEventListener('click', function () { showRole(r); }); });
+  $('story-load').addEventListener('click', seedStory);
   $('refresh-log').addEventListener('click', loadLog);
   $('refresh-inbox').addEventListener('click', loadInbox);
   $('payer-find').addEventListener('click', function () { loadPayer($('payer-referral').value.trim()); });
