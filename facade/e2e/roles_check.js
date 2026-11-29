@@ -67,24 +67,27 @@ function writeHostile() {
 
   // ---- receiving practice
   await page.click('#role-practice');
-  await page.waitForSelector('#inbox button.inbox-item');
+  await page.waitForSelector('#inbox button.work-row');
   check('the practice view replaces the developer view', await page.locator('#role-view-practice').isVisible() && !(await page.locator('#role-view-developer').isVisible()));
   const inbox = await page.locator('#inbox').innerText();
   check('the referral request names the patient, the service, the tooth and who sent it',
-    inbox.includes('Joe Castle') && inbox.includes('Root canal therapy') && /tooth #4/i.test(inbox) && !/tooth #4[^\n]*Tooth #4/.test(inbox) && inbox.includes('Dr. Mary Parker'), inbox.slice(0, 300));
+    inbox.includes('Joe Castle') && inbox.includes('Root canal therapy') && inbox.includes('Tooth #4') && inbox.includes('Dr. Mary Parker'), inbox.slice(0, 300));
   await page.screenshot({ path: path.join(SHOTS, 'practice-inbox.png'), fullPage: true });
 
-  await page.locator('#inbox button.inbox-item', { hasText: 'Joe Castle' }).first().click();
+  await page.locator('#inbox button.work-row', { hasText: 'Joe Castle' }).first().click();
   await page.waitForFunction(() => { const i = [...document.querySelectorAll('#chart img')]; return i.length === 2 && i.every((x) => x.complete && x.naturalWidth > 0); }, null, { timeout: 20000 });
-  const chart = await page.locator('#chart').innerText();
+  const chart = await page.locator('#chart').evaluate((n) => n.textContent);
+  check('the record opens on the Referral tab and the other tabs are hidden', await page.locator('#rec-panel-referral').isVisible() && !(await page.locator('#rec-panel-clinical').isVisible()));
+  check('the tooth chart marks the referred tooth and only that one', (await page.locator('#chart svg.teeth g.tooth').count()) === 32 && (await page.locator('#chart g.tooth.referred').count()) === 1 && (await page.locator('#chart g.tooth.referred text').textContent()) === '4');
   check('the chart shows the patient, guardian and plan', chart.includes('Joe Castle') && chart.includes('Linda Castle') && chart.includes('DentaQuest') && chart.includes('TX-MCD-0038211'));
   check('the request shows what was asked for, the codes, the tooth, the reason and both dentists',
     chart.includes('D3320') && chart.includes('D2950') && chart.includes('D2740') && chart.includes('Tooth #4') && chart.includes('K02.53') && chart.includes('Dr. Max Garcia'));
-  check('the clinical information is separate and says where it came from', chart.includes('Clinical information that came with it') && /Recorded by Pediatric Dental Practice/.test(chart), (chart.match(/Recorded by [^\n]+/) || [''])[0]);
-  check('diagnoses, findings, procedures and reports are listed', chart.includes('Diagnoses (2)') && chart.includes('Findings (2)') && chart.includes('Already done at the referring practice (3)') && chart.includes('Imaging reports (2)'));
+  check('the clinical information is separate and says where it came from', /Arrived electronically from Pediatric Dental Practice/.test(chart) && chart.includes('Nothing on this record was typed in at this practice.'));
+  check('diagnoses, findings, procedures and reports are listed', chart.includes('Diagnoses2') && chart.includes('Findings2') && chart.includes('Completed at the referring practice3') && chart.includes('Imaging reports2'));
   check('the inline clinical note is shown as text', chart.includes('Limited oral evaluation (problem focused)'));
-  check('missing medications are not presented as "none taken"', chart.includes('Medications (0)') && chart.includes('That is not the same as the patient taking none.'));
-  check('both radiographs are decoded by the browser', (await page.locator('#chart img').count()) === 2);
+  check('missing medications are not presented as "none taken"', chart.includes('Medications: not sent') && chart.includes('That is not the same as the patient taking none.'));
+  await page.click('#rec-tab-images');
+  check('both radiographs are decoded by the browser and named by what they are', (await page.locator('#chart img').count()) === 2 && (await page.locator('#rec-panel-images').innerText()).includes('D0270 Bitewing'));
   await page.locator('#chart button.thumb').first().click();
   check('a radiograph opens in the image viewer', await page.locator('#lightbox').isVisible() && /image\/png, \d+ bytes, sha-256 [0-9a-f]{64}/.test(await page.locator('#lightbox-meta').innerText()));
   await page.keyboard.press('ArrowRight');
@@ -93,6 +96,7 @@ function writeHostile() {
   await page.screenshot({ path: path.join(SHOTS, 'practice-chart.png'), fullPage: true });
 
   // ---- across to the exchange and back
+  await page.click('#rec-tab-referral');
   await page.click('#chart-to-exchange');
   await page.waitForSelector('#detail-checks li .badge');
   check('"Show the exchange" opens the same referral in the developer view', await page.locator('#role-view-developer').isVisible() && (await page.locator('#detail').innerText()).includes('REF-2026-UC07-001'));
@@ -120,6 +124,9 @@ function writeHostile() {
   await page.click('#role-payer');
   await page.waitForSelector('#payer-feed tr td');
   const feed = await page.locator('#payer-feed').innerText();
+  await page.locator('#payer-feed tr', { hasText: 'Joe Castle' }).getByRole('button', { name: 'Open' }).click();
+  await page.waitForFunction(() => document.querySelector('#payer-detail').textContent.includes('D3320'));
+  check('opening a notice shows the referral it is about and says no authorization or claim has arrived', (await page.locator('#payer-detail').innerText()).includes('No prior authorization request or claim has been received'));
   check('the plan sees the notice: member, sender, plan, text and referral id',
     feed.includes('Joe Castle') && feed.includes('Dr. Mary Parker') && feed.includes('DentaQuest') && feed.includes('tooth #4') && feed.includes('REF-2026-UC07-001'));
   await page.screenshot({ path: path.join(SHOTS, 'payer-feed.png'), fullPage: true });
@@ -138,12 +145,12 @@ function writeHostile() {
   const feedAll = await page.locator('#payer-feed').innerText();
   check('hostile notice text is shown as text', feedAll.includes(MARKUP) && feedAll.includes(SCRIPT));
   await page.click('#role-practice');
-  await page.waitForSelector('#inbox button.inbox-item');
-  await page.locator('#inbox button.inbox-item', { hasText: MARKUP }).first().click();
-  await page.waitForFunction((m) => document.querySelector('#chart').innerText.includes(m), SCRIPT);
-  const bad = await page.locator('#chart').innerText();
+  await page.waitForSelector('#inbox button.work-row');
+  await page.locator('#inbox button.work-row', { hasText: MARKUP }).first().click();
+  await page.waitForFunction((m) => document.querySelector('#chart').textContent.includes(m), SCRIPT);
+  const bad = await page.locator('#chart').evaluate((n) => n.textContent);
   check('a hostile payload is shown as text in the chart', bad.includes(MARKUP) && bad.includes(SCRIPT));
-  check('no element was created from sender text', (await page.locator('#chart img, #chart script, #chart svg, #inbox img, #payer-feed img, #payer-feed script').count()) === 0);
+  check('no element was created from sender text', (await page.locator('#chart img, #chart script, #chart svg:not(.teeth), #chart svg.teeth *:not(g):not(title):not(polygon):not(rect):not(text):not(line), #inbox img, #payer-feed img, #payer-feed script').count()) === 0);
   check('nothing ran', (await page.evaluate(() => window.__pwned)) === undefined);
   check('no request left this server', foreign.length === 0, foreign.join(', '));
   check('no script error on the page', errors.filter((e) => !/Content Security Policy|Failed to load resource/.test(e)).length === 0, errors.join(' | '));
@@ -151,7 +158,7 @@ function writeHostile() {
 
   // ---- forgetting the token empties the new views
   await page.click('#forget');
-  check('"Forget token" empties the practice and plan views', (await page.locator('#inbox').innerText()).trim() === '' && !(await page.locator('#chart-card').isVisible()) && (await page.locator('#payer-feed').innerText()).trim() === '');
+  check('"Forget token" empties the practice and plan views', (await page.locator('#inbox').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#chart').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#payer-feed').evaluate((n) => n.textContent)).trim() === '');
 
   await browser.close();
   const failed = results.filter((r) => !r[1]).length;

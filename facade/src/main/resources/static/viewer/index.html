@@ -8,28 +8,30 @@
 </head>
 <body>
   <header class="top">
-    <h1>OHIA test server</h1>
-    <p class="sub">The same exchanges, seen from each seat: the developer testing a connection, the practice that receives a referral, and the dental plan that is told about it.</p>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1>OHIA test server</h1>
+      <span class="brand-tag">Synthetic data only</span>
+    </div>
+    <nav class="roles" aria-label="Whose view">
+      <span class="roles-label">Workspace</span>
+      <button type="button" id="role-developer" class="role" aria-pressed="true">Developer</button>
+      <button type="button" id="role-practice" class="role" aria-pressed="false">Receiving practice</button>
+      <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
+    </nav>
   </header>
 
-  <section class="card" aria-labelledby="auth-h">
-    <h2 id="auth-h">Access</h2>
-    <p class="note">This page holds no data. Enter the shared access token to load results. It is kept only in this browser tab and sent only to this server.</p>
+  <section class="access" aria-labelledby="auth-h">
+    <h2 id="auth-h" class="visually-hidden">Access</h2>
     <form id="auth-form" autocomplete="off">
       <label for="token">Access token</label>
       <input id="token" name="token" type="password" autocomplete="off" spellcheck="false">
       <button type="submit" id="load">Load</button>
       <button type="button" id="forget" class="secondary">Forget token</button>
+      <span class="access-note">Kept only in this browser tab and sent only to this server. The page itself holds no data.</span>
     </form>
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </section>
-
-  <nav class="roles" aria-label="Whose view">
-    <span class="roles-label">View as</span>
-    <button type="button" id="role-developer" class="role" aria-pressed="true">Developer</button>
-    <button type="button" id="role-practice" class="role" aria-pressed="false">Receiving practice</button>
-    <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
-  </nav>
 
   <div id="role-view-developer">
   <nav class="tabs" aria-label="Sections">
@@ -122,30 +124,41 @@
   </main>
   </div>
 
-  <div id="role-view-practice" hidden>
-    <section class="card" aria-labelledby="inbox-h">
-      <h2 id="inbox-h">Referral requests</h2>
-      <p class="note">Referrals sent to this practice. This view is read-only: accepting and booking are not built yet.</p>
-      <p><button type="button" id="refresh-inbox" class="secondary">Refresh</button></p>
-      <div id="inbox" class="scroll"></div>
-    </section>
-    <section class="card" id="chart-card" aria-labelledby="chart-h" hidden>
-      <h2 id="chart-h">Referral and chart</h2>
-      <div id="chart"></div>
+  <div id="role-view-practice" class="workspace" hidden>
+    <aside class="pane worklist" aria-labelledby="inbox-h">
+      <div class="pane-head">
+        <h2 id="inbox-h">Incoming referrals</h2>
+        <button type="button" id="refresh-inbox" class="secondary small">Refresh</button>
+      </div>
+      <div id="inbox"></div>
+      <p class="pane-foot">Read-only. Accepting and scheduling are not built yet.</p>
+    </aside>
+    <section class="pane record" aria-labelledby="chart-h">
+      <h2 id="chart-h" class="visually-hidden">Patient record</h2>
+      <p id="chart-empty" class="blank">Select a referral to open the patient's record.</p>
+      <div id="chart-card" hidden>
+        <div id="chart"></div>
+      </div>
     </section>
   </div>
 
-  <div id="role-view-payer" hidden>
-    <section class="card" aria-labelledby="payer-h">
-      <h2 id="payer-h">Referral notices</h2>
-      <p class="note">Notices a practice sent to the plan when it referred a member. A notice asks nothing of the plan: it is not a claim or a prior authorization request. Each one can be found again by its referral id.</p>
-      <p class="row">
-        <label for="payer-referral">Referral id</label>
-        <input id="payer-referral" type="text" spellcheck="false" autocomplete="off">
-        <button type="button" id="payer-find" class="secondary">Find</button>
-        <button type="button" id="payer-all" class="secondary">Show all</button>
-      </p>
+  <div id="role-view-payer" class="workspace stacked" hidden>
+    <section class="pane" aria-labelledby="payer-h">
+      <div class="pane-head">
+        <h2 id="payer-h">Referral notices</h2>
+        <div class="toolbar">
+          <label for="payer-referral">Referral id</label>
+          <input id="payer-referral" type="text" spellcheck="false" autocomplete="off">
+          <button type="button" id="payer-find" class="small">Find</button>
+          <button type="button" id="payer-all" class="secondary small">Show all</button>
+        </div>
+      </div>
       <div id="payer-feed" class="scroll"></div>
+      <p class="pane-foot">A notice tells the plan a member was referred. It asks nothing of the plan: it is not a claim or a prior authorization request.</p>
+    </section>
+    <section class="pane" id="payer-detail-card" aria-labelledby="payer-detail-h" hidden>
+      <div class="pane-head"><h2 id="payer-detail-h">Notice</h2></div>
+      <div id="payer-detail"></div>
     </section>
   </div>
 

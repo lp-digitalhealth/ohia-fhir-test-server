@@ -657,7 +657,7 @@
   function day(value) {
     var v = str(value);
     if (!v) { return ''; }
-    return v.length <= 10 ? v : shortTime(v);
+    return v.length <= 10 ? v : clock(v);
   }
 
   function noteText(r) { return arr(obj(r).note).map(function (n) { return str(obj(n).text); }).filter(Boolean).join(' '); }
@@ -693,7 +693,16 @@
       plan: concept(coverage.type) || str(obj(arr(coverage['class'])[0]).name),
       memberId: str(coverage.subscriberId) || str(obj(arr(coverage.identifier)[0]).value),
       coverageStatus: str(coverage.status),
-      coverageEnd: str(obj(coverage.period).end)
+      coverageStart: str(obj(coverage.period).start),
+      coverageEnd: str(obj(coverage.period).end),
+      subscriber: display(idx, coverage.subscriber),
+      relationship: concept(coverage.relationship),
+      group: arr(coverage['class']).filter(function (c) { return str(obj(arr(obj(obj(c).type).coding)[0]).code) === 'group'; }).map(function (c) { return str(obj(c).value); })[0] || '',
+      phone: arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }).map(function (t) { return str(obj(t).value); })[0] || '',
+      address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(arr(patient.address)[0]))),
+      requested: [obj(sr.code)].concat(arr(sr.orderDetail)).reduce(function (a, c) {
+        return a.concat(arr(obj(c).coding).map(function (x) { return { code: str(obj(x).code), text: str(obj(x).display) }; }));
+      }, [])
     };
   }
 
@@ -829,10 +838,28 @@
     }).catch(function (e) { say(e.message, true); });
   }
 
-  // ---------------------------------------------------------------- receiving practice: referral requests
+  // ---------------------------------------------------------------- receiving practice: the worklist
+
+  var openReceipt = '';
+
+  function chip(text, kind) { return el('span', text, 'chip' + (kind ? ' ' + kind : '')); }
+
+  function priorityKind(p) { return p === 'routine' ? 'calm' : (p === 'urgent' || p === 'asap' || p === 'stat' ? 'hot' : ''); }
+
+  function clock(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return String(iso); }
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function markOpenRow() {
+    Array.prototype.forEach.call($('inbox').querySelectorAll('button.work-row'), function (b) {
+      b.setAttribute('aria-current', b.getAttribute('data-receipt') === openReceipt ? 'true' : 'false');
+    });
+  }
 
   function loadInbox() {
-    say('Loading referral requests...');
+    say('Loading referrals...');
     return api('/ode/receipts?limit=30').then(function (r) { return r.json(); }).then(function (receipts) {
       return Promise.all(receipts.map(function (r) {
         return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
@@ -841,57 +868,138 @@
       var host = $('inbox');
       clear(host);
       say('');
-      if (!items.length) { host.appendChild(el('p', 'No referrals have been received.', 'empty')); return; }
-      host.appendChild(el('p', items.length + ' referral request(s), newest first.', 'muted'));
-      var list = el('ul', null, 'inbox');
+      if (!items.length) { host.appendChild(el('p', 'No referrals have been received.', 'empty pad')); return; }
+      host.appendChild(el('p', items.length + ' received, newest first', 'work-count'));
+      var list = el('ul', null, 'work');
       items.forEach(function (x) {
         var r = x.receipt;
         var f = x.referral;
         var li = el('li');
-        var open = el('button', null, 'inbox-item');
+        var open = el('button', null, 'work-row');
         open.type = 'button';
-        var top = el('span', null, 'inbox-top');
-        top.appendChild(el('span', f && f.patient ? f.patient : 'Referral ' + (r.referralId || ''), 'inbox-who'));
-        if (f && f.priority) { top.appendChild(badge(f.priority, f.priority === 'routine' ? 'ok' : 'warn')); }
+        open.setAttribute('data-receipt', r.id);
+        var top = el('span', null, 'work-top');
+        top.appendChild(el('span', f && f.patient ? f.patient : 'Referral ' + (r.referralId || ''), 'work-who'));
+        top.appendChild(el('span', clock(r.receivedAt), 'work-when'));
         open.appendChild(top);
         if (f) {
-          open.appendChild(el('span', (f.service || 'No service named') + (f.tooth && (f.service || '').toLowerCase().indexOf(f.tooth.toLowerCase()) < 0 ? '  ·  ' + f.tooth : ''), 'inbox-what'));
-          open.appendChild(el('span', 'From ' + (f.from || 'an unnamed sender') + (f.fromPractice ? ', ' + f.fromPractice : ''), 'inbox-from'));
+          open.appendChild(el('span', f.service || 'No service named', 'work-what'));
+          var foot = el('span', null, 'work-foot');
+          if (f.priority) { foot.appendChild(chip(f.priority, priorityKind(f.priority))); }
+          if (f.tooth) { foot.appendChild(chip('Tooth ' + shortTooth(f.tooth))); }
+          foot.appendChild(el('span', f.from || 'Unnamed sender', 'work-from'));
+          open.appendChild(foot);
         } else {
-          open.appendChild(el('span', 'Received before the server kept referral contents; only the exchange record is available.', 'inbox-from'));
+          open.appendChild(el('span', 'Received before referral contents were kept. Only the exchange record is available.', 'work-what'));
         }
-        open.appendChild(el('span', 'Received ' + shortTime(r.receivedAt) + '  ·  ' + useCaseLabel(r.useCase), 'inbox-when'));
         open.addEventListener('click', function () { openChart(r.id); });
         li.appendChild(open);
         list.appendChild(li);
       });
       host.appendChild(list);
+      markOpenRow();
     }).catch(function (e) { say(e.message, true); });
   }
 
-  // ---------------------------------------------------------------- receiving practice: the referral and the chart
+  // ---------------------------------------------------------------- receiving practice: the patient record
 
-  function section(host, title, count) {
-    var s = el('section', null, 'chart-section');
-    s.appendChild(el('h3', count === undefined ? title : title + ' (' + count + ')'));
-    host.appendChild(s);
-    return s;
+  var TOOTH_SYSTEM = 'ADAUniversalToothDesignationSystem';
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // The permanent teeth named by a body site, as Universal numbers 1 to 32. Anything else is ignored here and still shown as text.
+  function toothNumbers(bodySite) {
+    var out = [];
+    arr(bodySite).forEach(function (b) {
+      arr(obj(b).coding).forEach(function (c) {
+        var code = str(obj(c).code);
+        if (str(obj(c).system).indexOf(TOOTH_SYSTEM) >= 0 && /^([1-9]|[12][0-9]|3[0-2])$/.test(code)) { out.push(Number(code)); }
+      });
+    });
+    return out;
   }
 
-  function rows(host, headers, items, cells, none) {
-    if (!items.length) { host.appendChild(el('p', none, 'empty')); return; }
+  function shortTooth(text) {
+    var m = /#\s?(\d{1,2}|[A-T])\b/.exec(text);
+    return m ? '#' + m[1] : text;
+  }
+
+  function age(birthDate) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate);
+    if (!m) { return ''; }
+    var now = new Date();
+    var years = now.getFullYear() - Number(m[1]);
+    if (now.getMonth() + 1 < Number(m[2]) || (now.getMonth() + 1 === Number(m[2]) && now.getDate() < Number(m[3]))) { years--; }
+    return years >= 0 && years < 130 ? String(years) : '';
+  }
+
+  function svgEl(name, attrs, text) {
+    var e = document.createElementNS(SVG, name);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) { e.textContent = String(text); }
+    return e;
+  }
+
+  // A plain chart of the 32 permanent teeth in Universal numbering: upper 1 to 16, lower 32 to 17, as seen facing the patient.
+  // `marks` maps a tooth number to { referred: boolean, notes: [text] }.
+  function toothChart(marks) {
+    var W = 36, GAP = 3, PAD = 8, MID = 10;
+    var width = PAD * 2 + 16 * W + 15 * GAP + MID;
+    var svg = svgEl('svg', { viewBox: '0 0 ' + width + ' 190', role: 'img', 'class': 'teeth' });
+    svg.appendChild(svgEl('title', {}, 'Tooth chart, Universal numbering'));
+    function crownWidth(position) { return position <= 2 || position >= 13 ? 32 : (position <= 4 || position >= 11 ? 26 : 22); }
+    function draw(number, column, upper) {
+      var x = PAD + column * (W + GAP) + (column >= 8 ? MID : 0);
+      var cw = crownWidth(column);
+      var cx = x + W / 2;
+      var mark = marks[number];
+      var g = svgEl('g', { 'class': 'tooth' + (mark ? (mark.referred ? ' referred' : ' noted') : '') });
+      g.appendChild(svgEl('title', {}, 'Tooth ' + number + (mark ? ': ' + (mark.referred ? 'referred. ' : '') + mark.notes.join('; ') : '')));
+      var crownY = upper ? 58 : 100;
+      var rootTip = upper ? 22 : 168;
+      var rootBase = upper ? 60 : 130;
+      g.appendChild(svgEl('polygon', { points: (cx - cw / 2 + 4) + ',' + rootBase + ' ' + (cx + cw / 2 - 4) + ',' + rootBase + ' ' + (cx + 3) + ',' + rootTip + ' ' + (cx - 3) + ',' + rootTip, 'class': 'root' }));
+      g.appendChild(svgEl('rect', { x: cx - cw / 2, y: crownY, width: cw, height: 32, rx: 8, ry: 9, 'class': 'crown' }));
+      g.appendChild(svgEl('text', { x: cx, y: upper ? 14 : 186, 'text-anchor': 'middle' }, number));
+      svg.appendChild(g);
+    }
+    for (var i = 0; i < 16; i++) { draw(i + 1, i, true); draw(32 - i, i, false); }
+    svg.appendChild(svgEl('line', { x1: PAD, y1: 95, x2: width - PAD, y2: 95, 'class': 'teeth-line' }));
+    svg.appendChild(svgEl('line', { x1: width / 2, y1: 20, x2: width / 2, y2: 170, 'class': 'teeth-line' }));
+    return svg;
+  }
+
+  function panelTable(host, title, headers, items, cells, none) {
+    var box = el('section', null, 'block');
+    var head = el('div', null, 'block-head');
+    head.appendChild(el('h3', title));
+    head.appendChild(el('span', String(items.length), 'count'));
+    box.appendChild(head);
+    if (!items.length) { box.appendChild(el('p', none, 'empty pad')); host.appendChild(box); return; }
     var wrap = el('div', null, 'scroll');
-    var table = el('table');
-    var head = el('tr');
-    headers.forEach(function (h) { head.appendChild(el('th', h)); });
-    table.appendChild(head);
+    var table = el('table', null, 'grid');
+    var tr = el('tr');
+    headers.forEach(function (h) { tr.appendChild(el('th', h)); });
+    table.appendChild(tr);
     items.forEach(function (item) {
       var row = el('tr');
-      cells(item).forEach(function (c) { row.appendChild(el('td', c)); });
+      cells(item).forEach(function (c) {
+        var td = el('td');
+        if (c && typeof c === 'object' && c.nodeType) { td.appendChild(c); } else { td.textContent = c === null || c === undefined ? '' : String(c); }
+        row.appendChild(td);
+      });
       table.appendChild(row);
     });
     wrap.appendChild(table);
-    host.appendChild(wrap);
+    box.appendChild(wrap);
+    host.appendChild(box);
+  }
+
+  function coded(c) {
+    var first = obj(arr(obj(c).coding)[0]);
+    var span = el('span');
+    if (str(first.code)) { span.appendChild(el('span', first.code, 'code')); }
+    span.appendChild(el('span', (str(first.code) ? ' ' : '') + (str(first.display) || str(obj(c).text))));
+    return span;
   }
 
   // A note sent inline as text/plain is shown as text. Anything else is named but not opened here.
@@ -911,176 +1019,366 @@
   }
 
   function openChart(receiptId) {
-    say('Loading the referral...');
+    say('Opening the record...');
     Promise.all([
       api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }),
       payloadOf(receiptId)
     ]).then(function (got) { renderChart(got[0], got[1]); say(''); }).catch(function (e) { say(e.message, true); });
   }
 
+  function field(host, label, value) {
+    var box = el('div', null, 'field-cell');
+    box.appendChild(el('span', label, 'field-label'));
+    box.appendChild(el('span', value || '—', 'field-value'));
+    host.appendChild(box);
+    return box;
+  }
+
   function renderChart(r, payload) {
     releaseBlobs('practice');
+    openReceipt = r.id;
+    markOpenRow();
     $('chart-card').hidden = false;
+    $('chart-empty').hidden = true;
     var host = $('chart');
     clear(host);
 
-    var back = el('button', 'Show the exchange behind this', 'secondary');
-    back.type = 'button';
-    back.id = 'chart-to-exchange';
-    back.addEventListener('click', function () { showExchange(r.id); });
-    host.appendChild(el('p', null, 'row')).appendChild(back);
-
     if (!payload) {
-      host.appendChild(el('p', 'This referral was received before the server kept referral contents, so there is nothing to show here. The exchange record is still available.', 'empty'));
-      $('chart-card').scrollIntoView();
+      host.appendChild(el('p', 'This referral was received before the server kept referral contents, so there is no record to show. The exchange record is still available.', 'blank'));
+      host.appendChild(exchangeButton(r.id));
       return;
     }
     var idx = indexBundle(payload);
     var f = referralOf(idx);
     var source = f.fromPractice || f.from || 'the sender';
 
-    var banner = el('div', null, 'patient');
-    banner.appendChild(el('p', f.patient || 'Patient not named', 'patient-name'));
-    var who = el('dl', null, 'facts');
-    fact(who, 'Date of birth', f.birthDate);
-    fact(who, 'Sex', f.gender);
-    if (f.guardian) { fact(who, 'Parent or guardian', f.guardian); }
-    fact(who, 'Dental plan', [f.payer, f.plan].filter(Boolean).join(' · '));
-    fact(who, 'Member id', f.memberId);
-    fact(who, 'Coverage', f.coverageStatus ? f.coverageStatus + (f.coverageEnd ? ' until ' + f.coverageEnd : '') + ' (as the sender recorded it; not re-checked with the plan)' : '');
-    banner.appendChild(who);
-    host.appendChild(banner);
+    // ---- patient header
+    var head = el('div', null, 'patient');
+    var id = el('div', null, 'patient-id');
+    id.appendChild(el('span', (f.patient || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(), 'avatar'));
+    var names = el('div');
+    names.appendChild(el('p', f.patient || 'Patient not named', 'patient-name'));
+    var yrs = age(f.birthDate);
+    names.appendChild(el('p', [f.birthDate ? 'DOB ' + f.birthDate : '', yrs ? yrs + ' yrs' : '', f.gender].filter(Boolean).join('  ·  '), 'patient-sub'));
+    if (f.phone || f.address) { names.appendChild(el('p', [f.phone, f.address].filter(Boolean).join('  ·  '), 'patient-contact')); }
+    id.appendChild(names);
+    head.appendChild(id);
+    var strip = el('div', null, 'patient-strip');
+    if (f.guardian) { field(strip, 'Responsible party', f.guardian); }
+    field(strip, 'Primary insurance', f.payer || f.plan);
+    field(strip, 'Subscriber ID', f.memberId);
+    field(strip, 'Referred by', f.from);
+    field(strip, 'Referred for', f.tooth ? 'Tooth ' + shortTooth(f.tooth) : '');
+    head.appendChild(strip);
+    host.appendChild(head);
 
-    // --- 1. the request
-    var req = section(host, 'The referral request');
-    var dl = el('dl', null, 'facts');
-    fact(dl, 'Asked for', f.service);
-    fact(dl, 'Procedure codes', f.serviceCodes.join('; '));
-    fact(dl, 'Tooth', f.tooth);
-    fact(dl, 'Reason', f.reasons.join('; '));
-    fact(dl, 'Urgency', f.priority);
-    fact(dl, 'From', [f.from, f.fromPractice].filter(Boolean).join(', '));
-    fact(dl, 'To', f.to);
-    fact(dl, 'Written', day(f.asked));
-    fact(dl, 'Referral id', r.referralId);
-    fact(dl, 'Status the sender gave', [f.status, f.step].filter(Boolean).join(' · '));
-    req.appendChild(dl);
-
-    // --- 2. what came with it, as it would be filed in the chart
-    host.appendChild(el('h3', 'Clinical information that came with it', 'chart-divider'));
-    host.appendChild(el('p', 'Recorded by ' + source + ' and received ' + shortTime(r.receivedAt) + '. It is shown as it was sent; nothing here was entered at this practice.', 'note'));
-
+    // ---- tabs
     var problems = all(idx, 'Condition');
-    rows(section(host, 'Diagnoses', problems.length), ['Diagnosis', 'Tooth', 'Status', 'Recorded', 'Recorded by'], problems, function (c) {
-      return [codings(c.code).join('; ') || concept(c.code), tooth(c.bodySite),
-        [concept(c.clinicalStatus), concept(c.verificationStatus)].filter(Boolean).join(', '), day(c.recordedDate), display(idx, c.asserter) || source];
-    }, 'None sent with this referral.');
-
     var findings = all(idx, 'Observation');
-    rows(section(host, 'Findings', findings.length), ['Finding', 'Tooth', 'Result', 'When', 'Recorded by'], findings, function (o) {
+    var done = all(idx, 'Procedure');
+    var reports = all(idx, 'DiagnosticReport');
+    var meds = all(idx, 'MedicationStatement').concat(all(idx, 'MedicationRequest'));
+    var allergies = all(idx, 'AllergyIntolerance');
+    var flags = all(idx, 'Flag');
+    var docs = all(idx, 'DocumentReference').filter(function (d) { return !isImageEntry(d); });
+    var pictures = r.objects.filter(function (o) { return o.viewable && o.fileKey; });
+
+    var tabs = el('div', null, 'rec-tabs');
+    tabs.setAttribute('role', 'tablist');
+    var panels = el('div', null, 'rec-panels');
+    var names2 = [];
+    function tab(key, label, count) {
+      var b = el('button', null, 'rec-tab');
+      b.type = 'button';
+      b.id = 'rec-tab-' + key;
+      b.setAttribute('role', 'tab');
+      b.appendChild(el('span', label));
+      if (count !== undefined) { b.appendChild(el('span', String(count), 'count')); }
+      var p = el('div', null, 'rec-panel');
+      p.id = 'rec-panel-' + key;
+      p.setAttribute('role', 'tabpanel');
+      names2.push(key);
+      b.addEventListener('click', function () { pick(key); });
+      tabs.appendChild(b);
+      panels.appendChild(p);
+      return p;
+    }
+    function pick(key) {
+      names2.forEach(function (n) {
+        $('rec-panel-' + n).hidden = n !== key;
+        $('rec-tab-' + n).setAttribute('aria-selected', n === key ? 'true' : 'false');
+      });
+    }
+    var pReferral = tab('referral', 'Referral');
+    var pClinical = tab('clinical', 'Clinical', problems.length + findings.length + done.length + reports.length);
+    var pMeds = tab('meds', 'Medications & allergies', meds.length + allergies.length);
+    var pDocs = tab('docs', 'Documents', docs.length);
+    var pImages = tab('images', 'Imaging', r.objects.length);
+    var alerts = el('div', null, 'alerts');
+    alerts.appendChild(el('span', 'Medical alerts', 'alerts-label'));
+    flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
+    allergies.forEach(function (a) { alerts.appendChild(chip('Allergy: ' + concept(a.code), 'hot')); });
+    if (!allergies.length) { alerts.appendChild(chip('Allergies: not sent', 'plain')); }
+    alerts.appendChild(chip(meds.length ? 'Medications: ' + meds.length : 'Medications: not sent', 'plain'));
+    if (f.guardian) { alerts.appendChild(chip('Minor or dependent: consent from ' + f.guardian.replace(/\s*\(.*$/, ''), 'calm')); }
+    host.appendChild(alerts);
+    host.appendChild(tabs);
+    var clinicalCount = problems.length + findings.length + done.length + reports.length + meds.length + allergies.length + flags.length;
+    var gain = el('p', null, 'provenance');
+    gain.appendChild(el('strong', 'Arrived electronically from ' + source + ', ' + clock(r.receivedAt) + '. '));
+    gain.appendChild(el('span', 'Referral, insurance, ' + clinicalCount + ' clinical entries, ' + docs.length + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
+    host.appendChild(gain);
+    host.appendChild(panels);
+
+    // ---- Referral
+    panelTable(pReferral, 'Requested treatment', ['Code', 'Description', 'Tooth', 'Referring provider', 'Status'], f.requested, function (p) {
+      return [p.code ? el('span', p.code, 'code') : '', p.text, f.tooth ? shortTooth(f.tooth) : '', f.from, chip('Referred in', 'calm')];
+    }, f.service || 'No procedure was named.');
+    if (f.requested.length && f.service) { pReferral.lastChild.appendChild(el('p', f.service, 'pane-foot')); }
+
+    var cols = el('div', null, 'two-col');
+    var left = el('section', null, 'block');
+    var lh = el('div', null, 'block-head');
+    lh.appendChild(el('h3', 'Referral'));
+    if (f.priority) { lh.appendChild(chip(f.priority, priorityKind(f.priority))); }
+    left.appendChild(lh);
+    var dl = el('dl', null, 'facts pad');
+    dl.appendChild(el('dt', 'Reason (diagnosis)'));
+    var why = el('dd');
+    if (!f.reasons.length) { why.textContent = '(none)'; }
+    f.reasons.forEach(function (c) {
+      var line = el('div');
+      var cut = c.indexOf(': ');
+      if (cut > 0) { line.appendChild(el('span', c.slice(0, cut), 'code')); line.appendChild(el('span', ' ' + c.slice(cut + 2))); } else { line.textContent = c; }
+      why.appendChild(line);
+    });
+    dl.appendChild(why);
+    fact(dl, 'Tooth', f.tooth);
+    fact(dl, 'Referring provider', [f.from, f.fromPractice].filter(Boolean).join(', '));
+    fact(dl, 'Referred to', f.to);
+    fact(dl, 'Date written', day(f.asked));
+    fact(dl, 'Received', shortTime(r.receivedAt));
+    fact(dl, 'Referral ID', r.referralId);
+    fact(dl, 'Referral status', [f.status, f.step].filter(Boolean).join(' · '));
+    left.appendChild(dl);
+    var actions = el('p', null, 'row pad');
+    actions.appendChild(exchangeButton(r.id));
+    left.appendChild(actions);
+    cols.appendChild(left);
+
+    var right = el('section', null, 'block');
+    var rh = el('div', null, 'block-head');
+    rh.appendChild(el('h3', 'Insurance'));
+    if (f.coverageStatus) { rh.appendChild(chip(f.coverageStatus, f.coverageStatus === 'active' ? 'good' : 'hot')); }
+    right.appendChild(rh);
+    var dl2 = el('dl', null, 'facts pad');
+    fact(dl2, 'Carrier', f.payer);
+    fact(dl2, 'Plan', f.plan);
+    fact(dl2, 'Subscriber', [f.subscriber, f.relationship ? '(' + f.relationship + ')' : ''].filter(Boolean).join(' '));
+    fact(dl2, 'Subscriber ID', f.memberId);
+    if (f.group) { fact(dl2, 'Group', f.group); }
+    fact(dl2, 'Effective', [f.coverageStart, f.coverageEnd].filter(Boolean).join(' to '));
+    right.appendChild(dl2);
+    right.appendChild(el('p', 'As the referring practice recorded it. Eligibility has not been re-checked with the carrier from here.', 'pane-foot'));
+    cols.appendChild(right);
+    pReferral.appendChild(cols);
+
+    // ---- Clinical
+    var marks = {};
+    function mark(numbers, note, referred) {
+      numbers.forEach(function (n) {
+        if (!marks[n]) { marks[n] = { referred: false, notes: [] }; }
+        if (referred) { marks[n].referred = true; }
+        if (note) { marks[n].notes.push(note); }
+      });
+    }
+    var sr = obj(all(idx, 'ServiceRequest')[0]);
+    mark(toothNumbers(sr.bodySite), '', true);
+    problems.forEach(function (c) { mark(toothNumbers(c.bodySite), concept(c.code), false); });
+    findings.forEach(function (o) { mark(toothNumbers(o.bodySite), concept(o.code), false); });
+    done.forEach(function (p) { mark(toothNumbers(p.bodySite), concept(p.code), false); });
+    if (!toothNumbers(sr.bodySite).length && problems.length) { mark(toothNumbers(obj(problems[0]).bodySite), '', true); }
+    var chartBox = el('section', null, 'block');
+    var ch = el('div', null, 'block-head');
+    ch.appendChild(el('h3', 'Tooth chart'));
+    var legend = el('span', null, 'legend');
+    legend.appendChild(el('span', null, 'swatch referred'));
+    legend.appendChild(el('span', 'Referred'));
+    legend.appendChild(el('span', null, 'swatch noted'));
+    legend.appendChild(el('span', 'Other finding'));
+    ch.appendChild(legend);
+    chartBox.appendChild(ch);
+    var stage = el('div', null, 'teeth-stage');
+    stage.appendChild(el('span', 'Right', 'teeth-side'));
+    stage.appendChild(toothChart(marks));
+    stage.appendChild(el('span', 'Left', 'teeth-side'));
+    chartBox.appendChild(stage);
+    pClinical.appendChild(chartBox);
+
+    panelTable(pClinical, 'Diagnoses', ['Diagnosis', 'Tooth', 'Status', 'Recorded', 'By'], problems, function (c) {
+      return [coded(c.code), shortTooth(tooth(c.bodySite)), [concept(c.clinicalStatus), concept(c.verificationStatus)].filter(Boolean).join(', '), day(c.recordedDate), display(idx, c.asserter) || source];
+    }, 'None sent with this referral.');
+    panelTable(pClinical, 'Findings', ['Finding', 'Tooth', 'Result', 'Date', 'By'], findings, function (o) {
       var parts = arr(o.component).map(function (c) { return concept(obj(c).code) + ': ' + (str(obj(c).valueString) || concept(obj(c).valueCodeableConcept)); });
       var value = concept(o.valueCodeableConcept) || str(o.valueString);
-      return [concept(o.code), tooth(o.bodySite), [value].concat(parts).filter(Boolean).join(' | '), day(o.effectiveDateTime), display(idx, arr(o.performer)[0]) || source];
+      return [concept(o.code), shortTooth(tooth(o.bodySite)), [value].concat(parts).filter(Boolean).join(' | '), day(o.effectiveDateTime), display(idx, arr(o.performer)[0]) || source];
     }, 'None sent with this referral.');
-
-    var done = all(idx, 'Procedure');
-    rows(section(host, 'Already done at the referring practice', done.length), ['Procedure', 'Tooth', 'Status', 'When', 'By'], done, function (p) {
-      return [codings(p.code).join('; ') || concept(p.code), tooth(p.bodySite), str(p.status), day(p.performedDateTime), display(idx, obj(arr(p.performer)[0]).actor) || source];
+    panelTable(pClinical, 'Completed at the referring practice', ['Procedure', 'Tooth', 'Status', 'Date', 'By'], done, function (p) {
+      return [coded(p.code), shortTooth(tooth(p.bodySite)), str(p.status), day(p.performedDateTime), display(idx, obj(arr(p.performer)[0]).actor) || source];
     }, 'None sent with this referral.');
-
-    var reports = all(idx, 'DiagnosticReport');
-    rows(section(host, 'Imaging reports', reports.length), ['Report', 'Conclusion', 'When', 'By'], reports, function (d) {
-      return [codings(d.code).join('; ') || concept(d.code), str(d.conclusion), day(d.effectiveDateTime), display(idx, arr(d.performer)[0]) || source];
+    panelTable(pClinical, 'Imaging reports', ['Study', 'Conclusion', 'Date', 'By'], reports, function (d) {
+      return [coded(d.code), str(d.conclusion), day(d.effectiveDateTime), display(idx, arr(d.performer)[0]) || source];
     }, 'None sent with this referral.');
+    if (flags.length) {
+      panelTable(pClinical, 'Alerts', ['Alert', 'Status', 'Raised by'], flags, function (x) { return [concept(x.code), str(x.status), display(idx, x.author) || source]; }, '');
+    }
 
-    var meds = all(idx, 'MedicationStatement').concat(all(idx, 'MedicationRequest'));
-    rows(section(host, 'Medications', meds.length), ['Medication', 'How taken', 'Status', 'Reported by'], meds, function (m) {
+    // ---- Medications and allergies
+    panelTable(pMeds, 'Medications', ['Medication', 'Directions', 'Status', 'Reported by'], meds, function (m) {
       return [concept(m.medicationCodeableConcept) || display(idx, m.medicationReference), arr(m.dosage || m.dosageInstruction).map(function (d) { return str(obj(d).text); }).filter(Boolean).join('; '),
         str(m.status), display(idx, m.informationSource) || source];
     }, 'None sent with this referral. That is not the same as the patient taking none.');
+    panelTable(pMeds, 'Allergies', ['Allergy', 'Status', 'Note'], allergies, function (a) { return [concept(a.code), concept(a.clinicalStatus), noteText(a)]; },
+      'None sent with this referral. That is not the same as the patient having none.');
 
-    var allergies = all(idx, 'AllergyIntolerance');
-    rows(section(host, 'Allergies', allergies.length), ['Allergy', 'Status', 'Note'], allergies, function (a) {
-      return [concept(a.code), concept(a.clinicalStatus), noteText(a)];
-    }, 'None sent with this referral. That is not the same as the patient having none.');
-
-    var flags = all(idx, 'Flag');
-    if (flags.length) {
-      rows(section(host, 'Alerts', flags.length), ['Alert', 'Status', 'Raised by'], flags, function (x) {
-        return [concept(x.code), str(x.status), display(idx, x.author) || source];
-      }, '');
-    }
-
-    var docs = all(idx, 'DocumentReference').filter(function (d) { return !isImageEntry(d); });
-    var notes = section(host, 'Notes and documents', docs.length);
-    if (!docs.length) { notes.appendChild(el('p', 'None sent with this referral.', 'empty')); }
+    // ---- Documents
+    if (!docs.length) { pDocs.appendChild(el('p', 'None sent with this referral.', 'empty pad')); }
     docs.forEach(function (d) {
       var a = obj(obj(arr(d.content)[0]).attachment);
-      var card = el('div', null, 'doc');
-      card.appendChild(el('p', str(a.title) || concept(d.type) || 'Document', 'doc-title'));
-      card.appendChild(el('p', [concept(d.type), display(idx, arr(d.author)[0]), day(d.date)].filter(Boolean).join('  ·  '), 'muted'));
+      var card = el('section', null, 'block');
+      var dh = el('div', null, 'block-head');
+      dh.appendChild(el('h3', str(a.title) || concept(d.type) || 'Document'));
+      dh.appendChild(el('span', [display(idx, arr(d.author)[0]), day(d.date)].filter(Boolean).join('  ·  '), 'muted'));
+      card.appendChild(dh);
       var text = inlineText(a);
-      if (text) { card.appendChild(el('p', text, 'doc-text')); }
-      else if (str(d.description)) { card.appendChild(el('p', d.description, 'doc-text')); }
-      else { card.appendChild(el('p', 'The content was not sent inline' + (str(a.contentType) ? ' (' + a.contentType + ')' : '') + '.', 'empty')); }
-      notes.appendChild(card);
+      if (text) { card.appendChild(el('p', text, 'doc-text pad')); }
+      else if (str(d.description)) { card.appendChild(el('p', d.description, 'doc-text pad')); }
+      else { card.appendChild(el('p', 'The content was not sent inline' + (str(a.contentType) ? ' (' + a.contentType + ')' : '') + '.', 'empty pad')); }
+      pDocs.appendChild(card);
     });
 
-    var pictures = r.objects.filter(function (o) { return o.viewable && o.fileKey; });
-    var images = section(host, 'Images', r.objects.length);
-    if (r.state === 'pending') { images.appendChild(el('p', 'The images are still being fetched from the sender. Refresh in a moment.', 'empty')); }
-    else if (!r.objects.length) { images.appendChild(el('p', 'None sent with this referral.', 'empty')); }
+    // ---- Imaging
+    var imgBox = el('section', null, 'block');
+    var ih = el('div', null, 'block-head');
+    ih.appendChild(el('h3', 'Radiographs and photos'));
+    ih.appendChild(el('span', pictures.length + ' of ' + r.objects.length + ' retrieved, checksum verified', 'muted'));
+    imgBox.appendChild(ih);
+    if (r.state === 'pending') { imgBox.appendChild(el('p', 'The images are still being fetched from the sender. Refresh in a moment.', 'empty pad')); }
+    else if (!r.objects.length) { imgBox.appendChild(el('p', 'None sent with this referral.', 'empty pad')); }
     else {
-      images.appendChild(el('p', pictures.length + ' of ' + r.objects.length + ' fetched from ' + source + ' and checked against the checksum the sender published. Click one to enlarge it.', 'note'));
-      var thumbs = el('div', null, 'thumbs');
-      images.appendChild(thumbs);
+      var thumbs = el('div', null, 'thumbs pad');
+      imgBox.appendChild(thumbs);
       addThumbs(thumbs, 'practice', pictures.map(function (o) {
+        var entry = obj(idx.byRef['DocumentReference/' + o.entryId]);
+        var kind = obj(arr(obj(entry.type).coding)[0]);
+        var name = [str(kind.code), str(kind.display) || concept(entry.type)].filter(Boolean).join(' ');
         return {
           path: '/ode/receipts/' + encodeURIComponent(r.id) + '/images/' + encodeURIComponent(o.fileKey),
-          label: o.entryId,
+          label: (name || o.entryId) + (str(entry.date) ? ', ' + day(entry.date) : ''),
           meta: (o.sniffedType || '') + ', ' + o.bytes + ' bytes, sha-256 ' + (o.sha256 || '')
         };
       }));
     }
-    $('chart-card').scrollIntoView();
+    pImages.appendChild(imgBox);
+
+    pick('referral');
+  }
+
+  function exchangeButton(receiptId) {
+    var back = el('button', 'View the exchange', 'secondary small');
+    back.type = 'button';
+    back.id = 'chart-to-exchange';
+    back.addEventListener('click', function () { showExchange(receiptId); });
+    return back;
   }
 
   // ---------------------------------------------------------------- dental plan: referral notices
 
   function loadPayer(referralId) {
     say('Loading notices...');
+    $('payer-detail-card').hidden = true;
     return api('/ode/payer/notifications?limit=100' + (referralId ? '&referralId=' + encodeURIComponent(referralId) : ''))
       .then(function (r) { return r.json(); }).then(function (list) {
         var host = $('payer-feed');
         clear(host);
         say('');
         if (!list.length) {
-          host.appendChild(el('p', referralId ? 'No notice was received for that referral id.' : 'No referral notices have been received.', 'empty'));
+          host.appendChild(el('p', referralId ? 'No notice was received for that referral id.' : 'No referral notices have been received.', 'empty pad'));
           return;
         }
-        var table = el('table');
+        var table = el('table', null, 'grid pick');
         var head = el('tr');
-        ['Received', 'Member', 'What it says', 'From', 'To', 'Referral id', ''].forEach(function (h) { head.appendChild(el('th', h)); });
+        ['Received', 'Member', 'Referring provider', 'Plan', 'Referral ID', 'Notice', ''].forEach(function (h) { head.appendChild(el('th', h)); });
         table.appendChild(head);
         list.forEach(function (x) {
           var n = x.notification;
           var row = el('tr');
-          row.appendChild(el('td', shortTime(x.receivedAt)));
-          row.appendChild(el('td', n.patient || ''));
-          row.appendChild(el('td', (n.text || '(no text)') + (n.sent ? ' (sent ' + day(n.sent) + ')' : '')));
+          row.appendChild(el('td', clock(x.receivedAt)));
+          row.appendChild(el('td', n.patient || '', 'strong'));
           row.appendChild(el('td', n.sender || ''));
           row.appendChild(el('td', n.recipient || ''));
           row.appendChild(el('td', x.referralId || '(none)', 'mono'));
+          row.appendChild(el('td', n.text || '(no text)'));
           var cell = el('td');
-          var open = el('button', 'Show the exchange', 'link');
+          var open = el('button', 'Open', 'link');
           open.type = 'button';
-          open.addEventListener('click', function () { showExchange(x.receiptId); });
+          open.addEventListener('click', function () { showNotice(x); });
           cell.appendChild(open);
           row.appendChild(cell);
           table.appendChild(row);
         });
         host.appendChild(table);
       }).catch(function (e) { say(e.message, true); });
+  }
+
+  // One notice, with what the referral it came with says. Later interactions (authorization, claims) will be tied here by referral id.
+  function showNotice(x) {
+    var n = x.notification;
+    var host = $('payer-detail');
+    clear(host);
+    $('payer-detail-card').hidden = false;
+    var cols = el('div', null, 'two-col');
+    var left = el('section', null, 'block');
+    var lh = el('div', null, 'block-head');
+    lh.appendChild(el('h3', 'Notice'));
+    lh.appendChild(chip('No action requested', 'calm'));
+    left.appendChild(lh);
+    var dl = el('dl', null, 'facts pad');
+    fact(dl, 'Member', n.patient);
+    fact(dl, 'Plan', n.recipient);
+    fact(dl, 'From', n.sender);
+    fact(dl, 'Sent', day(n.sent));
+    fact(dl, 'Received', shortTime(x.receivedAt));
+    fact(dl, 'Referral ID', x.referralId);
+    fact(dl, 'Says', n.text);
+    left.appendChild(dl);
+    cols.appendChild(left);
+    var right = el('section', null, 'block');
+    var rh = el('div', null, 'block-head');
+    rh.appendChild(el('h3', 'The referral it is about'));
+    right.appendChild(rh);
+    var dl2 = el('dl', null, 'facts pad');
+    right.appendChild(dl2);
+    var actions = el('p', null, 'row pad');
+    var open = el('button', 'View the exchange', 'secondary small');
+    open.type = 'button';
+    open.addEventListener('click', function () { showExchange(x.receiptId); });
+    actions.appendChild(open);
+    right.appendChild(actions);
+    cols.appendChild(right);
+    host.appendChild(cols);
+    host.appendChild(el('p', 'No prior authorization request or claim has been received under this referral ID. This server does not accept them yet.', 'pane-foot'));
+    payloadOf(x.receiptId).then(function (payload) {
+      if (!payload) { fact(dl2, 'Referral', 'Not available'); return; }
+      var f = referralOf(indexBundle(payload));
+      fact(dl2, 'Asked for', f.service);
+      fact(dl2, 'Procedures', f.serviceCodes.join('; '));
+      fact(dl2, 'Tooth', f.tooth);
+      fact(dl2, 'Reason', f.reasons.join('; '));
+      fact(dl2, 'Referred to', f.to);
+      fact(dl2, 'Member ID', f.memberId);
+    }).catch(function (e) { fact(dl2, 'Referral', e.message); });
+    $('payer-detail-card').scrollIntoView();
   }
 
   // ---------------------------------------------------------------- wiring
@@ -1111,7 +1409,11 @@
     clear($('inbox'));
     clear($('chart'));
     $('chart-card').hidden = true;
+    $('chart-empty').hidden = false;
+    openReceipt = '';
     clear($('payer-feed'));
+    clear($('payer-detail'));
+    $('payer-detail-card').hidden = true;
     $('payer-referral').value = '';
     if (lightboxOpen()) { closeLightbox(); }
     clear($('send-result'));
