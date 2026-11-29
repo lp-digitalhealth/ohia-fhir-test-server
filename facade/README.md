@@ -57,7 +57,7 @@ Environment variables (see `src/main/resources/application.yml`): `API_TOKEN`, `
 
 ```bash
 cd facade
-mvn test          # 223 tests, no network or Docker needed
+mvn test          # 283 tests, no network or Docker needed
 mvn package       # builds target/ohia-facade-0.1.0.jar
 ```
 
@@ -76,6 +76,13 @@ Docker (as the compose file does it): `docker compose build facade`.
 - **CapabilityStatement:** `GET /fhir/metadata` (open) returns the facade's statement of the capability this test server is going for, from `src/main/resources/capability/capability-statement.json` (edit it as data). It is draft and experimental and says what is implemented today and what is only the target. Caddy falls back to HAPI's own statement if the facade is down.
 - **Several manifests, scope, absolute references:** a received payload may carry several ARex manifests; each is pulled with its own token (`scope` defaults to `system/List.r system/DocumentReference.r system/Provenance.r system/Binary.r`, override with `facade.arex.scope` / `FACADE_AREX_SCOPE`). References to the requesting organization and to the manifest a Provenance targets are compared by type and id, so relative and absolute forms match. Non-image files are offered as downloads on the page.
 - **Known limit:** received payloads and the data we send from share one HAPI. A tester who sends us the sample referral under the same resource ids overwrites our copy of it. Use "Load the data" (or `POST /ode/admin/seed?useCase=...`) before sending to restore it.
+
+## Seats on the page: developer, receiving practice, dental plan (UC07 interaction 1)
+
+- **`GET /ode/receipts/{id}/payload`** returns the Bundle exactly as the sender posted it (kept beside the receipt). 404 for a receipt written before payloads were kept.
+- **`GET /ode/payer/notifications?referralId=&limit=`** lists the provider-to-payer notices found in received referrals, newest first; `referralId` is an exact match on the referral's `urn:ohia:referral-id`. The notice travels inside the referral Bundle (F17). What counts as one is this server's own rule: a `Communication` that is `basedOn` a `ServiceRequest` and has an `Organization` recipient (`PayerNotifications`).
+- **The page** has a "View as" switch. Developer: the tabs above plus "All exchanges" and per-receipt checks. Receiving practice: referral requests, then the request and the clinical data that came with it. Dental plan: the notices, with find-by-referral-id. All three are read-only. Every value from a payload is inserted as text; resources are indexed in maps with no prototype.
+- Browser check: `e2e/roles_check.js` (run `run_uc07_receive_e2e.py` and `run_uc04a_e2e.py` first). Tester case: `payer-notice` in `ohia-facade-tester`.
 
 ## Oral claims-sharing EOBs (read and search)
 

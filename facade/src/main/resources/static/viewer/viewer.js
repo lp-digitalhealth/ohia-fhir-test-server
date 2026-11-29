@@ -1,4 +1,4 @@
-// Received-payloads viewer.
+// The test server's page: the same exchanges seen by the developer, the receiving practice and the dental plan.
 //
 // SAFETY RULES (a test in the repository enforces the first three):
 //  1. Everything a sender controls is inserted with textContent / text nodes. Never innerHTML.
@@ -11,7 +11,7 @@
 
   var TOKEN_KEY = 'ohiaViewerToken';
   var token = '';
-  var blobGroups = { received: [], send: [], sent: [] };
+  var blobGroups = { received: [], send: [], sent: [], practice: [] };
 
   function $(id) { return document.getElementById(id); }
 
@@ -162,6 +162,19 @@
       : r.state === 'interrupted' ? 'cut off by a server restart (see the findings)' : 'finished');
     fact(dl, 'Pull stopped because', r.stoppedBecause);
     host.appendChild(dl);
+
+    var across = el('button', 'What this means: open it as the receiving practice', 'secondary');
+    across.type = 'button';
+    across.id = 'detail-to-practice';
+    across.addEventListener('click', function () { showRole('practice'); openChart(r.id); });
+    host.appendChild(el('p', null, 'row')).appendChild(across);
+
+    host.appendChild(el('h3', 'Checks for ' + useCaseLabel(r.useCase) + ' interaction 1'));
+    var checks = el('ul', null, 'checks');
+    checks.id = 'detail-checks';
+    checks.appendChild(el('li', 'Checking...', 'muted'));
+    host.appendChild(checks);
+    loadChecks(r, checks);
 
     host.appendChild(el('h3', 'Findings'));
     var ul = el('ul', null, 'findings');
@@ -358,10 +371,20 @@
 
   // ---------------------------------------------------------------- tabs
 
-  var VIEWS = ['received', 'send', 'sent'];
+  var VIEWS = ['received', 'send', 'sent', 'log'];
 
   function showView(name) {
-    $('lightbox-close').addEventListener('click', closeLightbox);
+    VIEWS.forEach(function (v) {
+      $('view-' + v).hidden = v !== name;
+      $('tab-' + v).setAttribute('aria-pressed', v === name ? 'true' : 'false');
+    });
+    if (!token) { return; }
+    if (name === 'send') { loadClients(); refreshSeedStatus(); }
+    if (name === 'sent') { loadSent(); }
+    if (name === 'log') { loadLog(); }
+  }
+
+  $('lightbox-close').addEventListener('click', closeLightbox);
   $('lightbox-prev').addEventListener('click', function () { stepLightbox(-1); });
   $('lightbox-next').addEventListener('click', function () { stepLightbox(1); });
   $('lightbox-zoom').addEventListener('click', toggleZoom);
@@ -372,14 +395,6 @@
     else if (ev.key === 'ArrowLeft') { stepLightbox(-1); }
     else if (ev.key === 'ArrowRight') { stepLightbox(1); }
   });
-  VIEWS.forEach(function (v) {
-      $('view-' + v).hidden = v !== name;
-      $('tab-' + v).setAttribute('aria-pressed', v === name ? 'true' : 'false');
-    });
-    if (!token) { return; }
-    if (name === 'send') { loadClients(); refreshSeedStatus(); }
-    if (name === 'sent') { loadSent(); }
-  }
 
   // ---------------------------------------------------------------- send
 
@@ -558,6 +573,516 @@
     }).catch(function (e) { say(e.message, true); });
   }
 
+
+  // ---------------------------------------------------------------- reading a received Bundle
+  //
+  // A payload is whatever a sender posted. Every value read from it is shown as text; nothing in it is trusted to
+  // have the right shape, so each reader below accepts anything and answers '' when the value is not there.
+
+  var REF = /(?:^|\/)([A-Z][A-Za-z]+)\/([A-Za-z0-9\-.]{1,64})(?:\/_history\/[^\/]+)?$/;
+
+  function str(v) { return typeof v === 'string' ? v : (typeof v === 'number' ? String(v) : ''); }
+  function arr(v) { return Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []); }
+  function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+
+  function refKey(reference) {
+    var m = REF.exec(str(reference).split('?')[0]);
+    return m ? m[1] + '/' + m[2] : '';
+  }
+
+  function indexBundle(bundle) {
+    var idx = { byRef: Object.create(null), byType: Object.create(null) };
+    arr(obj(bundle).entry).forEach(function (e) {
+      var r = obj(obj(e).resource);
+      var t = str(r.resourceType);
+      if (!t) { return; }
+      if (!idx.byType[t]) { idx.byType[t] = []; }
+      idx.byType[t].push(r);
+      idx.byRef[t + '/' + str(r.id)] = r;
+    });
+    return idx;
+  }
+
+  function all(idx, type) { return idx.byType[type] || []; }
+  function resolve(idx, reference) { return idx.byRef[refKey(obj(reference).reference)] || null; }
+
+  function personName(r) {
+    var n = obj(r).name;
+    if (typeof n === 'string') { return n; }
+    var first = obj(arr(n)[0]);
+    if (str(first.text)) { return first.text; }
+    return arr(first.given).map(str).concat([str(first.family)]).filter(Boolean).join(' ');
+  }
+
+  // The reference's own display text, else the name of what it points at (a role gives its practitioner), else the reference.
+  function display(idx, reference) {
+    var ref = obj(reference);
+    if (str(ref.display)) { return ref.display; }
+    var target = resolve(idx, ref);
+    if (target) {
+      if (target.resourceType === 'PractitionerRole') { return display(idx, target.practitioner); }
+      var name = personName(target);
+      if (name) { return name; }
+    }
+    return str(ref.reference);
+  }
+
+  function organizationOf(idx, reference) {
+    var target = resolve(idx, reference);
+    if (target && target.resourceType === 'PractitionerRole') { return display(idx, target.organization); }
+    if (target && target.resourceType === 'Organization') { return personName(target); }
+    return '';
+  }
+
+  function concept(c) {
+    var cc = obj(c);
+    if (str(cc.text)) { return cc.text; }
+    var first = obj(arr(cc.coding)[0]);
+    return str(first.display) || str(first.code);
+  }
+
+  // Each coding as "code: display", for the places where the code itself matters (procedures, diagnoses).
+  function codings(c) {
+    return arr(obj(c).coding).map(function (x) {
+      var code = str(obj(x).code);
+      var text = str(obj(x).display);
+      return code && text ? code + ': ' + text : (code || text);
+    }).filter(Boolean);
+  }
+
+  function tooth(bodySite) {
+    return arr(bodySite).map(concept).filter(Boolean).join(', ');
+  }
+
+  function day(value) {
+    var v = str(value);
+    if (!v) { return ''; }
+    return v.length <= 10 ? v : shortTime(v);
+  }
+
+  function noteText(r) { return arr(obj(r).note).map(function (n) { return str(obj(n).text); }).filter(Boolean).join(' '); }
+
+  // The referral request itself, as the receiving practice needs it.
+  function referralOf(idx) {
+    var sr = obj(all(idx, 'ServiceRequest')[0]);
+    var task = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference) === 'ServiceRequest/' + str(sr.id); })[0] || all(idx, 'Task')[0];
+    var patient = resolve(idx, sr.subject) || all(idx, 'Patient')[0] || {};
+    var coverage = obj(all(idx, 'Coverage')[0]);
+    var guardian = all(idx, 'RelatedPerson')[0];
+    var firstProblem = obj(all(idx, 'Condition')[0]);
+    return {
+      present: !!all(idx, 'ServiceRequest').length,
+      patient: personName(patient) || display(idx, sr.subject),
+      birthDate: str(patient.birthDate),
+      gender: str(patient.gender),
+      guardian: guardian ? personName(guardian) + (concept(arr(guardian.relationship)[0]) ? ' (' + concept(arr(guardian.relationship)[0]) + ')' : '') : '',
+      from: display(idx, sr.requester),
+      fromPractice: organizationOf(idx, sr.requester) || display(idx, obj(task).requester),
+      to: display(idx, arr(sr.performer)[0]),
+      priority: str(sr.priority),
+      asked: str(sr.authoredOn) || str(obj(task).authoredOn),
+      service: concept(sr.code),
+      serviceCodes: codings(sr.code).concat(arr(sr.orderDetail).reduce(function (a, d) { return a.concat(codings(d)); }, [])),
+      reasons: arr(sr.reasonCode).reduce(function (a, c) { return a.concat(codings(c).length ? codings(c) : [concept(c)]); }, []).filter(Boolean),
+      tooth: tooth(sr.bodySite) || tooth(firstProblem.bodySite),
+      taskPresent: !!task,
+      taskPoints: !!task && refKey(obj(task.focus).reference) === 'ServiceRequest/' + str(sr.id),
+      status: task ? str(task.status) : str(sr.status),
+      step: task ? concept(task.businessStatus) : '',
+      payer: coverage.payor ? display(idx, arr(coverage.payor)[0]) : '',
+      plan: concept(coverage.type) || str(obj(arr(coverage['class'])[0]).name),
+      memberId: str(coverage.subscriberId) || str(obj(arr(coverage.identifier)[0]).value),
+      coverageStatus: str(coverage.status),
+      coverageEnd: str(obj(coverage.period).end)
+    };
+  }
+
+  function payloadOf(receiptId) {
+    return fetch('/ode/receipts/' + encodeURIComponent(receiptId) + '/payload', { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }, cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) { return null; }
+        if (!r.ok) { return failure(r); }
+        return r.json();
+      });
+  }
+
+  // ---------------------------------------------------------------- roles
+
+  var ROLES = ['developer', 'practice', 'payer'];
+  var currentRole = 'developer';
+
+  function showRole(name) {
+    currentRole = name;
+    ROLES.forEach(function (r) {
+      $('role-view-' + r).hidden = r !== name;
+      $('role-' + r).setAttribute('aria-pressed', r === name ? 'true' : 'false');
+    });
+    if (!token) { say('Enter the access token first.', true); return; }
+    if (name === 'practice') { loadInbox(); }
+    if (name === 'payer') { loadPayer(''); }
+  }
+
+  // Opens one received exchange in the developer's view, from any other view.
+  function showExchange(receiptId) {
+    showRole('developer');
+    showView('received');
+    showDetail(receiptId);
+    $('detail-card').scrollIntoView();
+  }
+
+  // ---------------------------------------------------------------- developer: checks for one received referral
+
+  function checkLine(state, text, detail) {
+    var li = el('li');
+    li.appendChild(badge(state === 'pass' ? 'pass' : state === 'fail' ? 'fail' : state === 'wait' ? 'waiting' : 'not checked',
+      state === 'pass' ? 'ok' : state === 'fail' ? 'bad' : 'warn'));
+    li.appendChild(el('span', ' ' + text, 'check-name'));
+    if (detail) { li.appendChild(el('span', ' ' + detail, 'muted')); }
+    return li;
+  }
+
+  function loadChecks(r, host) {
+    var uc07 = r.useCase === 'uc07';
+    Promise.all([
+      payloadOf(r.id),
+      uc07 ? api('/ode/payer/notifications?limit=100&referralId=' + encodeURIComponent(r.referralId || '')).then(function (x) { return x.json(); }) : Promise.resolve([])
+    ]).then(function (got) {
+      var payload = got[0];
+      var notices = got[1].filter(function (n) { return n.receiptId === r.id; });
+      var ref = payload ? referralOf(indexBundle(payload)) : null;
+      var unknown = 'unknown';
+      var saved = r.objects.filter(function (o) { return o.status === 'saved'; }).length;
+      var pending = r.state === 'pending';
+      clear(host);
+      host.appendChild(checkLine(r.accepted ? 'pass' : 'fail', 'The Bundle was stored', r.hapiEntries + ' entries'));
+      host.appendChild(checkLine(!ref ? unknown : ref.present ? 'pass' : 'fail', 'It carries a referral request (ServiceRequest)'));
+      host.appendChild(checkLine(r.referralId ? 'pass' : 'fail', 'The referral has a referral id', r.referralId || ''));
+      host.appendChild(checkLine(!ref ? unknown : ref.taskPoints ? 'pass' : 'fail', 'A Task tracks the referral and points at it',
+        ref && ref.taskPresent && !ref.taskPoints ? 'a Task is present but its focus is not the referral' : ''));
+      host.appendChild(checkLine(r.manifestId ? 'pass' : 'fail', 'It carries an image list (ARex manifest)', r.manifestId || ''));
+      host.appendChild(checkLine(pending ? 'wait' : (r.state === 'complete' && !r.stoppedBecause && r.steps.length ? 'pass' : 'fail'),
+        'The images could be asked for from the sender', pending ? 'still running' : (r.stoppedBecause || '')));
+      host.appendChild(checkLine(pending ? 'wait' : (r.objects.length && saved === r.objects.length ? 'pass' : 'fail'),
+        'Every image arrived and matches its checksum', saved + ' of ' + r.objects.length));
+      if (uc07) {
+        host.appendChild(checkLine(!payload ? unknown : notices.length ? 'pass' : 'fail', 'It carries the notice to the dental plan',
+          notices.length ? 'to ' + (notices[0].notification.recipient || '') : ''));
+      }
+      if (!payload) {
+        host.appendChild(el('li', 'Some checks could not be made: this referral was received before the server kept payloads.', 'muted'));
+      }
+    }).catch(function (e) {
+      clear(host);
+      host.appendChild(el('li', e.message, 'message error'));
+    });
+  }
+
+  // ---------------------------------------------------------------- developer: everything in and out
+
+  function loadLog() {
+    return Promise.all([
+      api('/ode/receipts?limit=100').then(function (r) { return r.json(); }),
+      api('/ode/sends?limit=100').then(function (r) { return r.json(); })
+    ]).then(function (got) {
+      var rows = got[0].map(function (r) { return { at: r.receivedAt, received: r }; })
+        .concat(got[1].map(function (s) { return { at: s.at, sent: s }; }));
+      rows.sort(function (a, b) { return new Date(b.at).getTime() - new Date(a.at).getTime(); });
+      var host = $('log-list');
+      clear(host);
+      if (!rows.length) { host.appendChild(el('p', 'Nothing received or sent yet.', 'empty')); return; }
+      var table = el('table');
+      var head = el('tr');
+      ['When', 'Direction', 'Use case', 'What', 'Other party', 'Result', ''].forEach(function (h) { head.appendChild(el('th', h)); });
+      table.appendChild(head);
+      rows.forEach(function (x) {
+        var row = el('tr');
+        var r = x.received;
+        var s = x.sent;
+        row.appendChild(el('td', shortTime(x.at)));
+        var dir = el('td');
+        dir.appendChild(el('span', r ? 'In' : 'Out', r ? 'dir in' : 'dir out'));
+        row.appendChild(dir);
+        row.appendChild(el('td', useCaseLabel((r || s).useCase)));
+        row.appendChild(el('td', 'Referral ' + ((r || s).referralId || '(no id)'), 'mono'));
+        row.appendChild(el('td', r ? (r.sender || '(not known)') : s.clientId + ' at ' + s.targetBaseUrl, 'mono'));
+        var result = el('td');
+        if (r) {
+          var saved = r.objects.filter(function (o) { return o.status === 'saved'; }).length;
+          result.appendChild(badge(r.state === 'pending' ? 'pulling images' : r.state === 'complete' ? 'stored' : r.state, r.state === 'complete' ? 'ok' : r.state === 'pending' ? 'warn' : 'bad'));
+          result.appendChild(el('span', ' ' + r.hapiEntries + ' entries, ' + saved + ' of ' + r.objects.length + ' images, ' + r.findings.length + ' finding(s)'));
+        } else {
+          result.appendChild(badge(s.outcome, s.outcome === 'delivered' ? 'ok' : 'bad'));
+          result.appendChild(el('span', s.targetStatus > 0 ? ' answered ' + s.targetStatus : ' no answer'));
+        }
+        row.appendChild(result);
+        var cell = el('td');
+        var open = el('button', 'Open', 'link');
+        open.type = 'button';
+        open.addEventListener('click', function () {
+          if (r) { showExchange(r.id); } else { showView('sent'); showSentImages(s); }
+        });
+        cell.appendChild(open);
+        row.appendChild(cell);
+        table.appendChild(row);
+      });
+      host.appendChild(table);
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  // ---------------------------------------------------------------- receiving practice: referral requests
+
+  function loadInbox() {
+    say('Loading referral requests...');
+    return api('/ode/receipts?limit=30').then(function (r) { return r.json(); }).then(function (receipts) {
+      return Promise.all(receipts.map(function (r) {
+        return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
+      }));
+    }).then(function (items) {
+      var host = $('inbox');
+      clear(host);
+      say('');
+      if (!items.length) { host.appendChild(el('p', 'No referrals have been received.', 'empty')); return; }
+      host.appendChild(el('p', items.length + ' referral request(s), newest first.', 'muted'));
+      var list = el('ul', null, 'inbox');
+      items.forEach(function (x) {
+        var r = x.receipt;
+        var f = x.referral;
+        var li = el('li');
+        var open = el('button', null, 'inbox-item');
+        open.type = 'button';
+        var top = el('span', null, 'inbox-top');
+        top.appendChild(el('span', f && f.patient ? f.patient : 'Referral ' + (r.referralId || ''), 'inbox-who'));
+        if (f && f.priority) { top.appendChild(badge(f.priority, f.priority === 'routine' ? 'ok' : 'warn')); }
+        open.appendChild(top);
+        if (f) {
+          open.appendChild(el('span', (f.service || 'No service named') + (f.tooth && (f.service || '').toLowerCase().indexOf(f.tooth.toLowerCase()) < 0 ? '  ·  ' + f.tooth : ''), 'inbox-what'));
+          open.appendChild(el('span', 'From ' + (f.from || 'an unnamed sender') + (f.fromPractice ? ', ' + f.fromPractice : ''), 'inbox-from'));
+        } else {
+          open.appendChild(el('span', 'Received before the server kept referral contents; only the exchange record is available.', 'inbox-from'));
+        }
+        open.appendChild(el('span', 'Received ' + shortTime(r.receivedAt) + '  ·  ' + useCaseLabel(r.useCase), 'inbox-when'));
+        open.addEventListener('click', function () { openChart(r.id); });
+        li.appendChild(open);
+        list.appendChild(li);
+      });
+      host.appendChild(list);
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  // ---------------------------------------------------------------- receiving practice: the referral and the chart
+
+  function section(host, title, count) {
+    var s = el('section', null, 'chart-section');
+    s.appendChild(el('h3', count === undefined ? title : title + ' (' + count + ')'));
+    host.appendChild(s);
+    return s;
+  }
+
+  function rows(host, headers, items, cells, none) {
+    if (!items.length) { host.appendChild(el('p', none, 'empty')); return; }
+    var wrap = el('div', null, 'scroll');
+    var table = el('table');
+    var head = el('tr');
+    headers.forEach(function (h) { head.appendChild(el('th', h)); });
+    table.appendChild(head);
+    items.forEach(function (item) {
+      var row = el('tr');
+      cells(item).forEach(function (c) { row.appendChild(el('td', c)); });
+      table.appendChild(row);
+    });
+    wrap.appendChild(table);
+    host.appendChild(wrap);
+  }
+
+  // A note sent inline as text/plain is shown as text. Anything else is named but not opened here.
+  function inlineText(attachment) {
+    var a = obj(attachment);
+    if (str(a.contentType).split(';')[0] !== 'text/plain' || !str(a.data)) { return ''; }
+    try {
+      var raw = window.atob(a.data.replace(/\s+/g, ''));
+      var bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) { bytes[i] = raw.charCodeAt(i); }
+      return new TextDecoder('utf-8').decode(bytes);
+    } catch (e) { return ''; }
+  }
+
+  function isImageEntry(d) {
+    return arr(obj(obj(d).meta).profile).some(function (p) { return str(p).indexOf('arex-content-entry') >= 0; });
+  }
+
+  function openChart(receiptId) {
+    say('Loading the referral...');
+    Promise.all([
+      api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }),
+      payloadOf(receiptId)
+    ]).then(function (got) { renderChart(got[0], got[1]); say(''); }).catch(function (e) { say(e.message, true); });
+  }
+
+  function renderChart(r, payload) {
+    releaseBlobs('practice');
+    $('chart-card').hidden = false;
+    var host = $('chart');
+    clear(host);
+
+    var back = el('button', 'Show the exchange behind this', 'secondary');
+    back.type = 'button';
+    back.id = 'chart-to-exchange';
+    back.addEventListener('click', function () { showExchange(r.id); });
+    host.appendChild(el('p', null, 'row')).appendChild(back);
+
+    if (!payload) {
+      host.appendChild(el('p', 'This referral was received before the server kept referral contents, so there is nothing to show here. The exchange record is still available.', 'empty'));
+      $('chart-card').scrollIntoView();
+      return;
+    }
+    var idx = indexBundle(payload);
+    var f = referralOf(idx);
+    var source = f.fromPractice || f.from || 'the sender';
+
+    var banner = el('div', null, 'patient');
+    banner.appendChild(el('p', f.patient || 'Patient not named', 'patient-name'));
+    var who = el('dl', null, 'facts');
+    fact(who, 'Date of birth', f.birthDate);
+    fact(who, 'Sex', f.gender);
+    if (f.guardian) { fact(who, 'Parent or guardian', f.guardian); }
+    fact(who, 'Dental plan', [f.payer, f.plan].filter(Boolean).join(' · '));
+    fact(who, 'Member id', f.memberId);
+    fact(who, 'Coverage', f.coverageStatus ? f.coverageStatus + (f.coverageEnd ? ' until ' + f.coverageEnd : '') + ' (as the sender recorded it; not re-checked with the plan)' : '');
+    banner.appendChild(who);
+    host.appendChild(banner);
+
+    // --- 1. the request
+    var req = section(host, 'The referral request');
+    var dl = el('dl', null, 'facts');
+    fact(dl, 'Asked for', f.service);
+    fact(dl, 'Procedure codes', f.serviceCodes.join('; '));
+    fact(dl, 'Tooth', f.tooth);
+    fact(dl, 'Reason', f.reasons.join('; '));
+    fact(dl, 'Urgency', f.priority);
+    fact(dl, 'From', [f.from, f.fromPractice].filter(Boolean).join(', '));
+    fact(dl, 'To', f.to);
+    fact(dl, 'Written', day(f.asked));
+    fact(dl, 'Referral id', r.referralId);
+    fact(dl, 'Status the sender gave', [f.status, f.step].filter(Boolean).join(' · '));
+    req.appendChild(dl);
+
+    // --- 2. what came with it, as it would be filed in the chart
+    host.appendChild(el('h3', 'Clinical information that came with it', 'chart-divider'));
+    host.appendChild(el('p', 'Recorded by ' + source + ' and received ' + shortTime(r.receivedAt) + '. It is shown as it was sent; nothing here was entered at this practice.', 'note'));
+
+    var problems = all(idx, 'Condition');
+    rows(section(host, 'Diagnoses', problems.length), ['Diagnosis', 'Tooth', 'Status', 'Recorded', 'Recorded by'], problems, function (c) {
+      return [codings(c.code).join('; ') || concept(c.code), tooth(c.bodySite),
+        [concept(c.clinicalStatus), concept(c.verificationStatus)].filter(Boolean).join(', '), day(c.recordedDate), display(idx, c.asserter) || source];
+    }, 'None sent with this referral.');
+
+    var findings = all(idx, 'Observation');
+    rows(section(host, 'Findings', findings.length), ['Finding', 'Tooth', 'Result', 'When', 'Recorded by'], findings, function (o) {
+      var parts = arr(o.component).map(function (c) { return concept(obj(c).code) + ': ' + (str(obj(c).valueString) || concept(obj(c).valueCodeableConcept)); });
+      var value = concept(o.valueCodeableConcept) || str(o.valueString);
+      return [concept(o.code), tooth(o.bodySite), [value].concat(parts).filter(Boolean).join(' | '), day(o.effectiveDateTime), display(idx, arr(o.performer)[0]) || source];
+    }, 'None sent with this referral.');
+
+    var done = all(idx, 'Procedure');
+    rows(section(host, 'Already done at the referring practice', done.length), ['Procedure', 'Tooth', 'Status', 'When', 'By'], done, function (p) {
+      return [codings(p.code).join('; ') || concept(p.code), tooth(p.bodySite), str(p.status), day(p.performedDateTime), display(idx, obj(arr(p.performer)[0]).actor) || source];
+    }, 'None sent with this referral.');
+
+    var reports = all(idx, 'DiagnosticReport');
+    rows(section(host, 'Imaging reports', reports.length), ['Report', 'Conclusion', 'When', 'By'], reports, function (d) {
+      return [codings(d.code).join('; ') || concept(d.code), str(d.conclusion), day(d.effectiveDateTime), display(idx, arr(d.performer)[0]) || source];
+    }, 'None sent with this referral.');
+
+    var meds = all(idx, 'MedicationStatement').concat(all(idx, 'MedicationRequest'));
+    rows(section(host, 'Medications', meds.length), ['Medication', 'How taken', 'Status', 'Reported by'], meds, function (m) {
+      return [concept(m.medicationCodeableConcept) || display(idx, m.medicationReference), arr(m.dosage || m.dosageInstruction).map(function (d) { return str(obj(d).text); }).filter(Boolean).join('; '),
+        str(m.status), display(idx, m.informationSource) || source];
+    }, 'None sent with this referral. That is not the same as the patient taking none.');
+
+    var allergies = all(idx, 'AllergyIntolerance');
+    rows(section(host, 'Allergies', allergies.length), ['Allergy', 'Status', 'Note'], allergies, function (a) {
+      return [concept(a.code), concept(a.clinicalStatus), noteText(a)];
+    }, 'None sent with this referral. That is not the same as the patient having none.');
+
+    var flags = all(idx, 'Flag');
+    if (flags.length) {
+      rows(section(host, 'Alerts', flags.length), ['Alert', 'Status', 'Raised by'], flags, function (x) {
+        return [concept(x.code), str(x.status), display(idx, x.author) || source];
+      }, '');
+    }
+
+    var docs = all(idx, 'DocumentReference').filter(function (d) { return !isImageEntry(d); });
+    var notes = section(host, 'Notes and documents', docs.length);
+    if (!docs.length) { notes.appendChild(el('p', 'None sent with this referral.', 'empty')); }
+    docs.forEach(function (d) {
+      var a = obj(obj(arr(d.content)[0]).attachment);
+      var card = el('div', null, 'doc');
+      card.appendChild(el('p', str(a.title) || concept(d.type) || 'Document', 'doc-title'));
+      card.appendChild(el('p', [concept(d.type), display(idx, arr(d.author)[0]), day(d.date)].filter(Boolean).join('  ·  '), 'muted'));
+      var text = inlineText(a);
+      if (text) { card.appendChild(el('p', text, 'doc-text')); }
+      else if (str(d.description)) { card.appendChild(el('p', d.description, 'doc-text')); }
+      else { card.appendChild(el('p', 'The content was not sent inline' + (str(a.contentType) ? ' (' + a.contentType + ')' : '') + '.', 'empty')); }
+      notes.appendChild(card);
+    });
+
+    var pictures = r.objects.filter(function (o) { return o.viewable && o.fileKey; });
+    var images = section(host, 'Images', r.objects.length);
+    if (r.state === 'pending') { images.appendChild(el('p', 'The images are still being fetched from the sender. Refresh in a moment.', 'empty')); }
+    else if (!r.objects.length) { images.appendChild(el('p', 'None sent with this referral.', 'empty')); }
+    else {
+      images.appendChild(el('p', pictures.length + ' of ' + r.objects.length + ' fetched from ' + source + ' and checked against the checksum the sender published. Click one to enlarge it.', 'note'));
+      var thumbs = el('div', null, 'thumbs');
+      images.appendChild(thumbs);
+      addThumbs(thumbs, 'practice', pictures.map(function (o) {
+        return {
+          path: '/ode/receipts/' + encodeURIComponent(r.id) + '/images/' + encodeURIComponent(o.fileKey),
+          label: o.entryId,
+          meta: (o.sniffedType || '') + ', ' + o.bytes + ' bytes, sha-256 ' + (o.sha256 || '')
+        };
+      }));
+    }
+    $('chart-card').scrollIntoView();
+  }
+
+  // ---------------------------------------------------------------- dental plan: referral notices
+
+  function loadPayer(referralId) {
+    say('Loading notices...');
+    return api('/ode/payer/notifications?limit=100' + (referralId ? '&referralId=' + encodeURIComponent(referralId) : ''))
+      .then(function (r) { return r.json(); }).then(function (list) {
+        var host = $('payer-feed');
+        clear(host);
+        say('');
+        if (!list.length) {
+          host.appendChild(el('p', referralId ? 'No notice was received for that referral id.' : 'No referral notices have been received.', 'empty'));
+          return;
+        }
+        var table = el('table');
+        var head = el('tr');
+        ['Received', 'Member', 'What it says', 'From', 'To', 'Referral id', ''].forEach(function (h) { head.appendChild(el('th', h)); });
+        table.appendChild(head);
+        list.forEach(function (x) {
+          var n = x.notification;
+          var row = el('tr');
+          row.appendChild(el('td', shortTime(x.receivedAt)));
+          row.appendChild(el('td', n.patient || ''));
+          row.appendChild(el('td', (n.text || '(no text)') + (n.sent ? ' (sent ' + day(n.sent) + ')' : '')));
+          row.appendChild(el('td', n.sender || ''));
+          row.appendChild(el('td', n.recipient || ''));
+          row.appendChild(el('td', x.referralId || '(none)', 'mono'));
+          var cell = el('td');
+          var open = el('button', 'Show the exchange', 'link');
+          open.type = 'button';
+          open.addEventListener('click', function () { showExchange(x.receiptId); });
+          cell.appendChild(open);
+          row.appendChild(cell);
+          table.appendChild(row);
+        });
+        host.appendChild(table);
+      }).catch(function (e) { say(e.message, true); });
+  }
+
   // ---------------------------------------------------------------- wiring
 
   $('auth-form').addEventListener('submit', function (ev) {
@@ -567,6 +1092,7 @@
     $('detail-card').hidden = true;
     loadList();
     loadClients();
+    if (currentRole !== 'developer') { showRole(currentRole); }
   });
 
   $('forget').addEventListener('click', function () {
@@ -580,7 +1106,13 @@
     clear($('sent-detail'));
     $('sent-detail-card').hidden = true;
     clear($('send-preview'));
-    ['received', 'send', 'sent'].forEach(releaseBlobs);
+    ['received', 'send', 'sent', 'practice'].forEach(releaseBlobs);
+    clear($('log-list'));
+    clear($('inbox'));
+    clear($('chart'));
+    $('chart-card').hidden = true;
+    clear($('payer-feed'));
+    $('payer-referral').value = '';
     if (lightboxOpen()) { closeLightbox(); }
     clear($('send-result'));
     clear($('send-client'));
@@ -599,6 +1131,11 @@
   $('send-client').addEventListener('change', fillTargetFromClient);
   $('send-usecase').addEventListener('change', function () { loadClients(); refreshSeedStatus(); });
   VIEWS.forEach(function (v) { $('tab-' + v).addEventListener('click', function () { showView(v); }); });
+  ROLES.forEach(function (r) { $('role-' + r).addEventListener('click', function () { showRole(r); }); });
+  $('refresh-log').addEventListener('click', loadLog);
+  $('refresh-inbox').addEventListener('click', loadInbox);
+  $('payer-find').addEventListener('click', function () { loadPayer($('payer-referral').value.trim()); });
+  $('payer-all').addEventListener('click', function () { $('payer-referral').value = ''; loadPayer(''); });
 
   token = readStoredToken();
   if (token) { loadList(); loadClients(); }

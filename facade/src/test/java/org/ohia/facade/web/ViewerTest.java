@@ -117,6 +117,19 @@ class ViewerTest {
         assertFalse(source.contains("sessionStorage.setItem('ohiaSend") || source.contains("localStorage"), "the tester's token must never be stored");
     }
 
+    /** The role views exist, and the script reads a received payload only through the readers that accept any shape. */
+    @Test
+    void thePageHasTheThreeRoleViewsAndTheirParts() throws Exception {
+        String html = page("/viewer/index.html");
+        for (String id : new String[] {"role-developer", "role-practice", "role-payer", "role-view-developer", "role-view-practice", "role-view-payer",
+                "tab-log", "view-log", "log-list", "inbox", "chart-card", "chart", "payer-feed", "payer-referral", "payer-find", "payer-all"}) {
+            assertTrue(html.contains("id=\"" + id + "\""), "the page needs #" + id);
+        }
+        String source = page("/viewer/viewer.js");
+        assertTrue(source.contains("Object.create(null)"), "resources are indexed in maps with no prototype, so a sender cannot name one __proto__");
+        assertTrue(source.contains("'/ode/payer/notifications"), "the plan's view reads the notices from the server, which owns the rule for what one is");
+    }
+
     @Test
     void theScriptSendsTheTokenOnlyToThisServer() throws Exception {
         String source = page("/viewer/viewer.js");

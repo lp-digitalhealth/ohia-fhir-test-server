@@ -144,6 +144,13 @@ public class ReceiveService {
         Receipt pending = new Receipt(UUID.randomUUID().toString(), clock.instant(), referralId, manifestIds, true, stored.entries(), null,
                 null, null, null, List.of(), List.of(), List.copyOf(findings), useCase.id(), Receipt.PENDING);
         store.saveReceipt(pending);
+        // Kept for the page only (what the referral carried, and any notice to the payer in it). The pull does not use them.
+        store.savePayload(pending.id(), body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        try {
+            store.saveNotifications(pending.id(), mapper.writeValueAsBytes(PayerNotifications.find(resources)));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         return new Accepted(pending, transactionResponse(stored.response(), stored.entries()), useCase, manifests, contentEntries, findings,
                 several);
     }

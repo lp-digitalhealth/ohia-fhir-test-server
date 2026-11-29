@@ -1,25 +1,33 @@
 :root {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --text: #1c2430;
-  --muted: #5b6675;
-  --line: #d9dee5;
-  --accent: #1f5fbf;
-  --ok-bg: #e3f4e8;
-  --ok: #1d6b3a;
-  --warn-bg: #fff3d6;
-  --warn: #8a5a00;
-  --bad-bg: #fde4e4;
-  --bad: #a12626;
+  --bg: #f3f1ec;
+  --card: #fffdf9;
+  --text: #1d2a2c;
+  --muted: #5d6b6c;
+  --line: #dcd6ca;
+  --accent: #0f6b6b;
+  --accent-ink: #ffffff;
+  --band: #17383a;
+  --band-ink: #f3f1ec;
+  --soft: #e9f1ef;
+  --ok-bg: #dff1e4;
+  --ok: #1c6238;
+  --warn-bg: #fbefcf;
+  --warn: #7c5200;
+  --bad-bg: #fbe1dd;
+  --bad: #9c2a1f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14181f;
-    --card: #1c222c;
-    --text: #e6eaf0;
-    --muted: #9aa5b5;
-    --line: #333c4a;
-    --accent: #6ea8ff;
+    --bg: #111a1b;
+    --card: #182425;
+    --text: #e7ecea;
+    --muted: #9db0ae;
+    --line: #2e4042;
+    --accent: #5cc4bd;
+    --accent-ink: #0c1a1b;
+    --band: #0b1415;
+    --band-ink: #e7ecea;
+    --soft: #1f3032;
     --ok-bg: #173a24;
     --ok: #7fd49b;
     --warn-bg: #43330f;
@@ -36,8 +44,9 @@ body {
   color: var(--text);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-.top { max-width: 1000px; margin: 0 auto; padding: 24px 0 8px; }
-h1 { margin: 0; font-size: 1.5rem; }
+.top { margin: 0 -16px; padding: 22px max(16px, calc((100% - 1000px) / 2 + 16px)) 18px; background: var(--band); color: var(--band-ink); border-bottom: 4px solid var(--accent); }
+.top .sub { color: var(--band-ink); opacity: 0.8; margin-bottom: 0; }
+h1 { margin: 0; font-size: 1.45rem; letter-spacing: 0.01em; }
 h2 { margin: 0 0 8px; font-size: 1.1rem; }
 h3 { margin: 18px 0 6px; font-size: 1rem; }
 .sub, .note { color: var(--muted); margin: 4px 0 12px; }
@@ -45,8 +54,9 @@ main, .card { max-width: 1000px; margin-left: auto; margin-right: auto; }
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 4px;
+  border-top: 3px solid var(--accent);
+  padding: 16px 18px;
   margin-top: 16px;
 }
 form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -66,7 +76,7 @@ button {
   border: 1px solid var(--accent);
   border-radius: 6px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   font: inherit;
   cursor: pointer;
 }
@@ -102,7 +112,7 @@ figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 4px; word-brea
 .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
 .tabs { max-width: 1000px; margin: 16px auto 0; display: flex; flex-wrap: wrap; gap: 8px; }
 button.tab { background: transparent; color: var(--accent); }
-button.tab[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+button.tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 select, input[type="text"] {
   min-width: 0;
   padding: 8px 10px;
@@ -135,3 +145,40 @@ button.thumb img { display: block; max-width: 100%; height: auto; border: 0; bor
 button.thumb img { width: 160px; max-width: 100%; height: auto; image-rendering: pixelated; }
 .lightbox-stage img { min-width: min(320px, 92vw); image-rendering: pixelated; }
 .lightbox-stage.actual img { min-width: 0; }
+
+/* Whose view: one row of seats above everything else */
+.roles { max-width: 1000px; margin: 16px auto 0; display: flex; flex-wrap: wrap; gap: 0; align-items: center; }
+.roles-label { color: var(--muted); font-weight: 600; margin-right: 12px; }
+button.role { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 0; margin-left: -1px; padding: 9px 18px; }
+button.role:first-of-type { margin-left: 0; border-radius: 4px 0 0 4px; }
+button.role:last-of-type { border-radius: 0 4px 4px 0; }
+button.role[aria-pressed="true"] { background: var(--band); color: var(--band-ink); border-color: var(--band); position: relative; }
+input[type="text"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#payer-referral { flex: 1 1 220px; max-width: 360px; }
+
+/* Developer: checks and the exchange log */
+ul.checks { list-style: none; margin: 0; padding: 0; }
+ul.checks li { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+ul.checks li:last-child { border-bottom: 0; }
+.check-name { font-weight: 600; }
+.dir { display: inline-block; min-width: 2.6em; text-align: center; padding: 1px 6px; border: 1px solid var(--line); font-size: 0.8rem; font-weight: 700; }
+.dir.in { background: var(--soft); }
+.dir.out { background: transparent; }
+
+/* Receiving practice: referral requests */
+ul.inbox { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+button.inbox-item { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 2px; padding: 10px 14px; }
+button.inbox-item:hover { background: var(--soft); }
+.inbox-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.inbox-who { font-weight: 700; font-size: 1.05rem; }
+.inbox-from, .inbox-when { color: var(--muted); font-size: 0.9rem; }
+
+/* Receiving practice: the referral and the chart */
+.patient { background: var(--soft); border-left: 5px solid var(--band); padding: 12px 16px; margin: 8px 0 4px; }
+.patient-name { margin: 0 0 4px; font-size: 1.3rem; font-weight: 700; }
+.chart-section h3 { margin-top: 22px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+h3.chart-divider { margin-top: 30px; font-size: 1.1rem; color: var(--accent); }
+.doc { border: 1px solid var(--line); border-radius: 2px; padding: 10px 14px; margin: 8px 0; background: var(--bg); }
+.doc p { margin: 2px 0; }
+.doc-title { font-weight: 700; }
+.doc-text { white-space: pre-wrap; margin-top: 8px !important; }

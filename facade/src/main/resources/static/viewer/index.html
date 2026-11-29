@@ -9,7 +9,7 @@
 <body>
   <header class="top">
     <h1>OHIA test server</h1>
-    <p class="sub">Referrals this server received (UC04a and UC07) and the images it pulled with ARex, and referrals it sends to testers.</p>
+    <p class="sub">The same exchanges, seen from each seat: the developer testing a connection, the practice that receives a referral, and the dental plan that is told about it.</p>
   </header>
 
   <section class="card" aria-labelledby="auth-h">
@@ -24,10 +24,19 @@
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </section>
 
+  <nav class="roles" aria-label="Whose view">
+    <span class="roles-label">View as</span>
+    <button type="button" id="role-developer" class="role" aria-pressed="true">Developer</button>
+    <button type="button" id="role-practice" class="role" aria-pressed="false">Receiving practice</button>
+    <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
+  </nav>
+
+  <div id="role-view-developer">
   <nav class="tabs" aria-label="Sections">
     <button type="button" id="tab-received" class="tab" aria-pressed="true">Received</button>
     <button type="button" id="tab-send" class="tab" aria-pressed="false">Send a referral</button>
     <button type="button" id="tab-sent" class="tab" aria-pressed="false">Sent</button>
+    <button type="button" id="tab-log" class="tab" aria-pressed="false">All exchanges</button>
   </nav>
 
   <main>
@@ -102,7 +111,43 @@
         <div id="sent-detail"></div>
       </section>
     </div>
+    <div id="view-log" hidden>
+      <section class="card" aria-labelledby="log-h">
+        <h2 id="log-h">All exchanges</h2>
+        <p class="note">Everything that came in and went out, newest first. Open a row to see it in full.</p>
+        <p><button type="button" id="refresh-log" class="secondary">Refresh</button></p>
+        <div id="log-list" class="scroll"></div>
+      </section>
+    </div>
   </main>
+  </div>
+
+  <div id="role-view-practice" hidden>
+    <section class="card" aria-labelledby="inbox-h">
+      <h2 id="inbox-h">Referral requests</h2>
+      <p class="note">Referrals sent to this practice. This view is read-only: accepting and booking are not built yet.</p>
+      <p><button type="button" id="refresh-inbox" class="secondary">Refresh</button></p>
+      <div id="inbox" class="scroll"></div>
+    </section>
+    <section class="card" id="chart-card" aria-labelledby="chart-h" hidden>
+      <h2 id="chart-h">Referral and chart</h2>
+      <div id="chart"></div>
+    </section>
+  </div>
+
+  <div id="role-view-payer" hidden>
+    <section class="card" aria-labelledby="payer-h">
+      <h2 id="payer-h">Referral notices</h2>
+      <p class="note">Notices a practice sent to the plan when it referred a member. A notice asks nothing of the plan: it is not a claim or a prior authorization request. Each one can be found again by its referral id.</p>
+      <p class="row">
+        <label for="payer-referral">Referral id</label>
+        <input id="payer-referral" type="text" spellcheck="false" autocomplete="off">
+        <button type="button" id="payer-find" class="secondary">Find</button>
+        <button type="button" id="payer-all" class="secondary">Show all</button>
+      </p>
+      <div id="payer-feed" class="scroll"></div>
+    </section>
+  </div>
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
     <div class="lightbox-box">
