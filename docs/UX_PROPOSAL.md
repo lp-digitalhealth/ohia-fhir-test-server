@@ -41,15 +41,22 @@ Every scenario has the same five beats. The page should show them.
 
 Each of these loaded and was looked at on 2026-11-29.
 
-| Actor | Reference | What to borrow |
+**Owner's rule (2026-11-29): same data, different look.** These references show which fields and statuses each actor already works with. The page shows the same data in its own layout, styling, wording and icons; it does not reproduce any product's screen. The aim is to show what is possible, not to imitate a product.
+
+- The references are linked, never copied into this repository or shown on the page.
+- No vendor names, logos, trade dress or product-specific terms appear in the UI.
+- The page uses one visual design of its own across all roles, so no role view resembles a particular practice-management, EHR or payer product.
+- CDT codes appear only as the test data carries them, under the existing ADA permission for OHIA testing (plan, O8).
+
+| Actor | Reference | Data it shows that we also need |
 |---|---|---|
-| Developer | [Inferno test suite](https://inferno-framework.github.io/assets/images/test-suite-landing.png) ([docs](https://inferno-framework.github.io/docs/user-interface)) | Left rail of numbered scenarios; pass/fail icon per step; "Run all" |
-| Developer | [Square webhook logs](https://developer.squareup.com/docs/_assets/images/webhook-logs-features.4589f963.png) ([docs](https://developer.squareup.com/docs/devtools/webhook-logs)) | Filterable table: status code, event type, URL, time; auto-refresh |
-| Referring clinician | [Open Dental "Referrals for Patient"](https://opendental.com/manual/images/referralsForPatient.png) ([manual](https://opendental.com/manual/referrals.html)) | One row per referral: to/from, date, status, tooth and procedure, note |
-| Receiving practice | [Dentrix Ascend Tx Planner](https://learn.dentrixascend.com/wp-content/uploads/word-image-39912-7.png) ([guide](https://learn.dentrixascend.com/outbound-referrals/)) | Active / Referred / Completed / Rejected buckets with counts; code and tooth columns |
-| Back office and payer | [WA ProviderOne PA status guide](https://www.hca.wa.gov/assets/billers-and-providers/providerone-check-authorization-status.pdf), slides 4–5 | Authorization header plus service lines with tooth, units, status; a status vocabulary |
-| Patient | [MyChart referrals list](https://www.austinregionalclinic.com/templates/ARCRD/Assets/view-your-referrals-2.jpg) ([guide](https://www.austinregionalclinic.com/patient-guide/mychart-tips/view-your-referrals)) | Card per referral; status pill; "View details" |
-| Patient and biller | [ADA model EOB](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/practice/dental-insurance/model-eob-statement.pdf) | The 13 columns dentists expect: CDT code, tooth, fee, allowance, paid, patient responsibility |
+| Developer | [Inferno test suite](https://inferno-framework.github.io/assets/images/test-suite-landing.png) ([docs](https://inferno-framework.github.io/docs/user-interface)) | Scenarios and steps, a result per step, a way to run them all |
+| Developer | [Square webhook logs](https://developer.squareup.com/docs/_assets/images/webhook-logs-features.4589f963.png) ([docs](https://developer.squareup.com/docs/devtools/webhook-logs)) | Per exchange: status code, type, address, time; filtering |
+| Referring clinician | [Open Dental "Referrals for Patient"](https://opendental.com/manual/images/referralsForPatient.png) ([manual](https://opendental.com/manual/referrals.html)) | Per referral: to/from, date, status, tooth and procedure, note |
+| Receiving practice | [Dentrix Ascend Tx Planner](https://learn.dentrixascend.com/wp-content/uploads/word-image-39912-7.png) ([guide](https://learn.dentrixascend.com/outbound-referrals/)) | Referral states with counts; procedure code and tooth per item |
+| Back office and payer | [WA ProviderOne PA status guide](https://www.hca.wa.gov/assets/billers-and-providers/providerone-check-authorization-status.pdf), slides 4–5 | Authorization number, dates and requester; service lines with tooth, units and status; the set of statuses |
+| Patient | [MyChart referrals list](https://www.austinregionalclinic.com/templates/ARCRD/Assets/view-your-referrals-2.jpg) ([guide](https://www.austinregionalclinic.com/patient-guide/mychart-tips/view-your-referrals)) | Per referral: who to, who from, date, authorization status |
+| Patient and biller | [ADA model EOB](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/practice/dental-insurance/model-eob-statement.pdf) | The fields dentists expect on an EOB: procedure code, tooth, fee, allowance, paid, patient responsibility |
 
 **Not found:** a real screenshot of a CRD card or DTR questionnaire inside an EHR, or of a dental payer's member app. CareStack and Intiveo referral-portal pages refused the fetch; the DentaQuest provider guide link is dead.
 
@@ -67,9 +74,9 @@ Each of these loaded and was looked at on 2026-11-29.
 | Receiving dentist: referral | Inbox in buckets (New, Scheduled, Completed); opening one shows patient, tooth, reason, coverage; "Accept and book" | Inbox yes; actions no |
 | Receiving dentist: chart | Patient chart view of the passed clinical data, each item marked with its source practice, linked from the inbox item; the existing image viewer | Data stored; view not built |
 | Front desk | The inbox plus eligibility result and appointment confirmation | No |
-| Referring clinician | Outbound list in the Open Dental layout; status pill and timeline per referral; the returned summary | Sent list yes; status no |
+| Referring clinician | Outbound list; status and timeline per referral; the returned summary | Sent list yes; status no |
 | PA coordinator | CRD result; DTR questionnaire with pre-filled answers; attached documentation; Provider Access data; PA status and number | No (fixtures only) |
-| Biller | Claim lines with the PA number; the EOB in the ADA layout | EOB yes |
+| Biller | Claim lines with the PA number; the EOB with the standard dental EOB fields | EOB yes |
 | Payer: notifications | Feed of referral notices, each linked to its later PA request and claims | No |
 | Payer: PAS review | Request header, service lines, questionnaire answers, clinical data, image viewer with digest check, decision per line; "what the member sees" preview | No |
 | Patient / guardian | Phone-width view: referral card with status pill, notification feed, EOB cards (billed, plan paid, you owe); guardian banner | UC07 I6 only |
