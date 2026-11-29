@@ -122,7 +122,7 @@ class ViewerTest {
     void thePageHasTheThreeRoleViewsAndTheirParts() throws Exception {
         String html = page("/viewer/index.html");
         for (String id : new String[] {"role-developer", "role-practice", "role-payer", "role-physician", "role-family", "role-view-developer",
-                "role-view-practice", "role-view-payer", "role-view-physician", "role-view-family", "story-bar", "story-steps", "story-load", "physician", "family",
+                "role-view-practice", "role-view-payer", "role-view-physician", "role-view-family", "story-bar", "story-steps", "story-load", "physician", "family", "family-plan", "family-joe", "family-timothy",
                 "tab-log", "view-log", "log-list", "inbox", "chart-card", "chart-empty", "chart", "payer-feed", "payer-detail", "payer-referral",
                 "payer-find", "payer-all"}) {
             assertTrue(html.contains("id=\"" + id + "\""), "the page needs #" + id);

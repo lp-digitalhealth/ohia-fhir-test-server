@@ -729,11 +729,12 @@
       $('role-view-' + r).hidden = r !== name;
       $('role-' + r).setAttribute('aria-pressed', r === name ? 'true' : 'false');
     });
-    $('story-bar').hidden = name !== 'physician' && name !== 'family';
+    $('story-bar').hidden = name !== 'physician' && !(name === 'family' && familyWho === 'timothy');
     if (!token) { say('Enter the access token first.', true); return; }
     if (name === 'practice') { loadInbox(); }
     if (name === 'payer') { loadPayer(''); }
-    if (name === 'physician' || name === 'family') { loadStory(); }
+    if (name === 'physician') { loadStory(); }
+    if (name === 'family') { showFamily(familyWho); }
   }
 
   // Opens one received exchange in the developer's view, from any other view.
@@ -1751,6 +1752,214 @@
     host.appendChild(side);
   }
 
+  // ---------------------------------------------------------------- family: a member's claims, read from the plan (UC07 interaction 6)
+  //
+  // This phone is LIVE: every value is read from this server's patient-access FHIR base (CARIN Blue Button 2.2.0), the
+  // same way a patient app would, and the calls it made are listed beside it.
+
+  var familyWho = 'joe';
+  var PA = '/patient-access/fhir';
+
+  function showFamily(who) {
+    familyWho = who;
+    $('family-joe').setAttribute('aria-pressed', who === 'joe' ? 'true' : 'false');
+    $('family-timothy').setAttribute('aria-pressed', who === 'timothy' ? 'true' : 'false');
+    $('family-plan').hidden = who !== 'joe';
+    $('family').hidden = who !== 'timothy';
+    $('story-bar').hidden = who !== 'timothy';
+    if (!token) { return; }
+    if (who === 'joe') { loadPlanPhone(); } else { loadStory(); }
+  }
+
+  function money(amount) {
+    var a = obj(amount);
+    if (typeof a.value !== 'number') { return '—'; }
+    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: str(a.currency) || 'USD' }).format(a.value); }
+    catch (e) { return String(a.value); }
+  }
+
+  // The amount an adjudication list gives for one category code (submitted, benefit, memberliability, ...).
+  function adjudicated(list, code) {
+    var hit = arr(list).filter(function (x) { return arr(obj(obj(x).category).coding).some(function (c) { return str(obj(c).code) === code; }); })[0];
+    return hit ? obj(hit).amount : null;
+  }
+
+  function loadPlanPhone() {
+    var host = $('family-plan');
+    var calls = [];
+    function read(path) {
+      return fetch(PA + path, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }, cache: 'no-store' }).then(function (r) {
+        calls.push({ path: PA + path, status: r.status });
+        if (r.status === 401) { throw new Error('The access token was not accepted.'); }
+        return r.ok ? r.json() : null;
+      });
+    }
+    function resources(bundle, type) {
+      return arr(obj(bundle).entry).map(function (e) { return obj(obj(e).resource); }).filter(function (r) { return r.resourceType === type; });
+    }
+    say('Reading from the plan...');
+    return read('/Patient').then(function (found) {
+      var members = resources(found, 'Patient');
+      if (!members.length) { renderPlanEmpty(host, calls); say(''); return null; }
+      var member = members[0];
+      var id = encodeURIComponent(str(member.id));
+      return Promise.all([read('/Coverage?beneficiary=Patient/' + id), read('/ExplanationOfBenefit?patient=' + id)]).then(function (got) {
+        var coverage = resources(got[0], 'Coverage');
+        var eobs = resources(got[1], 'ExplanationOfBenefit');
+        var refs = {};
+        eobs.forEach(function (e) {
+          arr(e.careTeam).forEach(function (c) { refs[refKey(obj(obj(c).provider).reference)] = true; });
+          arr(e.supportingInfo).forEach(function (x) { if (obj(x).valueReference) { refs[refKey(obj(obj(x).valueReference).reference)] = true; } });
+        });
+        var wanted = Object.keys(refs).filter(function (k) { return /^(Practitioner|Organization)\/[A-Za-z0-9\-.]{1,64}$/.test(k); });
+        return Promise.all(wanted.map(function (k) { return read('/' + k).catch(function () { return null; }); })).then(function (people) {
+          var names = Object.create(null);
+          people.forEach(function (p, i) { if (p) { names[wanted[i]] = personName(p); } });
+          renderPlanPhone(host, member, coverage, eobs, names, calls);
+          say('');
+        });
+      });
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function planSide(calls, lines) {
+    var side = el('aside', null, 'pane family-side');
+    var sh = el('div', null, 'pane-head');
+    sh.appendChild(el('h2', 'Read live from the plan'));
+    sh.appendChild(chip('Live', 'good'));
+    side.appendChild(sh);
+    lines.forEach(function (t) { side.appendChild(el('p', t, 'pad')); });
+    var box = el('section', null, 'block calls');
+    var bh = el('div', null, 'block-head');
+    bh.appendChild(el('h3', 'What the app asked the plan'));
+    bh.appendChild(el('span', String(calls.length), 'count'));
+    box.appendChild(bh);
+    var ul = el('ul', null, 'call-list');
+    calls.forEach(function (c) {
+      var li = el('li');
+      li.appendChild(badge(String(c.status), c.status === 200 ? 'ok' : 'bad'));
+      li.appendChild(el('span', ' GET ' + c.path, 'mono'));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    side.appendChild(box);
+    side.appendChild(el('p', 'Not built yet: the member signing in (the shared access token stands in for it) and a guardian’s own access to a child’s record, which the test data does not model.', 'pane-foot'));
+    return side;
+  }
+
+  function renderPlanEmpty(host, calls) {
+    clear(host);
+    var box = el('div', null, 'pane blank');
+    box.appendChild(el('p', 'The plan has no member data loaded on this server.'));
+    var load = el('button', 'Load the plan’s data', 'small');
+    load.type = 'button';
+    load.id = 'plan-load';
+    load.addEventListener('click', function () {
+      load.disabled = true;
+      say('Loading the plan’s data from the data repository...');
+      apiPost('/ode/admin/seed-patient-access').then(function () { return loadPlanPhone(); }).catch(function (e) { say(e.message, true); load.disabled = false; });
+    });
+    box.appendChild(el('p', null, 'row')).appendChild(load);
+    host.appendChild(box);
+    host.appendChild(planSide(calls, ['The app asked the plan for its members and got none back.']));
+  }
+
+  function renderPlanPhone(host, member, coverage, eobs, names, calls) {
+    clear(host);
+    var name = personName(member);
+    var first = (name || 'Member').split(/\s+/)[0];
+    var online = arr(member.identifier).filter(function (i) { return concept(obj(i).type).toLowerCase().indexOf('online') >= 0; })[0] || arr(member.identifier)[0];
+    eobs.sort(function (a, b) { return str(obj(b.billablePeriod).start).localeCompare(str(obj(a.billablePeriod).start)); });
+
+    var phone = el('div', null, 'phone');
+    var bar = el('div', null, 'phone-bar');
+    bar.appendChild(el('span', first + '’s dental plan', 'phone-title'));
+    phone.appendChild(bar);
+    var proxy = el('p', null, 'phone-proxy');
+    proxy.appendChild(el('strong', 'Parent or guardian access. '));
+    proxy.appendChild(el('span', 'You are seeing ' + (name || 'the member') + '’s information' + (age(str(member.birthDate)) ? ' (age ' + age(str(member.birthDate)) + ')' : '') + '.'));
+    phone.appendChild(proxy);
+
+    var owed = 0;
+    var paid = 0;
+    var currency = 'USD';
+    eobs.forEach(function (e) {
+      var o = obj(adjudicated(e.total, 'memberliability'));
+      var p = obj(adjudicated(e.total, 'paidtoprovider') || adjudicated(e.total, 'benefit'));
+      if (typeof o.value === 'number') { owed += o.value; currency = str(o.currency) || currency; }
+      if (typeof p.value === 'number') { paid += p.value; }
+    });
+    var sum = el('section', null, 'phone-card owe');
+    sum.appendChild(el('h3', 'You owe'));
+    sum.appendChild(el('p', money({ value: owed, currency: currency }), 'owe-amount'));
+    sum.appendChild(el('p', 'Across ' + eobs.length + ' claim(s). The plan paid ' + money({ value: paid, currency: currency }) + '.', 'muted'));
+    phone.appendChild(sum);
+
+    var feed = el('section', null, 'phone-card');
+    feed.appendChild(el('h3', 'Claims'));
+    if (!eobs.length) { feed.appendChild(el('p', 'No claims yet.', 'muted')); }
+    eobs.forEach(function (e, n) {
+      var team = arr(e.careTeam);
+      var rendering = team.filter(function (c) { return arr(obj(obj(c).role).coding).some(function (x) { return str(obj(x).code) === 'rendering'; }); })[0] || team[0];
+      var who = names[refKey(obj(obj(rendering).provider).reference)] || display({ byRef: Object.create(null) }, e.provider) || 'Provider';
+      var facility = arr(e.supportingInfo).filter(function (x) { return obj(x).valueReference; }).map(function (x) { return names[refKey(obj(obj(x).valueReference).reference)]; }).filter(Boolean)[0] || '';
+      var pa = arr(e.insurance).reduce(function (a, i) { return a.concat(arr(obj(i).preAuthRef).map(str)); }, []).filter(Boolean);
+      var status = str(obj(arr(obj(obj(e.payment).type).coding)[0]).code) || str(e.outcome);
+      var item = el('details', null, 'claim');
+      if (n === 0) { item.setAttribute('open', ''); }
+      var head = el('summary');
+      var top = el('span', null, 'claim-top');
+      top.appendChild(el('span', who, 'phone-strong'));
+      top.appendChild(chip(status || 'processed', status === 'paid' ? 'good' : 'calm'));
+      head.appendChild(top);
+      head.appendChild(el('span', [facility, clock(str(obj(e.billablePeriod).start))].filter(Boolean).join('  ·  '), 'muted'));
+      var owe = el('span', null, 'claim-owe');
+      owe.appendChild(el('span', 'You owe '));
+      owe.appendChild(el('strong', money(adjudicated(e.total, 'memberliability'))));
+      head.appendChild(owe);
+      item.appendChild(head);
+
+      var lines = el('ul', null, 'claim-lines');
+      arr(e.item).forEach(function (it) {
+        var svc = obj(arr(obj(it.productOrService).coding)[0]);
+        var li = el('li');
+        var what = el('span', null, 'claim-what');
+        if (str(svc.code)) { what.appendChild(el('span', svc.code, 'code')); }
+        what.appendChild(el('span', ' ' + (str(svc.display) || concept(it.productOrService))));
+        li.appendChild(what);
+        li.appendChild(el('span', [tooth(it.bodySite) ? shortTooth(tooth(it.bodySite)) : '', 'Billed ' + money(adjudicated(it.adjudication, 'submitted')),
+          'Plan paid ' + money(adjudicated(it.adjudication, 'benefit')), 'You owe ' + money(adjudicated(it.adjudication, 'memberliability'))].filter(Boolean).join('  ·  '), 'muted'));
+        lines.appendChild(li);
+      });
+      item.appendChild(lines);
+      var dl = el('dl', null, 'facts claim-facts');
+      fact(dl, 'Billed', money(adjudicated(e.total, 'submitted')));
+      if (adjudicated(e.total, 'discount')) { fact(dl, 'Plan discount', money(adjudicated(e.total, 'discount'))); }
+      fact(dl, 'Plan paid', money(adjudicated(e.total, 'paidtoprovider') || adjudicated(e.total, 'benefit')));
+      fact(dl, 'You owe', money(adjudicated(e.total, 'memberliability')));
+      fact(dl, 'Claim number', str(obj(arr(e.identifier)[0]).value));
+      if (pa.length) { fact(dl, 'Prior authorization', pa.join(', ')); }
+      if (str(obj(e.payment).date)) { fact(dl, 'Paid on', clock(str(obj(e.payment).date))); }
+      item.appendChild(dl);
+      feed.appendChild(item);
+    });
+    phone.appendChild(feed);
+
+    var c = obj(coverage[0]);
+    var cover = el('section', null, 'phone-card');
+    cover.appendChild(el('h3', 'Coverage'));
+    cover.appendChild(el('p', concept(c.type) || str(obj(arr(c.payor)[0]).display) || 'Not recorded', 'phone-strong'));
+    cover.appendChild(el('p', [str(c.subscriberId) ? 'Member ID ' + c.subscriberId : '', str(c.status) ? str(c.status) + (str(obj(c.period).end) ? ' through ' + clock(str(obj(c.period).end)) : '') : ''].filter(Boolean).join('  ·  '), 'muted'));
+    phone.appendChild(cover);
+    host.appendChild(phone);
+
+    var pas = eobs.reduce(function (a, e) { return a.concat(arr(e.insurance).reduce(function (x, i) { return x.concat(arr(obj(i).preAuthRef)); }, [])); }, []);
+    host.appendChild(planSide(calls, [
+      'Everything on the phone was just read from this server playing the dental plan, the way a patient app would: find the member' + (online ? ' (online member ID ' + str(obj(online).value) + ')' : '') + ', then the coverage and the claims.',
+      'The family can see what each practice billed, what the plan paid and what they owe' + (pas.length ? ', and that the treatment claim carries the prior authorization number, ' : '') + 'without calling the plan or waiting for a letter.'
+    ]));
+  }
+
   // ---------------------------------------------------------------- wiring
 
   $('auth-form').addEventListener('submit', function (ev) {
@@ -1786,6 +1995,7 @@
     $('payer-detail-card').hidden = true;
     clear($('physician'));
     clear($('family'));
+    clear($('family-plan'));
     clear($('story-steps'));
     $('story-status').textContent = '';
     story = { loaded: false, step: 1, steps: 0, idx: null };
@@ -1810,6 +2020,8 @@
   VIEWS.forEach(function (v) { $('tab-' + v).addEventListener('click', function () { showView(v); }); });
   ROLES.forEach(function (r) { $('role-' + r).addEventListener('click', function () { showRole(r); }); });
   $('story-load').addEventListener('click', seedStory);
+  $('family-joe').addEventListener('click', function () { showFamily('joe'); });
+  $('family-timothy').addEventListener('click', function () { showFamily('timothy'); });
   $('refresh-log').addEventListener('click', loadLog);
   $('refresh-inbox').addEventListener('click', loadInbox);
   $('payer-find').addEventListener('click', function () { loadPayer($('payer-referral').value.trim()); });

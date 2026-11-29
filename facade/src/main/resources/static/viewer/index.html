@@ -181,7 +181,12 @@
 
   <div id="role-view-family" class="workspace stacked" hidden>
     <h2 class="visually-hidden">Family's app</h2>
-    <div id="family" class="family"></div>
+    <div class="family-who" role="group" aria-label="Whose phone">
+      <button type="button" id="family-joe" class="seg" aria-pressed="true">Joe Castle: claims from the dental plan (UC07)</button>
+      <button type="button" id="family-timothy" class="seg" aria-pressed="false">Timothy Jones: referral updates (UC03 replay)</button>
+    </div>
+    <div id="family-plan" class="family"></div>
+    <div id="family" class="family" hidden></div>
   </div>
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>

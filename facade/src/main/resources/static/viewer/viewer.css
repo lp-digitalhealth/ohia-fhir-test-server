@@ -302,3 +302,26 @@ ul.phone-list li:last-child { border-bottom: 0; }
 ul.phone-list li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .family-side { flex: 1 1 320px; max-width: 460px; }
 #role-view-family { padding-top: 20px; }
+
+/* ---- family: whose phone, and the plan's claims */
+.family-who { display: flex; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
+button.seg { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 0; margin-left: -1px; padding: 6px 14px; font-size: 0.88rem; }
+button.seg:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+button.seg:last-child { border-radius: 0 6px 6px 0; }
+button.seg[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); position: relative; }
+.family[hidden] { display: none; }
+.phone-card.owe { text-align: center; }
+.owe-amount { font-size: 2rem; font-weight: 750; letter-spacing: -0.01em; }
+details.claim { border-top: 1px solid var(--line-soft); padding: 10px 0; }
+details.claim:first-of-type { border-top: 0; padding-top: 2px; }
+details.claim summary { display: grid; gap: 2px; cursor: pointer; list-style: none; }
+details.claim summary::-webkit-details-marker { display: none; }
+.claim-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.claim-owe { font-size: 0.9rem; }
+ul.claim-lines { list-style: none; margin: 10px 0 0; padding: 0; }
+ul.claim-lines li { display: grid; gap: 2px; padding: 7px 0; border-top: 1px dashed var(--line); font-size: 0.86rem; }
+.claim-facts { font-size: 0.86rem; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); gap: 3px 14px; }
+.calls { margin: 0 14px 12px; }
+ul.call-list { list-style: none; margin: 0; padding: 6px 12px; }
+ul.call-list li { padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+ul.call-list li:last-child { border-bottom: 0; }

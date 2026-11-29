@@ -171,6 +171,18 @@ function writeHostile() {
   check('step 4: the alert raised by the dentist is marked as new from dental, and the other summary is mentioned', phys.includes('New from dental: Active periodontal disease') && phys.includes('pediatric endocrinologist'));
   await page.screenshot({ path: path.join(SHOTS, 'physician.png'), fullPage: true });
   await page.click('#role-family');
+  // ---- the family's phone for Joe Castle: read live from the plan's patient-access base (UC07 interaction 6)
+  await page.waitForSelector('#family-plan .phone, #plan-load');
+  if (await page.locator('#plan-load').count()) { await page.click('#plan-load'); }
+  await page.waitForSelector('#family-plan .phone', { timeout: 30000 });
+  check('for Joe the replay bar is hidden: this phone is live', !(await page.locator('#story-bar').isVisible()) && (await page.locator('#family-plan .family-side').evaluate((n) => n.textContent)).includes('Read live from the plan'));
+  const plan = await page.locator('#family-plan .phone').evaluate((n) => n.textContent);
+  check('the phone shows what is owed, both claims with their dentists, and the coverage', plan.includes('You owe') && plan.includes('$0.00') && plan.includes('Garcia') && plan.includes('Parker') && plan.includes('TX-MCD-0038211'), plan.slice(0, 200));
+  check('the treatment claim shows its lines, the plan payment and the prior authorization number', plan.includes('D3320') && plan.includes('$1,530.00') && plan.includes('TX-DQ-PA-2026-061204') && plan.includes('DQ-EOB-2026-UC07-002'));
+  const asked = await page.locator('#family-plan ul.call-list li').allInnerTexts();
+  check('the calls the app made to the plan are listed and all answered 200', asked.length >= 5 && asked.every((c) => c.startsWith('200')) && asked.some((c) => c.includes('/patient-access/fhir/ExplanationOfBenefit?patient=')), asked.join(' | '));
+  await page.screenshot({ path: path.join(SHOTS, 'family-plan.png'), fullPage: true });
+  await page.click('#family-timothy');
   await page.waitForSelector('#family .phone');
   let fam = await page.locator('#family .phone').innerText();
   check('the family sees the visit complete and the care plan at step 4', fam.includes('Dental visit complete') && fam.includes('Six-month periodontal recall') && (await page.locator('#family ol.tracker li.on').count()) === 4);
@@ -182,7 +194,7 @@ function writeHostile() {
 
   // ---- forgetting the token empties the new views
   await page.click('#forget');
-  check('"Forget token" empties the practice, plan, physician and family views', (await page.locator('#inbox').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#chart').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#payer-feed').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#physician').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#family').evaluate((n) => n.textContent)).trim() === '');
+  check('"Forget token" empties the practice, plan, physician and family views', (await page.locator('#inbox').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#chart').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#payer-feed').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#physician').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#family').evaluate((n) => n.textContent)).trim() === '' && (await page.locator('#family-plan').evaluate((n) => n.textContent)).trim() === '');
 
   await browser.close();
   const failed = results.filter((r) => !r[1]).length;
