@@ -732,7 +732,7 @@
 
   // ---------------------------------------------------------------- roles
 
-  var ROLES = ['developer', 'referring', 'practice', 'payer', 'physician', 'family'];
+  var ROLES = ['developer', 'referring', 'practice', 'payer', 'physician', 'family', 'story'];
   var currentRole = 'developer';
 
   function showRole(name) {
@@ -742,6 +742,7 @@
       $('role-' + r).setAttribute('aria-pressed', r === name ? 'true' : 'false');
     });
     $('story-bar').hidden = name !== 'physician' && !(name === 'family' && familyWho === 'timothy');
+    if (name === 'story') { renderStory7(); return; }
     if (!token) { say('Enter the access token first.', true); return; }
     if (name === 'developer') { showView(currentView); }
     if (name === 'referring') { loadOutbox(); }
@@ -2859,6 +2860,87 @@
       clear(host);
       host.appendChild(el('p', e.message, 'message error'));
     });
+  }
+
+  // ---------------------------------------------------------------- story: UC07 step by step, for someone who does not read FHIR
+  // Fixed text, no data: each step says what happens with the exchange (dates and times are the UC07 narrative's own)
+  // beside how the step is commonly done without it, and points at the workspace that shows it.
+  // The "without" column is a general description. It is not a measurement and gives no figures.
+
+  var STORY7 = [
+    { when: 'July 8, 9:30 to 10:30', name: 'The handoff',
+      who: ['Referring dentist', 'Treating dentist', 'Dental plan'],
+      without: 'The referring office prints or faxes a referral form and mails or emails copies of the X-rays. The treating office types the patient, the insurance and the reason into its own system. The plan hears nothing until a claim or an authorization request arrives.',
+      withIt: 'Dr. Parker examines Joe at 9:30. At 10:15 the referral goes straight into Dr. Garcia’s system with the diagnosis, notes, treatment plan, insurance, Joe’s asthma and medications, and a list of where to collect the X-rays. At 10:16 the plan is told a referral is under way. By 10:30 Dr. Garcia is looking at the X-rays.',
+      see: [['referring', 'Referring practice', 'open Joe Castle and send, or troubleshoot'], ['practice', 'Receiving practice', 'the referral as it arrives'], ['payer', 'Dental plan', 'the referral notice']] },
+    { when: 'July 9 to July 15', name: 'Three procedures, one authorization',
+      who: ['Treating practice staff', 'Dental plan'],
+      without: 'Staff look up the plan’s rules on a website or by phone, fill in a form on the plan’s portal, and upload or fax the notes and X-rays. If something is missing the request comes back and the wait starts again.',
+      withIt: 'On July 9 the practice’s system asks the plan whether the treatment needs approval and what documents it wants, and reads what the plan already holds on Joe. On July 10 it submits one request for all three procedures; the plan collects the X-rays and the note itself. The plan approves on July 15, three business days later, with an authorization number valid for 180 days.',
+      see: [['practice', 'Receiving practice', 'Joe Castle, Authorization and Plan’s record tabs'], ['payer', 'Dental plan', 'the request with its documents']] },
+    { when: 'July 22, 9:30', name: 'Linda says yes',
+      who: ['Front desk', 'Treating dentist', 'Guardian'],
+      without: 'The front desk phones the plan or logs in to a portal to check that coverage is still active. The dentist asks about health history and medications again from scratch. Consent is a paper form in a folder.',
+      withIt: 'Coverage is re-checked on the day: still active, benefits and limits shown, authorization on file. Dr. Garcia already has Joe’s asthma and medications from the referral and confirms them with his mother. Linda Castle’s consent is recorded as hers, for the three approved procedures.',
+      see: [['practice', 'Receiving practice', 'Joe Castle, Eligibility & consent tab']] },
+    { when: 'July 22, 10:00 to 1:35', name: 'Closing the loop',
+      who: ['Treating dentist', 'Referring dentist'],
+      without: 'The referring dentist often does not hear what happened unless someone sends a letter or the family mentions it at the next visit. A thank-you note and the clinical report can arrive as one scanned page.',
+      withIt: 'Treatment is finished at 10:00. At 1:30 the summary, the procedures performed, the follow-up plan and the post-treatment X-ray arrive in Dr. Parker’s system, and the referral is marked complete at 1:35. The thank-you note arrives too, kept apart from the clinical record.',
+      see: [['referring', 'Referring practice', 'Results returned']] },
+    { when: 'July 23, 8:00 and 8:30', name: 'Billing two practices',
+      who: ['Billers at both practices', 'Dental plan'],
+      without: 'A biller retypes the authorization number from an email or a portal screen onto the claim. A wrong or missing number means a denied claim and a phone call.',
+      withIt: 'Each practice bills the plan the next morning. The authorization number is already on Dr. Garcia’s claim because it came from the plan’s approval, and the plan can connect both claims to the referral it was told about on July 8.',
+      see: [['practice', 'Receiving practice', 'Joe Castle, Billing tab']] },
+    { when: 'July 28', name: 'What the family sees',
+      who: ['Guardian', 'Dental plan'],
+      without: 'A paper statement arrives in the mail some weeks later, or the family logs in to the plan’s own website.',
+      withIt: 'Linda opens an app of her choice and reads both claims straight from the plan: what each dentist billed, what the plan paid, and that the family owes nothing.',
+      see: [['family', 'Family', 'Joe’s claims, read from the plan']] }
+  ];
+
+  function renderStory7() {
+    var host = $('story7');
+    clear(host);
+    var head = el('div', null, 'story7-head');
+    head.appendChild(el('p', 'UC07: a root canal, a build-up and a crown for a 16-year-old on Texas Medicaid', 'patient-name'));
+    head.appendChild(el('p', 'Joe Castle is referred by his dentist, Dr. Mary Parker, to Dr. Max Garcia. His plan, DentaQuest, must approve the treatment. Six steps, twenty days. All people and data are synthetic.', 'story7-sub'));
+    host.appendChild(head);
+    var cols = el('div', null, 'story7-row story7-cols');
+    cols.appendChild(el('span', 'Step', 'field-label'));
+    cols.appendChild(el('span', 'Without the exchange', 'field-label'));
+    cols.appendChild(el('span', 'With the exchange', 'field-label'));
+    host.appendChild(cols);
+    STORY7.forEach(function (s, n) {
+      var row = el('section', null, 'story7-row');
+      var step = el('div', null, 'story7-step');
+      step.appendChild(el('span', String(n + 1), 'story-n'));
+      var words = el('div');
+      words.appendChild(el('h3', s.name));
+      words.appendChild(el('p', s.when, 'muted'));
+      var who = el('p', null, 'story7-who');
+      s.who.forEach(function (w) { who.appendChild(chip(w, 'plain')); });
+      words.appendChild(who);
+      step.appendChild(words);
+      row.appendChild(step);
+      row.appendChild(el('p', s.without, 'story7-before'));
+      var after = el('div', null, 'story7-after');
+      after.appendChild(el('p', s.withIt));
+      s.see.forEach(function (x) {
+        var see = el('p', null, 'row');
+        var b = el('button', 'See it: ' + x[1], 'secondary small');
+        b.type = 'button';
+        b.title = x[2];
+        b.addEventListener('click', function () { showRole(x[0]); });
+        see.appendChild(b);
+        see.appendChild(el('span', x[2], 'muted story7-where'));
+        after.appendChild(see);
+      });
+      row.appendChild(after);
+      host.appendChild(row);
+    });
+    host.appendChild(el('p', 'Dates and times in the right-hand column are the UC07 narrative’s. The left-hand column describes how these steps are commonly done by fax, phone, mail and web portal; it is a general description, not a measurement, and gives no figures. The narrative’s own statement is that no paper forms, portal logins or fax transmissions are used at any point.', 'provenance'));
   }
 
   // ---------------------------------------------------------------- referring practice: review a prepared referral and send it

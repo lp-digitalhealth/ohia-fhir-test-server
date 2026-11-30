@@ -21,6 +21,7 @@
       <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
       <button type="button" id="role-physician" class="role" aria-pressed="false">Physician</button>
       <button type="button" id="role-family" class="role" aria-pressed="false">Family</button>
+      <button type="button" id="role-story" class="role" aria-pressed="false">Story</button>
     </nav>
   </header>
 
@@ -240,6 +241,13 @@
     <span id="story-steps" class="story-steps" role="group" aria-label="Point in the story"></span>
     <button type="button" id="story-load" class="small">Load the data</button>
     <span id="story-status" class="muted"></span>
+  </div>
+
+  <div id="role-view-story" class="workspace stacked" hidden>
+    <section class="pane record" aria-labelledby="story7-h">
+      <h2 id="story7-h" class="visually-hidden">The UC07 story, step by step</h2>
+      <div id="story7"></div>
+    </section>
   </div>
 
   <div id="role-view-physician" class="workspace stacked" hidden>

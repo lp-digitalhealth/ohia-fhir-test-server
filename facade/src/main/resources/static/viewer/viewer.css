@@ -428,3 +428,20 @@ ul.checks.flush { border: 0; border-radius: 0; }
 /* ---- receiving practice: front desk and billing ---- */
 .claim-total { font-weight: 700; text-align: right; margin: 0; }
 .claim-block > .block { margin: 0 14px 10px; }
+
+/* ---- story: UC07 step by step, without and with the exchange ---- */
+.story7-head { padding: 16px 18px 10px; border-bottom: 1px solid var(--line); }
+.story7-row { display: grid; grid-template-columns: 230px minmax(0, 1fr) minmax(0, 1.25fr); gap: 0; border-bottom: 1px solid var(--line-soft); }
+.story7-row > * { padding: 14px 18px; margin: 0; }
+.story7-cols { background: var(--head); border-bottom: 1px solid var(--line); }
+.story7-cols > * { padding: 8px 18px; }
+.story7-step { display: flex; gap: 10px; align-items: flex-start; }
+.story7-step h3 { margin: 0 0 2px; font-size: 1rem; }
+.story7-step p { margin: 0; font-size: 0.85rem; }
+.story7-who { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px !important; }
+.story7-before { background: var(--head); color: var(--muted); border-left: 1px solid var(--line-soft); }
+.story7-after { border-left: 3px solid var(--accent); display: grid; gap: 8px; }
+.story7-after p { margin: 0; }
+.story7-where { font-size: 0.8rem; }
+@media (max-width: 900px) { .story7-row { grid-template-columns: 1fr; } .story7-cols { display: none; } .story7-before::before { content: 'Without the exchange: '; font-weight: 600; } }
+.story7-sub { margin: 2px 0 0; color: var(--muted); }
