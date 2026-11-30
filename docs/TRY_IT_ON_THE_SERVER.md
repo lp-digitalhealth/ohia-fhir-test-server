@@ -68,6 +68,9 @@ In **Referring practice**, under **Results returned**, press **Load the UC07 res
 ### Front desk and billing
 Open Joe Castle in **Receiving practice**. **Eligibility & consent** shows the coverage check, benefits and limits, and Linda Castle's consent. **Billing** shows both practices' claims. If the alerts bar does not show "Medical history: Asthma", the server still holds the older referral: reload it with `POST /ode/admin/seed?useCase=uc07`, then load the sample again.
 
+### A referral through the HIE (UC03)
+In **Receiving practice**, press **Send the UC03 sample through Connie**. Timothy Jones opens, with a Route strip showing the pediatric practice, Connie and the dental health center. A partner sends its own by posting a referral Bundle to `/hie/connie/fhir` on this server with the access token.
+
 ### The developer's Tests tab
 The Developer workspace opens on **Tests**. After you load the UC07 sample (above), choose **You send to us**: the sample shows as one test session with each test marked pass or skipped (the image-pull tests are skipped for the sample, because no sender was called). **Report** in the left rail gives one table; **Export CSV** downloads it for sharing. **We send to you** fills in once a referral has been sent to a registered tester (section 7). These tests are structural; they do not validate against FHIR profiles.
 

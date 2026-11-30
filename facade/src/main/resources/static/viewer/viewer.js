@@ -61,7 +61,7 @@
     return fetch(path, init).then(function (r) { return r.ok ? r : failure(r); });
   }
 
-  function useCaseLabel(id) { return id === 'uc07' ? 'UC07' : 'UC04a'; }
+  function useCaseLabel(id) { return id === 'uc07' ? 'UC07' : id === 'uc03' ? 'UC03' : 'UC04a'; }
 
   function badge(text, kind) { return el('span', text, 'badge ' + kind); }
 
@@ -1172,6 +1172,10 @@
     gain.appendChild(el('strong', 'Arrived electronically from ' + source + ', ' + clock(r.receivedAt) + '. '));
     gain.appendChild(el('span', 'Referral, insurance, ' + clinicalCount + ' clinical entries, ' + docs.length + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
     host.appendChild(gain);
+    var strip = el('div', null, 'route-strip');
+    strip.hidden = true;
+    host.appendChild(strip);
+    loadRouteStrip(strip, r.id);
     host.appendChild(panels);
 
     // ---- Referral
@@ -2861,6 +2865,41 @@
       host.appendChild(el('p', e.message, 'message error'));
     });
   }
+
+  // ---------------------------------------------------------------- the HIE's routing strip (UC03)
+  // When this server's HIE seat passed a referral on, the record shows who handed it to whom, and when.
+
+  function loadRouteStrip(host, receiptId) {
+    api('/ode/hie/routes?receiptId=' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }).then(function (routes) {
+      var route = routes[0];
+      if (!route) { return; }
+      clear(host);
+      host.hidden = false;
+      host.appendChild(el('span', 'Route', 'alerts-label'));
+      function stop(name, role, time) {
+        var s = el('span', null, 'route-stop');
+        s.appendChild(el('strong', name));
+        s.appendChild(el('span', role + (time ? ', ' + clock(time) : ''), 'muted'));
+        host.appendChild(s);
+      }
+      function arrow() { var a = el('span', '→', 'route-arrow'); a.setAttribute('aria-hidden', 'true'); host.appendChild(a); }
+      stop(route.senderName || route.sender || 'Sender not named', 'sent it', '');
+      arrow();
+      stop(route.hub, 'health information exchange, received', route.receivedAt);
+      arrow();
+      stop(route.recipientName || route.recipient, 'delivered', route.forwardedAt);
+      host.appendChild(el('span', 'Passed on unchanged: ' + route.entries + ' records.', 'muted route-note'));
+    }).catch(function () { /* no strip is shown if the log cannot be read */ });
+  }
+
+  $('sample-uc03').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    $('sample-uc03').disabled = true;
+    say('Sending this server’s UC03 sample referral through the HIE seat...');
+    apiPost('/ode/admin/route-sample?useCase=uc03').then(function (r) { return r.json(); }).then(function (route) {
+      return loadInbox().then(function () { openChart(route.receiptId); });
+    }).catch(function (e) { say(e.message, true); }).then(function () { $('sample-uc03').disabled = false; });
+  });
 
   // ---------------------------------------------------------------- story: UC07 step by step, for someone who does not read FHIR
   // Fixed text, no data: each step says what happens with the exchange (dates and times are the UC07 narrative's own)

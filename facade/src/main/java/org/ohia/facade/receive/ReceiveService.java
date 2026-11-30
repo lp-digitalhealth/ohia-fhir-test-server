@@ -49,9 +49,10 @@ public class ReceiveService {
     private final Clock clock;
     private final String uc04aOrganization;
     private final String uc07Organization;
+    private final String uc03Organization;
 
     public ReceiveService(HapiClient hapi, ArexClient arex, ReceiptStore store, ObjectMapper mapper, Clock clock,
-            FacadeProperties props, UseCaseProperties useCases) {
+            FacadeProperties props, UseCaseProperties useCases, org.ohia.facade.config.HieProperties hie) {
         this.hapi = hapi;
         this.arex = arex;
         this.store = store;
@@ -59,6 +60,7 @@ public class ReceiveService {
         this.clock = clock;
         this.uc04aOrganization = props.client().requestingOrganization();
         this.uc07Organization = useCases.receiving().uc07RequestingOrganization();
+        this.uc03Organization = hie.selfOrganizations().isEmpty() ? null : hie.selfOrganizations().get(0);
     }
 
     public Receipt receive(String body) {
@@ -67,7 +69,7 @@ public class ReceiveService {
 
     /** The organization we play when this use case's referral is sent to us (and so the one we retrieve as). */
     private String ourOrganization(UseCase useCase) {
-        return useCase == UseCase.UC07 ? uc07Organization : uc04aOrganization;
+        return useCase == UseCase.UC07 ? uc07Organization : useCase == UseCase.UC03 ? uc03Organization : uc04aOrganization;
     }
 
     /**

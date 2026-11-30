@@ -121,9 +121,9 @@ UC03 is a medical-to-dental referral routed through Connecticut's HIE. It adds s
 
 | Function | Needed for | Status |
 |---|---|---|
-| Receive a UC03 referral (medical-to-dental) | I1 | Not built |
+| Receive a UC03 referral (medical-to-dental) | I1 | Built 2026-11-30 (through the HIE seat) |
 | Accept a records `collection` Bundle with Provenance/AuditEvent for the HIE hop | I2 | Not built |
-| Play the HIE: accept, record custody, forward to one or two recipients | I1, I2, I4 | Not built |
+| Play the HIE: accept, record custody, forward to one or two recipients | I1, I2, I4 | I1 built 2026-11-30 (one recipient); I2 and I4 not built |
 | Directory search (Plan-Net) | I1 | Not built |
 | CRD card, DTR questionnaire, PAS decision | I3 | Not built; shared with UC07 I2 |
 | Task status updates and guardian notifications | I1, I4 | Not built; HAPI refused the UC04a Subscription (O9) |
