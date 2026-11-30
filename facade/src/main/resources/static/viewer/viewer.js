@@ -734,6 +734,7 @@
     });
     $('story-bar').hidden = name !== 'physician' && !(name === 'family' && familyWho === 'timothy');
     if (!token) { say('Enter the access token first.', true); return; }
+    if (name === 'developer') { loadList(); }
     if (name === 'practice') { loadInbox(); }
     if (name === 'payer') { loadPayer(''); }
     if (name === 'physician') { loadStory(); }
@@ -778,8 +779,10 @@
       host.appendChild(checkLine(!ref ? unknown : ref.taskPoints ? 'pass' : 'fail', 'A Task tracks the referral and points at it',
         ref && ref.taskPresent && !ref.taskPoints ? 'a Task is present but its focus is not the referral' : ''));
       host.appendChild(checkLine(r.manifestId ? 'pass' : 'fail', 'It carries an image list (ARex manifest)', r.manifestId || ''));
-      host.appendChild(checkLine(pending ? 'wait' : (r.state === 'complete' && !r.stoppedBecause && r.steps.length ? 'pass' : 'fail'),
-        'The images could be asked for from the sender', pending ? 'still running' : (r.stoppedBecause || '')));
+      // this server's own sample was copied in by an organizer: no sender was called, so the callback is not judged
+      var local = r.findings.some(function (x) { return x.code === 'SAMPLE_LOADED_LOCALLY'; });
+      host.appendChild(checkLine(local ? unknown : pending ? 'wait' : (r.state === 'complete' && !r.stoppedBecause && r.steps.length ? 'pass' : 'fail'),
+        'The images could be asked for from the sender', local ? 'this server\u2019s own sample: no sender was called' : pending ? 'still running' : (r.stoppedBecause || '')));
       host.appendChild(checkLine(pending ? 'wait' : (r.objects.length && saved === r.objects.length ? 'pass' : 'fail'),
         'Every image arrived and matches its checksum', saved + ' of ' + r.objects.length));
       if (uc07) {
@@ -2216,6 +2219,14 @@
   $('family-timothy').addEventListener('click', function () { showFamily('timothy'); });
   $('refresh-log').addEventListener('click', loadLog);
   $('refresh-inbox').addEventListener('click', loadInbox);
+  $('sample-uc07').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    $('sample-uc07').disabled = true;
+    say('Loading this server\u2019s UC07 sample referral...');
+    apiPost('/ode/admin/load-sample?useCase=uc07').then(function (r) { return r.json(); }).then(function (receipt) {
+      return loadInbox().then(function () { openChart(receipt.id); });
+    }).catch(function (e) { say(e.message, true); }).then(function () { $('sample-uc07').disabled = false; });
+  });
   $('payer-find').addEventListener('click', function () { loadPayer($('payer-referral').value.trim()); });
   $('payer-all').addEventListener('click', function () { $('payer-referral').value = ''; loadPayer(''); });
 

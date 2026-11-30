@@ -15,6 +15,7 @@ import org.ohia.facade.receive.ReceiptStore;
 import org.ohia.facade.receive.Receipt;
 import org.ohia.facade.receive.ReceivePullExecutor;
 import org.ohia.facade.receive.ReceiveService;
+import org.ohia.facade.receive.SampleLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -38,9 +39,11 @@ public class ReceiveController {
     private final ReceivePullExecutor executor;
     private final ObjectMapper mapper;
     private final String publicBaseUrl;
+    private final SampleLoader samples;
 
     public ReceiveController(ReceiveService service, ReceiptStore store, ReceivePullExecutor executor, ObjectMapper mapper,
-            FacadeProperties props) {
+            FacadeProperties props, SampleLoader samples) {
+        this.samples = samples;
         this.service = service;
         this.store = store;
         this.executor = executor;
@@ -92,6 +95,15 @@ public class ReceiveController {
         ObjectNode issue = oo.putArray("issue").addObject();
         issue.put("severity", "error").put("code", code).put("diagnostics", text);
         return noStore(ResponseEntity.status(status).contentType(FHIR_JSON)).body(oo.toString());
+    }
+
+    /**
+     * Organizer only: put this server's own sample referral for a use case on the receiving side (loading the pinned data
+     * first if it is not loaded), so the practice and plan views have a complete record. Not an exchange: see SampleLoader.
+     */
+    @PostMapping("/ode/admin/load-sample")
+    public ResponseEntity<Receipt> loadSample(@RequestParam(defaultValue = "uc07") String useCase) {
+        return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.load(UseCase.parse(useCase)));
     }
 
     @GetMapping("/ode/receipts")
