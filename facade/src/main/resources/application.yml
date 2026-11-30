@@ -135,4 +135,7 @@ facade:
     organization: Organization/org-connie
     self-organizations:
       - ${FACADE_HIE_DENTAL_RECEIVER_ORG:Organization/org-cornell-scott}
+      # The server also stands in for the two practices the dentist's summaries go back to (UC03 interaction 4).
+      - Organization/org-nemg
+      - Organization/org-yale-diabetes
     sample-bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-01/interaction-01-bundle.json

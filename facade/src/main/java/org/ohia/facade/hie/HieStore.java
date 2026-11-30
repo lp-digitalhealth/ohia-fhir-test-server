@@ -24,10 +24,11 @@ public class HieStore {
      * @param deliveredTo  "this server" or the registered tester it was posted to; null when it was not passed on
      * @param outcome      delivered, rejected-by-recipient, unreachable or no-route
      * @param receiptId    the receipt on this server's receiving side, when it was delivered here
+     * @param what         the resource this route delivered (the referral, the records Bundle or the summary); null in records written before this was kept
      */
     public record Route(String id, Instant receivedAt, Instant forwardedAt, String hub, String kind, String referralId, String sender,
             String senderName, String recipient, String recipientName, int entries, String deliveredTo, String outcome, int recipientStatus,
-            String detail, String receiptId) {
+            String detail, String receiptId, String what) {
     }
 
     private final Path file;
