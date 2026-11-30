@@ -92,7 +92,8 @@ public class SendingSuite {
         boolean delivered = "delivered".equals(s.outcome());
         String posted = "POST " + s.targetBaseUrl() + " → " + (reached ? "HTTP " + s.targetStatus() : "no answer") + " in " + s.millis() + " ms";
         List<Test> out = new ArrayList<>();
-        out.add(test(BUILT, PASS, "Referral " + nz(s.referralId()) + ", image list " + nz(s.manifestId())));
+        out.add("uc03".equals(s.useCase()) ? test(BUILT, SKIP, "UC03 is sent as published, with its own referral id " + nz(s.referralId()) + "; no per-send copy is made.")
+                : test(BUILT, PASS, "Referral " + nz(s.referralId()) + ", image list " + nz(s.manifestId())));
         out.add(test(REACHED, reached ? PASS : FAIL, reached ? "" : nz(s.error()), List.of(posted)));
         out.add(!reached ? test(ACCEPTED, SKIP, "Your server was not reached.")
                 : test(ACCEPTED, delivered ? PASS : FAIL, "HTTP " + s.targetStatus()
@@ -106,7 +107,8 @@ public class SendingSuite {
             return List.of(test(TOKEN, SKIP, why), test(MANIFEST, SKIP, why), test(OBJECTS, SKIP, why));
         }
         if (m == null) {
-            String why = "This server no longer holds the image list of this send.";
+            String why = "uc03".equals(s.useCase()) ? "UC03 carries no images, so there is nothing to collect."
+                    : "This server no longer holds the image list of this send.";
             return List.of(test(TOKEN, SKIP, why), test(MANIFEST, SKIP, why), test(OBJECTS, SKIP, why));
         }
         Instant now = clock.instant();

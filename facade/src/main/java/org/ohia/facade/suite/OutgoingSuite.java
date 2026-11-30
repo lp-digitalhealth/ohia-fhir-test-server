@@ -76,7 +76,8 @@ public final class OutgoingSuite {
                 bundleTests(bundle, resources)));
         groups.add(new Group("OUT-2", "The referral", "What a receiving practice needs in order to see a referral request at all.", referral(resources)));
         groups.add(new Group("OUT-3", "The images", "Images do not travel inside the referral. It carries a list that says where to collect each one.",
-                images(resources, publicBaseUrl, now)));
+                "uc03".equals(useCase) ? List.of(MANIFEST, IMAGES, ADDRESS, EXPIRY).stream().map(d -> test(d, SKIP, "UC03 carries no images.")).toList()
+                        : images(resources, publicBaseUrl, now)));
         if ("uc07".equals(useCase)) {
             boolean found = !PayerNotifications.find(resources).isEmpty();
             groups.add(new Group("OUT-4", "Notice to the dental plan", "UC07 also tells the patient's dental plan that a referral was made.",

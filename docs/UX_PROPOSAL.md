@@ -137,7 +137,7 @@ UC03 is a medical-to-dental referral routed through Connecticut's HIE. It adds s
 | The HIE | The sender and the receiver |
 | The dental receiver | The sender and Connie |
 
-**OPEN (proposed split):** the tester plays the medical sender; this server plays Connie and the dental receiver. The server then plays two parties at once, so it needs a separate address and identity for each (the role base paths listed as not built).
+**Built 2026-11-30 for the referral (interaction 1): all three rows above work; see `CURRENT_STATE.MD`.** Earlier note, kept for the record: **OPEN (proposed split):** the tester plays the medical sender; this server plays Connie and the dental receiver. The server then plays two parties at once, so it needs a separate address and identity for each (the role base paths listed as not built).
 
 ## 7. Decisions for the owner
 

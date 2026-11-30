@@ -28,6 +28,31 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const rail = await p.locator('#suite-rail').innerText();
   ok('the developer\'s tests judge it, with a Through the HIE group and no failures', rail.includes('Through the HIE') && (await p.locator('#suite-main .result-fail').count()) === 0
     && (await p.locator('#suite-run option').first().textContent()).includes('UC03'));
+
+  // ---- this server as the UC03 sender (needs a registered tester `tester-ui` answering POSTs on 127.0.0.1:9300, see README)
+  p.on('dialog', d => d.accept());
+  await p.click('#role-referring');
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-out]').length === 3);
+  await p.click('#outbox .work-row[data-out="uc03"]');
+  await p.waitForFunction(() => document.querySelectorAll('#out .patient-name').length === 1);
+  ok('the pediatrician\'s outgoing referral opens, with a choice of exchange and receiver', (await p.locator('#out .patient-name').innerText()) === 'Timothy Jones'
+    && (await p.locator('#out-via option').count()) === 2 && (await p.locator('#out-to').isVisible()) && (await p.locator('#out').innerText()).includes('health information exchange'));
+  await p.click('#out-mode-check'); await p.click('#out-check'); await p.waitForSelector('#out-result .out-headline');
+  ok('troubleshooting says the image checks do not apply and finds no problem', (await p.locator('#out-result .out-headline').innerText()).includes('do not apply')
+    && (await p.locator('#out-result .result-fail').count()) === 0);
+  await p.click('#out-mode-send'); await p.click('#out-go'); await p.waitForSelector('#out-open-practice', { timeout: 60000 });
+  ok('sent through this server\'s HIE seat to its own dental receiver', (await p.locator('#out-result').innerText()).includes('Delivered through Connie to this server'));
+  await p.selectOption('#out-to', 'tester-ui'); await p.click('#out-go');
+  await p.waitForFunction(() => document.querySelector('#out-result').textContent.includes('Delivered through Connie to tester-ui'), null, { timeout: 30000 });
+  ok('sent through this server\'s HIE seat to a partner\'s receiver', (await p.locator('#out-open-practice').count()) === 0);
+  await p.screenshot({ path: out + '/hie-send-partner-receiver.png', fullPage: true });
+  await p.selectOption('#out-via', 'tester-ui');
+  ok('choosing a partner\'s exchange hides the receiver choice', await p.locator('#out-to').isHidden());
+  await p.click('#out-go');
+  await p.waitForFunction(() => document.querySelector('#out-result').textContent.includes('Handed to tester-ui'), null, { timeout: 30000 });
+  ok('sent to a partner\'s exchange, which decides the rest', (await p.locator('#out-result').innerText()).includes('their exchange\u2019s to do'));
+  await p.click('#out-open-tests'); await p.waitForFunction(() => document.querySelectorAll('#suite-main details.test').length === 6);
+  ok('the sending tests show delivery passed and nothing to collect', (await p.locator('#suite-main .result-fail').count()) === 0 && (await p.locator('#suite-main .result-wait').count()) === 0);
   ok('no script errors', errs.length === 0, errs.join(' ; '));
   await b.close();
   console.log(res.filter(Boolean).length + ' of ' + res.length + ' checks passed');

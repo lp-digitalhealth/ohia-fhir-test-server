@@ -34,8 +34,10 @@ public class SendController {
     private final PackageStore packages;
     private final SeedService seed;
     private final Clock clock;
+    private final org.ohia.facade.hie.HieService hie;
 
-    public SendController(SendService sendService, DeliveryLog log, PackageStore packages, SeedService seed, Clock clock) {
+    public SendController(SendService sendService, DeliveryLog log, PackageStore packages, SeedService seed, Clock clock, org.ohia.facade.hie.HieService hie) {
+        this.hie = hie;
         this.packages = packages;
         this.seed = seed;
         this.clock = clock;
@@ -60,8 +62,17 @@ public class SendController {
     @PostMapping("/ode/send/preview")
     public Map<String, Object> preview(@RequestParam(required = false) String useCase) {
         UseCase uc = UseCase.parseOrDefault(useCase);
-        PerSendCopier.Copy copy = copyFor(uc);
         Map<String, Object> out = new LinkedHashMap<>();
+        if (uc == UseCase.UC03) {
+            com.fasterxml.jackson.databind.JsonNode bundle = uc03Bundle();
+            out.put("useCase", uc.id());
+            out.put("referralId", "REF-2026-UC03-001");
+            out.put("sent", false);
+            out.put("run", OutgoingSuite.run(uc.id(), "REF-2026-UC03-001", bundle, sendService.publicBaseUrl(), clock.instant()));
+            out.put("bundle", bundle);
+            return out;
+        }
+        PerSendCopier.Copy copy = copyFor(uc);
         out.put("useCase", uc.id());
         out.put("referralId", copy.referralId());
         out.put("sent", false);
@@ -74,11 +85,24 @@ public class SendController {
     @PostMapping("/ode/send/preview/results.csv")
     public ResponseEntity<byte[]> previewCsv(@RequestParam(required = false) String useCase) {
         UseCase uc = UseCase.parseOrDefault(useCase);
-        PerSendCopier.Copy copy = copyFor(uc);
-        SuiteRun run = OutgoingSuite.run(uc.id(), copy.referralId(), copy.bundle(), sendService.publicBaseUrl(), clock.instant());
+        SuiteRun run;
+        if (uc == UseCase.UC03) {
+            run = OutgoingSuite.run(uc.id(), "REF-2026-UC03-001", uc03Bundle(), sendService.publicBaseUrl(), clock.instant());
+        } else {
+            PerSendCopier.Copy copy = copyFor(uc);
+            run = OutgoingSuite.run(uc.id(), copy.referralId(), copy.bundle(), sendService.publicBaseUrl(), clock.instant());
+        }
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ohia-outgoing-referral-checks.csv\"").header("X-Content-Type-Options", "nosniff")
                 .body(SuiteCsv.of(List.of(run)).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode uc03Bundle() {
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readTree(hie.sampleBundle());
+        } catch (java.io.IOException e) {
+            throw new org.ohia.facade.common.BadDataException("The UC03 sample is not valid JSON.");
+        }
     }
 
     private PerSendCopier.Copy copyFor(UseCase uc) {

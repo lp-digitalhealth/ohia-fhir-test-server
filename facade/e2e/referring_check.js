@@ -18,8 +18,8 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.goto(FACADE + '/viewer/');
   await p.fill('#token', TOKEN); await p.click('#load'); await p.waitForTimeout(600);
   await p.click('#role-referring');
-  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row').length === 2);
-  ok('an empty server lists two prepared referrals, not loaded yet', (await p.locator('#outbox').innerText()).includes('Not loaded yet'));
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row').length === 3);
+  ok('an empty server lists the prepared referrals, two of them not loaded yet', (await p.locator('#outbox').innerText()).includes('Not loaded yet'));
   await p.click('#outbox .work-row[data-out="uc07"]');
   await p.waitForFunction(() => document.querySelectorAll('#out .patient-name').length === 1, null, { timeout: 60000 });
   const record = await p.locator('#out').innerText();
