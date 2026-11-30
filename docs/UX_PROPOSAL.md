@@ -101,7 +101,7 @@ Each of these loaded and was looked at on 2026-11-29.
 | UC06 | Robert Vasquez, 47 | Referral sent, home test result and diagnosis, PA approved, care plan | Copy to his PCP, the medical-plan billing | Nothing |
 | UC07 | Linda Castle, for Joe, 16 | Her consent at the visit; two EOBs with the PA number, owes $0 | Payer notice, PA cycle, closing the loop | Coverage and EOBs (I6) |
 
-**OPEN (UC07):** `UC07-companion-guide.md` (lines 28, 139) defines no guardian notifications for I1–I5; `UC-Pediatric-RootCanal-Restorative.md` (lines 81, 111, 112) defines four. The patient view needs one or the other.
+**DECIDED (owner, 2026-11-30): UC07 sends the guardian no notifications.** Linda Castle sees the outcome when she opens the plan's app (interaction 6). The four notifications in `UC-Pediatric-RootCanal-Restorative.md` are not built.
 
 ## 6. UC03 and the HIE (Connie)
 
@@ -148,5 +148,5 @@ UC03 is a medical-to-dental referral routed through Connecticut's HIE. It adds s
 | 3 | Are role views read-only, or do actions such as "Accept and book" change server state? | Read-only first |
 | 4 | Order of server work | The CRD/DTR/PAS stub (serves UC07 I2 and UC03 I3), then UC03 receive and records, then Connie routing |
 | 5 | Where the Provider Access API is used | UC07 I2 and UC03 I3 |
-| 6 | UC07 guardian notifications: none, or the four in the Restorative narrative | Owner's call |
+| 6 | UC07 guardian notifications: none, or the four in the Restorative narrative | **Decided 2026-11-30: none** |
 | 7 | Seat split for the Connie case | As in section 6 |
