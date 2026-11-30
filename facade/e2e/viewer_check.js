@@ -86,7 +86,7 @@ function writeHostileReceipt() {
   check('a wrong token is refused with a plain message and shows no data', (await page.locator('#message').innerText()).includes('not accepted') && (await page.locator('#list tr').count()) === 0);
   await page.fill('#token', TOKEN);
   await page.click('#load');
-  await page.waitForSelector('#list tr td');
+  await page.click('#tab-received'); await page.waitForSelector('#list tr td');
   await page.screenshot({ path: path.join(SHOTS, 'viewer-1-list.png') });
   check('with the token, the receipts are listed', (await page.locator('#list tr').count()) > 2);
 
@@ -106,7 +106,7 @@ function writeHostileReceipt() {
 
   // ---- 3. the hostile receipt
   await page.click('#refresh');
-  await page.waitForSelector('#list tr td');
+  await page.click('#tab-received'); await page.waitForSelector('#list tr td');
   const bad = page.locator('#list tr').filter({ hasText: 'onerror' }).first();
   await bad.getByRole('button', { name: 'Open' }).click();
   await page.waitForFunction(() => document.getElementById('detail').textContent.includes('onerror'));

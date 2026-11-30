@@ -16,6 +16,7 @@ import org.ohia.facade.send.ManifestRecord;
 import org.ohia.facade.send.PerSendCopier;
 import org.ohia.facade.seed.PackageStore;
 import org.ohia.facade.seed.SeedService;
+import org.ohia.facade.suite.PullLog;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,9 +49,11 @@ public class ArexController {
     private final PackageStore store;
     private final ObjectMapper mapper;
     private final ServerKeyStore keys;
+    private final PullLog pulls;
 
     public ArexController(ArexTokenService tokenService, AccessTokenStore tokens, ArexAccess access,
-            PackageStore store, ObjectMapper mapper, ServerKeyStore keys) {
+            PackageStore store, ObjectMapper mapper, ServerKeyStore keys, PullLog pulls) {
+        this.pulls = pulls;
         this.keys = keys;
         this.tokenService = tokenService;
         this.tokens = tokens;
@@ -83,8 +86,15 @@ public class ArexController {
 
     @PostMapping(value = "/arex/auth/token", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<Map<String, Object>> token(@RequestParam MultiValueMap<String, String> form) {
-        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").header(HttpHeaders.PRAGMA, "no-cache")
-                .body(tokenService.token(form));
+        Map<String, Object> issued;
+        try {
+            issued = tokenService.token(form);
+        } catch (OAuthException e) {
+            pulls.tokenRefused(form, e.httpStatus(), e.error());
+            throw e;
+        }
+        tokens.check(String.valueOf(issued.get("access_token"))).ifPresent(t -> pulls.tokenIssued(t.clientId(), t.manifestId()));
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").header(HttpHeaders.PRAGMA, "no-cache").body(issued);
     }
 
     @GetMapping("/arex/List/{manifestId}")
@@ -94,6 +104,7 @@ public class ArexController {
             return unauthorized();
         }
         Optional<ManifestRecord> m = entitledTo(token, manifestId);
+        pulls.served(PullLog.MANIFEST, token.clientId(), token.manifestId(), null, m.isPresent() ? 200 : 404);
         return m.isPresent() ? ResponseEntity.ok().contentType(FHIR_JSON).body(m.get().manifest()) : notFound();
     }
 
@@ -135,14 +146,17 @@ public class ArexController {
         }
         PerSendCopier.Entry entry = m.get().entries().stream().filter(e -> e.binaryId().equals(binaryId)).findFirst().orElse(null);
         if (entry == null) {
+            pulls.served(PullLog.OBJECT, token.clientId(), token.manifestId(), null, 404);
             return notFound();
         }
         byte[] data = store.payload(entry.originalEntryId()).orElse(null);
         if (data == null || !SeedService.sha256(data).equals(entry.sha256())) {
             // The object we hold does not match the digest we published: never serve it.
+            pulls.served(PullLog.OBJECT, token.clientId(), token.manifestId(), entry.originalEntryId(), 500);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).contentType(FHIR_JSON)
                     .body(outcome("exception", "The stored content object failed its integrity check."));
         }
+        pulls.served(PullLog.OBJECT, token.clientId(), token.manifestId(), entry.originalEntryId(), 200);
         String accept = request.getHeader("Accept");
         if (accept != null && (accept.contains("fhir+json") || accept.contains("application/json"))) {
             ObjectNode binary = mapper.createObjectNode();

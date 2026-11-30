@@ -37,14 +37,45 @@
 
   <div id="role-view-developer">
   <nav class="tabs" aria-label="Sections">
-    <button type="button" id="tab-received" class="tab" aria-pressed="true">Received</button>
+    <button type="button" id="tab-tests" class="tab" aria-pressed="true">Tests</button>
+    <button type="button" id="tab-received" class="tab" aria-pressed="false">Received</button>
     <button type="button" id="tab-send" class="tab" aria-pressed="false">Send a referral</button>
     <button type="button" id="tab-sent" class="tab" aria-pressed="false">Sent</button>
     <button type="button" id="tab-log" class="tab" aria-pressed="false">All exchanges</button>
   </nav>
 
   <main>
-    <div id="view-received">
+    <div id="view-tests">
+      <section class="card suite" aria-labelledby="suite-h">
+        <div class="suite-head">
+          <div class="suite-title">
+            <h2 id="suite-h">Test suites</h2>
+            <span class="suite-pick" role="group" aria-label="Which direction">
+              <button type="button" id="suite-receiving" class="seg" aria-pressed="true">You send to us</button>
+              <button type="button" id="suite-sending" class="seg" aria-pressed="false">We send to you</button>
+            </span>
+          </div>
+          <p id="suite-what" class="note"></p>
+          <p class="row suite-session">
+            <label for="suite-run">Test session</label>
+            <select id="suite-run"></select>
+            <button type="button" id="suite-run-all">Run all tests</button>
+            <button type="button" id="suite-new" class="secondary" hidden>New send</button>
+            <button type="button" id="suite-open" class="secondary">Open the exchange</button>
+            <button type="button" id="suite-csv" class="secondary">Export CSV</button>
+            <button type="button" id="suite-csv-all" class="secondary">Export every session (CSV)</button>
+          </p>
+          <p id="suite-status" class="suite-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="suite-body">
+          <nav id="suite-rail" class="suite-rail" aria-label="Test groups"></nav>
+          <div id="suite-main" class="suite-main"></div>
+        </div>
+        <p class="suite-scope">These tests are structural: they check that the pieces of an exchange are present and that each step of it happened. They do not validate resources against FHIR profiles.</p>
+      </section>
+    </div>
+
+    <div id="view-received" hidden>
       <section class="card" aria-labelledby="list-h">
         <h2 id="list-h">Received</h2>
         <p class="note">What testers sent to this server. Open a row to see the findings, the images and how the pull went.</p>

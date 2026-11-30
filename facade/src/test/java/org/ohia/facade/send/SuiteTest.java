@@ -1,0 +1,226 @@
+package org.ohia.facade.send;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.ohia.facade.UcStubs;
+import org.ohia.facade.arex.AccessTokenStore;
+import org.ohia.facade.suite.PullLog;
+import org.ohia.facade.suite.SuiteCsv;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+/**
+ * The developer's test suites: a received referral and a sent referral judged test by test, and the CSV export.
+ * Stand-ins: data host and HAPI (UcStubs), and a receiver that accepts or refuses what it is sent (ReceiverStub).
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class SuiteTest {
+
+    static final String TOKEN = "unit-test-token-123";
+    static final String AUTH = "Bearer " + TOKEN;
+    static final Path dataDir = tempDir("facade-test-suite");
+    static final Path clientsFile = dataDir.resolveSibling(dataDir.getFileName() + "-clients.json");
+    static final ReceiverStub receiver = new ReceiverStub();
+
+    static {
+        try {
+            Files.writeString(clientsFile, "{\"clients\":["
+                    + "{\"clientId\":\"tester-a\",\"requestingOrganization\":\"Organization/org-restorative-dental-tx\","
+                    + "\"allowedTargetPrefixes\":[\"" + receiver.baseUrl() + "\"],\"jwks\":{\"keys\":[]}},"
+                    + "{\"clientId\":\"tester-down\",\"requestingOrganization\":\"Organization/org-restorative-dental-tx\","
+                    + "\"allowedTargetPrefixes\":[\"http://127.0.0.1:1/fhir\"],\"jwks\":{\"keys\":[]}}]}", StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) {
+        r.add("facade.api-token", () -> TOKEN);
+        r.add("facade.data-dir", dataDir::toString);
+        r.add("facade.clients-file", clientsFile::toString);
+        r.add("facade.public-base-url", () -> "https://facade.test");
+        r.add("facade.hapi-base-url", UcStubs::hapiBaseUrl);
+        r.add("facade.seed.data-base-url", UcStubs::dataBaseUrl);
+        r.add("facade.seed.data-ref", () -> UcStubs.REF);
+        r.add("facade.seed.package-path", () -> UcStubs.PKG);
+        r.add("facade.send.allow-http", () -> "true");
+        r.add("facade.send.allow-private-targets", () -> "true");
+    }
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ManifestStore manifests;
+    @Autowired
+    AccessTokenStore tokens;
+    @Autowired
+    PullLog pulls;
+
+    @BeforeEach
+    void reset() throws IOException {
+        UcStubs.reset();
+        receiver.reset();
+        if (Files.exists(dataDir)) {
+            try (Stream<Path> s = Files.walk(dataDir)) {
+                s.sorted(Comparator.reverseOrder()).filter(p -> !p.equals(dataDir)).forEach(f -> f.toFile().delete());
+            }
+        }
+    }
+
+    private JsonNode json(String path) throws Exception {
+        return UcStubs.M.readTree(mvc.perform(get(path).header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString());
+    }
+
+    private JsonNode send(String clientId, String target) throws Exception {
+        mvc.perform(post("/ode/admin/seed").header("Authorization", AUTH)).andExpect(status().isOk());
+        return UcStubs.M.readTree(mvc.perform(post("/ode/send").header("Authorization", AUTH).contentType("application/json")
+                .content("{\"clientId\":\"" + clientId + "\",\"targetBaseUrl\":\"" + target + "\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+    }
+
+    private static String result(JsonNode run, String testId) {
+        for (JsonNode g : run.get("groups")) {
+            for (JsonNode t : g.get("tests")) {
+                if (testId.equals(t.get("id").asText())) {
+                    return t.get("result").asText();
+                }
+            }
+        }
+        throw new AssertionError("no test " + testId);
+    }
+
+    @Test
+    void theCatalogListsBothSuitesAndSaysTheChecksAreStructural() throws Exception {
+        JsonNode catalog = json("/ode/tests/catalog");
+        assertEquals("receiving", catalog.get(0).get("id").asText());
+        assertEquals("sending", catalog.get(1).get("id").asText());
+        assertTrue(catalog.get(0).get("scope").asText().contains("not validated against FHIR profiles"));
+        assertEquals("RCV-1.1", catalog.get(0).get("groups").get(0).get("tests").get(0).get("id").asText());
+        assertEquals("SND-2.3", catalog.get(1).get("groups").get(1).get("tests").get(2).get("id").asText());
+    }
+
+    @Test
+    void aReceivedReferralIsJudgedTestByTest() throws Exception {
+        String id = UcStubs.M.readTree(mvc.perform(post("/ode/admin/load-sample?useCase=uc07").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText();
+        JsonNode run = json("/ode/tests/receiving/" + id);
+        assertEquals("receiving", run.get("suite").asText());
+        assertEquals("REF-2026-UC07-001", run.get("referralId").asText());
+        for (String pass : new String[] {"RCV-1.1", "RCV-1.2", "RCV-1.3", "RCV-1.4", "RCV-1.5", "RCV-2.1", "RCV-2.2", "RCV-4.1"}) {
+            assertEquals("pass", result(run, pass), pass);
+        }
+        // the signature is never verified here, and the server's own sample called no sender
+        assertEquals("skip", result(run, "RCV-2.5"));
+        assertEquals("skip", result(run, "RCV-3.2"));
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
+        assertTrue(run.get("notes").toString().contains("SAMPLE_LOADED_LOCALLY"));
+
+        JsonNode list = json("/ode/tests/receiving");
+        assertEquals(id, list.get(0).get("subjectId").asText());
+        mvc.perform(get("/ode/tests/receiving/00000000-0000-0000-0000-000000000000").header("Authorization", AUTH)).andExpect(status().isNotFound());
+        mvc.perform(get("/ode/tests/receiving/" + id)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aSentReferralWaitsForThePullAndPassesOnceEveryImageIsCollected() throws Exception {
+        JsonNode sent = send("tester-a", receiver.baseUrl());
+        String sendId = sent.get("sendId").asText();
+        String manifestId = sent.get("manifestId").asText();
+
+        JsonNode before = json("/ode/tests/sending/" + sendId);
+        assertEquals("pass", result(before, "SND-1.1"));
+        assertEquals("pass", result(before, "SND-1.2"));
+        assertEquals("pass", result(before, "SND-1.3"));
+        assertEquals("wait", result(before, "SND-2.1"));
+        assertEquals("wait", result(before, "SND-2.3"));
+
+        // a refused token request that claims nothing is not pinned on this recipient
+        mvc.perform(post("/arex/auth/token").contentType("application/x-www-form-urlencoded").content("grant_type=password"))
+                .andExpect(status().isBadRequest());
+        assertEquals("wait", result(json("/ode/tests/sending/" + sendId), "SND-2.1"));
+
+        // the recipient collects: a token (issued here directly, the signing is ArexTest's business) and each image
+        String access = tokens.issue("tester-a", manifestId);
+        pulls.tokenIssued("tester-a", manifestId);
+        var entries = manifests.load(manifestId).orElseThrow().entries();
+        mvc.perform(get("/arex/Binary/" + entries.get(0).binaryId()).header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+        JsonNode half = json("/ode/tests/sending/" + sendId);
+        assertEquals("pass", result(half, "SND-2.1"));
+        assertEquals("skip", result(half, "SND-2.2"));
+        assertEquals("wait", result(half, "SND-2.3"));
+        for (PerSendCopier.Entry e : entries.subList(1, entries.size())) {
+            mvc.perform(get("/arex/Binary/" + e.binaryId()).header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/arex/List/" + manifestId).header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+        JsonNode done = json("/ode/tests/sending/" + sendId);
+        assertEquals("pass", result(done, "SND-2.2"));
+        assertEquals("pass", result(done, "SND-2.3"));
+        assertEquals(0, done.get("summary").get("fail").asInt());
+        assertEquals(0, done.get("summary").get("wait").asInt());
+        // the log of pulls never holds the token
+        assertFalse(Files.readString(dataDir.resolve("log").resolve("pulls.jsonl")).contains(access));
+    }
+
+    @Test
+    void anUnreachableRecipientFailsDeliveryAndTheRestIsSkipped() throws Exception {
+        JsonNode run = json("/ode/tests/sending/" + send("tester-down", "http://127.0.0.1:1/fhir").get("sendId").asText());
+        assertEquals("fail", result(run, "SND-1.2"));
+        assertEquals("skip", result(run, "SND-1.3"));
+        assertEquals("skip", result(run, "SND-2.3"));
+    }
+
+    @Test
+    void resultsExportAsCsvWithOneRowPerTest() throws Exception {
+        String sendId = send("tester-a", receiver.baseUrl()).get("sendId").asText();
+        mvc.perform(post("/ode/admin/load-sample?useCase=uc07").header("Authorization", AUTH)).andExpect(status().isOk());
+        var one = mvc.perform(get("/ode/tests/sending/" + sendId + "/results.csv").header("Authorization", AUTH)).andExpect(status().isOk())
+                .andReturn().getResponse();
+        assertTrue(one.getContentType().startsWith("text/csv"));
+        assertTrue(one.getHeader("Content-Disposition").contains("attachment"));
+        String[] lines = one.getContentAsString(StandardCharsets.UTF_8).split("\r\n");
+        assertEquals(7, lines.length);
+        assertTrue(lines[0].contains("\"Test id\"") && lines[0].contains("\"Result\""));
+        assertTrue(lines[1].contains("\"SND-1.1\"") && lines[1].contains("\"Pass\"") && lines[1].contains("Structural only"));
+
+        String all = mvc.perform(get("/ode/tests/results.csv").header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(all.contains("\"RCV-4.1\"") && all.contains("\"SND-2.3\""));
+        mvc.perform(get("/ode/tests/results.csv")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aCellASpreadsheetWouldRunAsAFormulaIsMadeText() {
+        assertEquals("\"'=HYPERLINK(\"\"http://x\"\")\"", SuiteCsv.cell("=HYPERLINK(\"http://x\")"));
+        assertEquals("\"'@cmd\"", SuiteCsv.cell("@cmd"));
+        assertEquals("\"plain, text\"", SuiteCsv.cell("plain, text"));
+    }
+
+    private static Path tempDir(String prefix) {
+        try {
+            return Files.createTempDirectory(prefix);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

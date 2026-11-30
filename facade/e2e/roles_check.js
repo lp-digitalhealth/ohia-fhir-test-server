@@ -62,7 +62,7 @@ function writeHostile() {
   await page.goto(FACADE + '/viewer/');
   await page.fill('#token', TOKEN);
   await page.click('#load');
-  await page.waitForSelector('#list tr td');
+  await page.click('#tab-received'); await page.waitForSelector('#list tr td');
   check('the page opens on the developer view', await page.locator('#role-view-developer').isVisible() && !(await page.locator('#role-view-practice').isVisible()));
 
   // ---- receiving practice
