@@ -1157,7 +1157,7 @@
     }
     var alerts = el('div', null, 'alerts');
     alerts.appendChild(el('span', 'Medical alerts', 'alerts-label'));
-    problems.filter(function (c) { return arr(c.category).some(function (k) { return codings(k).some(function (x) { return x.code === 'problem-list-item'; }); }); })
+    problems.filter(function (c) { return arr(c.category).some(function (k) { return arr(obj(k).coding).some(function (x) { return str(obj(x).code) === 'problem-list-item'; }); }); })
       .forEach(function (c) { alerts.appendChild(chip('Medical history: ' + (str(obj(c.code).text) || concept(c.code)), 'hot')); });
     flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
     allergies.forEach(function (a) { alerts.appendChild(chip('Allergy: ' + concept(a.code), 'hot')); });
