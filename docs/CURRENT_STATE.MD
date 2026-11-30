@@ -3,6 +3,23 @@ This document is for coding assistants to put the current state of the repo
 
 **As of 2026-11-05.** The interim auth change (S1) is merged into `main` and is live. The Java facade (S3 to S5, section "Facade" below) is built and tested in a sandbox but **not deployed**. Facts are labeled VERIFIED (run and observed) or UNVERIFIED.
 
+## Sprint 2, slices 2 and 3: all three UC03 seats for the referral (`facade/` and `ohia-facade-tester`; merged to `main` 2026-11-30, not deployed)
+- **Slice 2 (tester):** `ohia-facade-tester` has a `hie-referral` case (7 steps): the tester plays the medical sender through this server's HIE seat. 7 of 7 against the real jar in the sandbox; not run against the live server.
+- **Slice 3 (this server as sender):** the Referring practice workspace lists a third prepared referral, **UC03, Timothy Jones**. Its send panel asks **Send through** (this server's HIE seat, or a registered partner's exchange) and, with this server's seat, **Deliver to** (this server's dental receiver, or a registered partner's receiver). Troubleshoot works for it too (the image checks are reported as "do not apply").
+- **Who can bring what, for the UC03 referral:**
+
+| Participant brings | Harness plays | How |
+|---|---|---|
+| The medical sender | Connie and the dental receiver | The participant posts to `/hie/connie/fhir`; or the tester's `hie-referral` case plays the sender |
+| The dental receiver | The sender and Connie | Referring practice, UC03, "Deliver to" the partner; or register the partner with `organizationsByUseCase.uc03` = `Organization/org-cornell-scott`, which makes Connie route to it for every sender |
+| The HIE | The sender and the dental receiver | Referring practice, UC03, "Send through" the partner; the partner's exchange then posts to `/ode/receive/uc03` on this server |
+
+- **Server:** `POST /ode/send/uc03` `{via, to, targetBearerToken}`; `GET /ode/hie/sample`; `POST /ode/send/preview?useCase=uc03`. A send to a partner's exchange is written to the delivery log as a `uc03` send, and the sending tests judge it (no images to collect). The partner's token is used once and never stored or logged.
+- **Design decisions made without the owner (say if you want them changed):** the UC03 referral is sent **as published, with its fixed ids and referral id** (no per-send copy as UC07 and UC04a get), so two sends are the same referral; a registered `uc03` organization on a tester takes precedence over this server's own receiver; any registered tester can be chosen as exchange or receiver, the registry does not say which role a tester plays.
+- **VERIFIED in the sandbox:** 323 automated tests pass (3 new). `e2e/hie_check.js` 13 of 13 and `e2e/referring_check.js` 27 of 27 against the real jar, with a stand-in partner that answers 200.
+- **UNVERIFIED:** a real partner exchange or receiver; a partner's exchange delivering back to `/ode/receive/uc03`; anything on the VM.
+- **Not built yet:** UC03 records ahead (interaction 2) and the two summaries (interaction 4) through the hub; separate signing identities per seat; UC04a on the new page.
+
 ## Sprint 2, slice 1: the HIE seat and a UC03 referral, live (`facade/`; merged to `main` 2026-11-30, not deployed)
 - **Sprint 2 plan (assistant's proposal, owner said "start"):** (1) this slice: the server plays Connie and the dental receiver for the UC03 referral; (2) the tester (`ohia-facade-tester`) plays the medical sender through Connie; (3) the server plays the sender, so a participant can bring the receiver or the HIE; (4) UC03 interaction 2 (records ahead) and interaction 4 (two summaries to two recipients) through the hub; (5) UC04a on the new page.
 - **What it is:** `POST /hie/connie/fhir` is the HIE seat's address. It takes a referral Bundle, reads from the Bundle who sent it (ServiceRequest.requester's organization) and who it is for (performer's organization), writes a custody record, and passes the Bundle on **unchanged**. A Bundle for an organization this server also plays (`facade.hie.self-organizations`, default `Organization/org-cornell-scott`) is delivered to this server's own receiving side as a **`uc03`** receipt; one for an organization a registered tester plays is posted to that tester's first allowed address; anything else has **no route and is refused** (422), so the hub cannot be made to post to an unregistered address.

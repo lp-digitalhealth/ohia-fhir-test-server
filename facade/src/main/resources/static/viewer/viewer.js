@@ -2988,11 +2988,19 @@
 
   var OUTBOX = [
     { useCase: 'uc07', what: 'Root-canal referral with radiographs' },
-    { useCase: 'uc04a', what: 'Teledentistry referral with photos' }
+    { useCase: 'uc04a', what: 'Teledentistry referral with photos' },
+    { useCase: 'uc03', what: 'Medical-to-dental referral through the HIE' }
   ];
   var outgoing = { open: '', mode: 'send', sent: Object.create(null) };
 
   function packageOf(useCase) {
+    if (useCase === 'uc03') {
+      // UC03 is not a seeded package: the server sends the published referral as it is, through the HIE
+      return api('/ode/hie/sample').then(function (r) { return r.json(); }).then(function (bundle) {
+        var idx3 = indexBundle(bundle);
+        return { pkg: { seeded: true, ref: '', payloads: [], viaHie: true }, idx: idx3, f: referralOf(idx3) };
+      }).catch(function () { return { pkg: { seeded: false, viaHie: true }, idx: null, f: null }; });
+    }
     return api('/ode/package?useCase=' + encodeURIComponent(useCase)).then(function (r) { return r.json(); }).then(function (pkg) {
       if (!pkg.seeded) { return { pkg: pkg, idx: null, f: null }; }
       return api('/ode/package/bundle?useCase=' + encodeURIComponent(useCase)).then(function (r) { return r.json(); }).then(function (bundle) {
@@ -3240,7 +3248,9 @@
       field(strip, 'Tooth', f.tooth ? shortTooth(f.tooth) : '');
       field(strip, 'Use case', useCaseLabel(useCase));
     }));
-    host.appendChild(el('p', 'Outgoing referral, prepared synthetic data (version ' + String(p.pkg.ref || '').slice(0, 7) + '). Read-only: review it, then send it or troubleshoot it below.', 'provenance'));
+    host.appendChild(el('p', p.pkg.viaHie
+      ? 'Outgoing referral from a pediatric practice to a dental health center, prepared synthetic data. The two are not connected to each other: it travels through a health information exchange. Read-only.'
+      : 'Outgoing referral, prepared synthetic data (version ' + String(p.pkg.ref || '').slice(0, 7) + '). Read-only: review it, then send it or troubleshoot it below.', 'provenance'));
     var panels = el('div', null, 'rec-panels');
     var panel = el('div', null, 'rec-panel');
     panels.appendChild(panel);
@@ -3283,7 +3293,7 @@
     addThumbs(thumbs, 'out', (p.pkg.payloads || []).map(function (x) {
       return { path: '/ode/package/images/' + encodeURIComponent(useCase) + '/' + encodeURIComponent(x.entryId), label: x.entryId, meta: x.contentType + ', ' + x.size + ' bytes' };
     }));
-    panel.appendChild(att);
+    if (!p.pkg.viaHie) { panel.appendChild(att); }
 
     var send = el('section', null, 'block');
     var sendHead = el('div', null, 'block-head');
@@ -3305,7 +3315,9 @@
     body.id = 'out-send';
     send.appendChild(body);
     panel.appendChild(send);
-    if (outgoing.mode === 'send') { renderSendMode(body, useCase, f); } else { renderCheckMode(body, useCase); }
+    if (outgoing.mode !== 'send') { renderCheckMode(body, useCase); }
+    else if (p.pkg.viaHie) { renderHieSendMode(body, f); }
+    else { renderSendMode(body, useCase, f); }
   }
 
   function stepLine(result, text, detail) {
@@ -3411,6 +3423,131 @@
     });
   }
 
+  // UC03 goes through a health information exchange. The sender chooses which exchange carries it (this server's own
+  // HIE seat or a partner's) and, with this server's seat, who receives it (this server's dental receiver or a partner's).
+  function renderHieSendMode(body, f) {
+    body.appendChild(el('p', 'The referral goes to a health information exchange, and the exchange delivers it to the dental practice. This server can play the exchange, the receiver, or both, so a partner can bring either one.', 'muted'));
+    var form = el('form', null, 'out-form');
+    form.autocomplete = 'off';
+    function chooser(id, labelText, first) {
+      var row = el('p', null, 'field');
+      var label = el('label', labelText);
+      label.htmlFor = id;
+      row.appendChild(label);
+      var select = el('select');
+      select.id = id;
+      var own = el('option', first);
+      own.value = '';
+      select.appendChild(own);
+      clients.forEach(function (c) {
+        var o = el('option', c.clientId + ' (a registered partner system)');
+        o.value = c.clientId;
+        select.appendChild(o);
+      });
+      row.appendChild(select);
+      form.appendChild(row);
+      return { row: row, select: select };
+    }
+    var via = chooser('out-via', 'Send through', 'This server’s HIE seat (Connie)');
+    var to = chooser('out-to', 'Deliver to', 'This server’s dental receiver');
+    var more = el('details', null, 'out-more');
+    more.appendChild(el('summary', 'Partner’s access token'));
+    var k = el('p', null, 'field');
+    var kl = el('label', 'Their access token (optional, used for this one send, never stored)');
+    kl.htmlFor = 'out-hie-bearer';
+    k.appendChild(kl);
+    var bearer = el('input');
+    bearer.id = 'out-hie-bearer';
+    bearer.type = 'password';
+    bearer.autocomplete = 'off';
+    k.appendChild(bearer);
+    more.appendChild(k);
+    form.appendChild(more);
+    var note = el('p', null, 'muted');
+    form.appendChild(note);
+    function sync() {
+      to.row.hidden = !!via.select.value;
+      more.hidden = !via.select.value && !to.select.value;
+      note.textContent = via.select.value ? 'A partner’s exchange decides where the referral goes next. If it delivers to this server, the referral appears in the Receiving practice workspace.' : '';
+    }
+    via.select.addEventListener('change', sync);
+    to.select.addEventListener('change', sync);
+    sync();
+    var go = el('button', 'Send referral');
+    go.type = 'submit';
+    go.id = 'out-go';
+    var act = el('p');
+    act.appendChild(go);
+    form.appendChild(act);
+    body.appendChild(form);
+    var result = el('div', null, 'out-result');
+    result.id = 'out-result';
+    body.appendChild(result);
+    if (outgoing.sent.uc03) { renderHieSent(result); }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var partner = via.select.value || to.select.value;
+      if (partner && !window.confirm('Send ' + (f.patient || 'this') + '’s referral ' + (via.select.value ? 'to ' + partner + '’s exchange' : 'through Connie to ' + partner) + '?')) { return; }
+      var req = {};
+      if (via.select.value) { req.via = via.select.value; } else if (to.select.value) { req.to = to.select.value; }
+      if (partner && bearer.value) { req.targetBearerToken = bearer.value; }
+      go.disabled = true;
+      clear(result);
+      result.appendChild(el('p', 'Sending...', 'muted'));
+      apiPost('/ode/send/uc03', req).then(function (r) { return r.json(); }).then(function (sent) {
+        sent.at = sent.route ? sent.route.receivedAt : sent.send.at;
+        outgoing.sent.uc03 = sent;
+        say('');
+        renderHieSent(result);
+        loadOutbox();
+      }).catch(function (e) {
+        clear(result);
+        result.appendChild(el('p', e.message, 'message error'));
+      }).then(function () { bearer.value = ''; go.disabled = false; });
+    });
+  }
+
+  function renderHieSent(host) {
+    var sent = outgoing.sent.uc03;
+    clear(host);
+    var box = el('div', null, 'out-status');
+    var steps = el('ul', null, 'steps');
+    var acts = el('p', null, 'row');
+    function button(text, id, fn) {
+      var b = el('button', text, 'secondary small');
+      b.type = 'button';
+      b.id = id;
+      b.addEventListener('click', fn);
+      acts.appendChild(b);
+    }
+    if (sent.route) {
+      var r = sent.route;
+      var ok = r.outcome === 'delivered';
+      var who = r.deliveredTo === 'this server' ? 'this server’s dental receiver' : r.deliveredTo;
+      box.appendChild(el('p', ok ? 'Delivered through ' + r.hub + ' to ' + who + ' at ' + clock(r.forwardedAt) : 'Not delivered: ' + r.outcome, 'out-headline' + (ok ? '' : ' bad')));
+      steps.appendChild(stepLine('pass', r.hub + ' received the referral', 'From ' + (r.senderName || r.sender || 'the sender') + ', ' + r.entries + ' records, ' + clock(r.receivedAt)));
+      steps.appendChild(stepLine(ok ? 'pass' : 'fail', ok ? 'Passed on unchanged to ' + (r.recipientName || r.recipient) : 'Could not be passed on to ' + (r.recipientName || r.recipient),
+        ok ? 'Delivered to ' + who + '.' : (r.detail || '')));
+      box.appendChild(steps);
+      if (r.receiptId) {
+        button('Open it at the receiving practice', 'out-open-practice', function () { showRole('practice'); openChart(r.receiptId); });
+        button('See the developer’s test results', 'out-open-tests', function () { openSuite('receiving', r.receiptId); });
+      }
+    } else {
+      var s = sent.send;
+      var delivered = s.outcome === 'delivered';
+      box.appendChild(el('p', delivered ? 'Handed to ' + s.clientId + '’s exchange at ' + clock(s.at) : 'Not accepted by ' + s.clientId + '’s exchange: ' + s.outcome, 'out-headline' + (delivered ? '' : ' bad')));
+      steps.appendChild(stepLine(delivered ? 'pass' : 'fail', delivered ? 'Their exchange accepted the referral' : 'Their exchange did not accept the referral',
+        'Referral ' + (s.referralId || '') + '. ' + (delivered ? '' : (s.error || s.targetResponseExcerpt || ''))));
+      if (delivered) { steps.appendChild(stepLine('wait', 'Delivery to the dental practice is their exchange’s to do', 'If it delivers to this server, the referral appears in the Receiving practice workspace.')); }
+      box.appendChild(steps);
+      button('See the developer’s test results', 'out-open-tests', function () { openSuite('sending', s.sendId); });
+    }
+    box.appendChild(acts);
+    host.appendChild(box);
+  }
+
   // What happened to the last send of this referral, in a business user's words. For a partner it reads the sending
   // tests, so it can be asked again while the partner collects the images.
   function renderSent(host, useCase) {
@@ -3490,7 +3627,9 @@
         var failed = run.summary.fail || 0;
         var total = run.groups.reduce(function (n, g) { return n + g.tests.length; }, 0);
         var box = el('div', null, 'out-status');
-        box.appendChild(el('p', failed ? failed + ' of ' + total + ' checks found a problem. Nothing was sent.' : 'All ' + total + ' checks passed. Nothing was sent.',
+        var skipped = run.summary.skip || 0;
+        box.appendChild(el('p', failed ? failed + ' of ' + total + ' checks found a problem. Nothing was sent.'
+          : skipped ? (total - skipped) + ' checks passed and ' + skipped + ' do not apply. Nothing was sent.' : 'All ' + total + ' checks passed. Nothing was sent.',
           'out-headline' + (failed ? ' bad' : '')));
         box.appendChild(el('p', 'These checks are structural: the pieces are present and point at each other. They do not validate against FHIR profiles.', 'muted'));
         var acts = el('p', null, 'row');

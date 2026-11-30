@@ -333,6 +333,63 @@ class SuiteTest {
         assertEquals("this server", sample.get("deliveredTo").asText());
     }
 
+    private JsonNode sendUc03(String body) throws Exception {
+        return UcStubs.M.readTree(mvc.perform(post("/ode/send/uc03").header("Authorization", AUTH).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void asTheUc03SenderThisServerReachesAPartnersReceiverThroughItsOwnHieSeat() throws Exception {
+        JsonNode sent = sendUc03("{\"to\":\"tester-a\",\"targetBearerToken\":\"partner-secret\"}");
+        assertEquals("this server", sent.get("through").asText());
+        assertEquals("delivered", sent.get("route").get("outcome").asText());
+        assertEquals("tester-a", sent.get("route").get("deliveredTo").asText());
+        assertTrue(sent.get("route").get("receiptId").isNull());
+        // the partner got the referral exactly as published, with its token, and nothing was filed on this server's receiving side
+        assertEquals(1, receiver.received.size());
+        assertEquals(uc03(), receiver.received.get(0).body());
+        assertEquals("Bearer partner-secret", receiver.received.get(0).authorization());
+        assertEquals(0, json("/ode/receipts").size());
+        assertFalse(Files.readString(dataDir.resolve("log").resolve("hie-routes.jsonl")).contains("partner-secret"));
+    }
+
+    @Test
+    void asTheUc03SenderThisServerPostsToAPartnersHie() throws Exception {
+        JsonNode sent = sendUc03("{\"via\":\"tester-a\"}");
+        assertEquals("tester-a", sent.get("through").asText());
+        JsonNode record = sent.get("send");
+        assertEquals("delivered", record.get("outcome").asText());
+        assertEquals("uc03", record.get("useCase").asText());
+        assertEquals(uc03(), receiver.received.get(0).body());
+        assertEquals(0, json("/ode/hie/routes").size());
+        // the sending tests judge it: delivery passes, and there are no images to collect
+        JsonNode run = json("/ode/tests/sending/" + record.get("sendId").asText());
+        assertEquals("pass", result(run, "SND-1.3"));
+        assertEquals("skip", result(run, "SND-2.3"));
+        assertEquals(0, run.get("summary").get("fail").asInt());
+        assertEquals(0, run.get("summary").get("wait").asInt());
+        // a partner's HIE decides where it goes: naming a receiver as well is refused, and an unknown system too
+        mvc.perform(post("/ode/send/uc03").header("Authorization", AUTH).contentType("application/json").content("{\"via\":\"tester-a\",\"to\":\"tester-a\"}"))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/ode/send/uc03").header("Authorization", AUTH).contentType("application/json").content("{\"via\":\"nobody\"}"))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/ode/send/uc03").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theUc03ReferralCanBeTroubleshotWithoutSending() throws Exception {
+        JsonNode preview = UcStubs.M.readTree(mvc.perform(post("/ode/send/preview?useCase=uc03").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode run = preview.get("run");
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
+        assertEquals("skip", result(run, "OUT-3.1"));
+        assertEquals("pass", result(run, "OUT-2.5"));
+        assertEquals(44, preview.get("bundle").get("entry").size());
+        assertEquals(0, receiver.received.size());
+        assertEquals(uc03(), mvc.perform(get("/ode/hie/sample").header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8));
+    }
+
     @Test
     void troubleshootingBuildsAndChecksTheReferralButSendsNothing() throws Exception {
         // nothing seeded yet: the preview loads the prepared data itself

@@ -78,6 +78,47 @@ public class HieController {
         return service.routeSample().route();
     }
 
+    /** What this server sends when it plays the UC03 sender, so the page can show the referral before it goes. */
+    @GetMapping("/ode/hie/sample")
+    public ResponseEntity<String> sample() {
+        return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Content-Type-Options", "nosniff")
+                .body(service.sampleBundle());
+    }
+
+    /**
+     * @param via               a registered tester that plays the HIE; null or blank to use this server's own HIE seat
+     * @param to                with this server's HIE seat only: a registered tester that plays the receiver; null for normal routing
+     * @param targetBearerToken the tester's access token for this one delivery; never stored or logged
+     */
+    public record SendUc03(String via, String to, String targetBearerToken) {
+    }
+
+    /**
+     * Organizer only: this server plays the UC03 medical sender. Answers with what happened: a custody record when the
+     * referral went through this server's own HIE seat, a delivery record when it was posted to a partner's HIE.
+     */
+    @PostMapping("/ode/send/uc03")
+    public java.util.Map<String, Object> send(@org.springframework.web.bind.annotation.RequestBody(required = false) SendUc03 req) {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        String bearer = req == null || req.targetBearerToken() == null || req.targetBearerToken().isBlank() ? null : req.targetBearerToken();
+        if (req != null && req.via() != null && !req.via().isBlank()) {
+            if (req.to() != null && !req.to().isBlank()) {
+                throw new BadDataException("When the referral goes to a partner's HIE, that HIE decides where it is delivered: leave 'to' empty.");
+            }
+            out.put("through", req.via());
+            out.put("send", service.sendVia(req.via(), bearer));
+            return out;
+        }
+        String to = req == null || req.to() == null || req.to().isBlank() ? null : req.to();
+        try {
+            out.put("through", "this server");
+            out.put("route", service.route(service.sampleBundle(), to, to == null ? null : bearer).route());
+        } catch (BadDataException e) {
+            throw e;
+        }
+        return out;
+    }
+
     /** The custody log, newest first; with receiptId, only the route that delivered that receipt. */
     @GetMapping("/ode/hie/routes")
     public ResponseEntity<List<HieStore.Route>> routes(@RequestParam(required = false) String receiptId, @RequestParam(defaultValue = "50") int limit) {

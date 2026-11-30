@@ -18,7 +18,9 @@ import org.ohia.facade.config.StoryProperties;
 import org.ohia.facade.receive.ReceiveService;
 import org.ohia.facade.receive.Receipt;
 import org.ohia.facade.seed.RemoteFetcher;
+import org.ohia.facade.send.DeliveryLog;
 import org.ohia.facade.send.OutboundClient;
+import org.ohia.facade.send.SendRecord;
 import org.ohia.facade.send.SsrfGuard;
 import org.springframework.stereotype.Service;
 
@@ -47,9 +49,15 @@ public class HieService {
     private final RemoteFetcher fetcher;
     private final ObjectMapper mapper;
     private final Clock clock;
+    private final DeliveryLog sends;
+    private String sample;
+
+    /** The referral id in the published UC03 Bundle. */
+    static final String SAMPLE_REFERRAL_ID = "REF-2026-UC03-001";
 
     public HieService(HieProperties props, StoryProperties story, HieStore store, ReceiveService receive, ClientRegistry registry, SsrfGuard guard,
-            OutboundClient outbound, RemoteFetcher fetcher, ObjectMapper mapper, Clock clock) {
+            OutboundClient outbound, RemoteFetcher fetcher, ObjectMapper mapper, Clock clock, DeliveryLog sends) {
+        this.sends = sends;
         this.props = props;
         this.story = story;
         this.store = store;
@@ -63,6 +71,15 @@ public class HieService {
     }
 
     public Routed route(String body) {
+        return route(body, null, null);
+    }
+
+    /**
+     * @param forcedClientId organizer only: pass the Bundle to this registered tester whatever organization it is for
+     *                       (a participant who brings the receiving system); null for normal routing
+     * @param bearer         that tester's access token for this one delivery, never stored; may be null
+     */
+    public Routed route(String body, String forcedClientId, String bearer) {
         JsonNode bundle;
         try {
             bundle = mapper.readTree(body);
@@ -103,7 +120,12 @@ public class HieService {
         String senderName = sender == null ? null : byRef.get(sender).path("name").asText(null);
         String recipientName = byRef.get(recipient).path("name").asText(null);
 
-        if (props.selfOrganizations().contains(recipient)) {
+        // A tester the organizer registered for UC03 as this organization takes the place of this server's own receiver.
+        ClientEntry partner = forcedClientId != null
+                ? registry.find(forcedClientId).orElseThrow(() -> new BadDataException("Unknown client '" + forcedClientId + "'."))
+                : registry.all().stream().filter(c -> c.organizationsByUseCase() != null && recipient.equals(c.organizationsByUseCase().get(UseCase.UC03.id())))
+                        .findFirst().orElse(null);
+        if (partner == null && props.selfOrganizations().contains(recipient)) {
             ReceiveService.Accepted accepted = receive.accept(UseCase.UC03, body);
             Receipt receipt = receive.complete(accepted);
             HieStore.Route route = new HieStore.Route(id, received, clock.instant(), props.name(), "referral", referralId, sender, senderName, recipient,
@@ -111,14 +133,16 @@ public class HieService {
             store.append(route);
             return new Routed(route, accepted.transactionResponse());
         }
-        ClientEntry partner = registry.all().stream().filter(c -> c.plays(recipient)).findFirst().orElse(null);
+        if (partner == null) {
+            partner = registry.all().stream().filter(c -> c.plays(recipient)).findFirst().orElse(null);
+        }
         if (partner == null || partner.allowedTargetPrefixes().isEmpty()) {
             store.append(new HieStore.Route(id, received, null, props.name(), "referral", referralId, sender, senderName, recipient, recipientName, entries,
                     null, "no-route", 0, "No registered system plays " + recipient + ".", null));
             throw new BadDataException("The HIE has no route for " + recipient + ". The organizer must register a system that plays it.");
         }
         URI target = guard.validate(partner.allowedTargetPrefixes().get(0).replaceAll("/+$", ""));
-        OutboundClient.Delivery d = outbound.post(target, body, null);
+        OutboundClient.Delivery d = outbound.post(target, body, bearer);
         String outcome = d.status() >= 200 && d.status() < 300 ? "delivered" : d.status() < 0 ? "unreachable" : "rejected-by-recipient";
         HieStore.Route route = new HieStore.Route(id, received, clock.instant(), props.name(), "referral", referralId, sender, senderName, recipient,
                 recipientName, entries, partner.clientId(), outcome, d.status(), d.error() != null ? d.error() : d.excerpt(), null);
@@ -126,14 +150,42 @@ public class HieService {
         return new Routed(route, "delivered".equals(outcome) && d.excerpt() != null && d.excerpt().contains("\"Bundle\"") ? d.excerpt() : null);
     }
 
-    /** Organizer only: fetches the UC03 referral from the pinned story data and sends it through the hub, as a sender would. */
-    public Routed routeSample() {
-        if (props.sampleBundle() == null || props.sampleBundle().isBlank()) {
-            throw new BadDataException("The HIE sample is not configured (facade.hie.sample-bundle).");
+    /** The UC03 referral this server sends when it plays the medical sender: the published Bundle at the pinned commit. */
+    public synchronized String sampleBundle() {
+        if (sample == null) {
+            if (props.sampleBundle() == null || props.sampleBundle().isBlank()) {
+                throw new BadDataException("The HIE sample is not configured (facade.hie.sample-bundle).");
+            }
+            String base = story.dataBaseUrl().replaceAll("/+$", "");
+            byte[] bytes = fetcher.fetch(base + "/" + story.dataRef() + "/" + props.sampleBundle().replaceAll("^/+", ""), 3_000_000);
+            sample = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
         }
-        String base = story.dataBaseUrl().replaceAll("/+$", "");
-        byte[] bytes = fetcher.fetch(base + "/" + story.dataRef() + "/" + props.sampleBundle().replaceAll("^/+", ""), 3_000_000);
-        return route(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        return sample;
+    }
+
+    /** Organizer only: this server plays the sender and posts its UC03 referral to its own HIE seat. */
+    public Routed routeSample() {
+        return route(sampleBundle(), null, null);
+    }
+
+    /**
+     * Organizer only: this server plays the sender and posts its UC03 referral to a PARTNER's HIE (a participant who
+     * brings the exchange). Same guards as any send: a registered tester, its first allowed address, the SSRF check.
+     */
+    public SendRecord sendVia(String clientId, String bearer) {
+        ClientEntry hub = registry.find(clientId).orElseThrow(() -> new BadDataException("Unknown client '" + clientId + "'."));
+        if (hub.allowedTargetPrefixes().isEmpty()) {
+            throw new BadDataException("Client '" + clientId + "' has no allowed address to send to.");
+        }
+        String target = hub.allowedTargetPrefixes().get(0).replaceAll("/+$", "");
+        URI uri = guard.validate(target);
+        Instant now = clock.instant();
+        OutboundClient.Delivery d = outbound.post(uri, sampleBundle(), bearer);
+        String outcome = d.status() >= 200 && d.status() < 300 ? "delivered" : d.status() < 0 ? "unreachable" : "rejected-by-target";
+        SendRecord record = new SendRecord(UUID.randomUUID().toString(), now, hub.clientId(), target, SAMPLE_REFERRAL_ID, null, null, outcome,
+                d.status(), d.excerpt(), d.millis(), d.error(), UseCase.UC03.id());
+        sends.append(record);
+        return record;
     }
 
     /** The Organization behind a requester or performer: itself, or the organization of a role or service. */
