@@ -44,7 +44,7 @@ const tester = http.createServer((req, res) => {
   await page.goto(FACADE + '/viewer/');
   await page.fill('#token', TOKEN);
   await page.click('#load');
-  await page.waitForSelector('#list tr td');
+  await page.click('#tab-received'); await page.waitForSelector('#list tr td');
 
   // ---- Send tab
   await page.click('#tab-send');

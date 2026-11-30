@@ -91,6 +91,7 @@ This server plays the dental plan. **A fixed-answer stub:** it approves every we
 - **CRD (CDS Hooks):** `GET /cds-services` (open discovery); `POST /cds-services/dentaquest-d3320-d2950-d2740-pa-check` answers `order-sign`. A card and a coverage-information system action for an order carrying D3320, D2950 or D2740; no card otherwise.
 - **DTR:** `GET /payer/fhir/Questionnaire/{id}`, `GET /payer/fhir/Questionnaire?url=`, `POST /payer/fhir/Questionnaire/$questionnaire-package`.
 - **PAS:** `POST /payer/fhir/Claim/$submit` with a Bundle holding the `Claim` and what it refers to. The answer is a Bundle whose first entry is the `ClaimResponse`. Header `X-Prior-Authorization-Record` gives the plan's record id.
+- **Developer test suites:** `GET /ode/tests/catalog`, `GET /ode/tests/{receiving|sending}[/{id}]`, and the same results as CSV at `/ode/tests/{suite}/{id}/results.csv` and `/ode/tests/results.csv?suite=`. Structural checks only, no profile validation. The page's Tests tab shows them. Browser check: `e2e/suite_check.js`.
 - **The plan's records:** `GET /ode/payer/prior-authorizations[?memberId=]` and `/{id}`, `/{id}/request`, `/{id}/response`, `/{id}/documents/{key}`. `POST /ode/admin/load-sample-pa` files this server's own sample.
 - Shared token on everything except discovery and `GET /payer/fhir/metadata`, which says what is not implemented.
 

@@ -59,6 +59,9 @@ Go to `https://HOST/viewer/`, paste the token, click **Load**.
 
 Each "Load" button fetches synthetic test data from the `ohia-test-data` repository on GitHub at a pinned commit. It needs to be clicked once per server; the data survives restarts.
 
+### The developer's Tests tab
+The Developer workspace opens on **Tests**. After you load the UC07 sample (above), choose **You send to us**: the sample shows as one test session with each test marked pass or skipped (the image-pull tests are skipped for the sample, because no sender was called). **Report** in the left rail gives one table; **Export CSV** downloads it for sharing. **We send to you** fills in once a referral has been sent to a registered tester (section 7). These tests are structural; they do not validate against FHIR profiles.
+
 ## 5. What the sample is, and is not
 
 **Load the UC07 sample** puts this server's own copy of the UC07 referral on the receiving side so the screens have a full record. It is not an exchange: no partner sent it and no images were pulled from a sender. The receipt says so, and the developer's check "the images could be asked for from the sender" reads "not checked". A referral a partner really sends appears in the same list and is checked in full.

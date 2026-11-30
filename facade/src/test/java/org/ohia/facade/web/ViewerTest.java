@@ -104,7 +104,7 @@ class ViewerTest {
     @Test
     void theSendFormConfirmsBeforeSendingAndClearsTheTestersToken() throws Exception {
         String html = page("/viewer/index.html");
-        for (String id : new String[] {"tab-received", "tab-send", "tab-sent", "filter-usecase", "send-usecase", "send-client", "send-target", "send-bearer",
+        for (String id : new String[] {"tab-tests", "view-tests", "suite-receiving", "suite-sending", "suite-run", "suite-run-all", "suite-new", "suite-open", "suite-csv", "suite-csv-all", "suite-rail", "suite-main", "suite-status", "tab-received", "tab-send", "tab-sent", "filter-usecase", "send-usecase", "send-client", "send-target", "send-bearer",
                 "send-button", "seed-button", "sent-list"}) {
             assertTrue(html.contains("id=\"" + id + "\""), "the page needs #" + id);
         }

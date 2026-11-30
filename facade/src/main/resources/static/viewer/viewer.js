@@ -374,14 +374,18 @@
 
   // ---------------------------------------------------------------- tabs
 
-  var VIEWS = ['received', 'send', 'sent', 'log'];
+  var VIEWS = ['tests', 'received', 'send', 'sent', 'log'];
+  var currentView = 'tests';
 
   function showView(name) {
     VIEWS.forEach(function (v) {
       $('view-' + v).hidden = v !== name;
       $('tab-' + v).setAttribute('aria-pressed', v === name ? 'true' : 'false');
     });
+    currentView = name;
     if (!token) { return; }
+    if (name === 'tests') { loadSuite(); }
+    if (name === 'received') { loadList(); }
     if (name === 'send') { loadClients(); refreshSeedStatus(); }
     if (name === 'sent') { loadSent(); }
     if (name === 'log') { loadLog(); }
@@ -498,6 +502,10 @@
     fact(dl, 'Error', r.error);
     fact(dl, 'Their reply (start)', r.targetResponseExcerpt);
     host.appendChild(dl);
+    var tests = el('button', 'See the test results for this send', 'secondary');
+    tests.type = 'button';
+    tests.addEventListener('click', function () { openSuite('sending', r.sendId); });
+    host.appendChild(tests);
   }
 
   function sendReferral(ev) {
@@ -734,7 +742,7 @@
     });
     $('story-bar').hidden = name !== 'physician' && !(name === 'family' && familyWho === 'timothy');
     if (!token) { say('Enter the access token first.', true); return; }
-    if (name === 'developer') { loadList(); }
+    if (name === 'developer') { showView(currentView); }
     if (name === 'practice') { loadInbox(); }
     if (name === 'payer') { loadPaList(); loadPayer(''); }
     if (name === 'physician') { loadStory(); }
@@ -2435,14 +2443,272 @@
     storeToken(token);
     $('detail-card').hidden = true;
     loadList();
+    loadSuite();
     loadClients();
     if (currentRole !== 'developer') { showRole(currentRole); }
+  });
+
+  // ---------------------------------------------------------------- developer: test suites
+  // The server judges each exchange (GET /ode/tests/...). This page only lays the results out: groups in a rail on
+  // the left, the tests of a group on the right, a report, and CSV export. Results can quote what the other side
+  // sent, so every value is inserted as text.
+
+  var suite = { id: 'receiving', catalog: null, runs: [], run: null, group: '' };
+  var RESULT = { pass: ['Pass', '✓'], fail: ['Fail', '✕'], skip: ['Skipped', '–'], wait: ['Waiting', '…'], none: ['Not run', '○'] };
+
+  function resultKey(result) { return RESULT[result] ? result : 'none'; }
+
+  function resultMark(result) {
+    var m = el('span', RESULT[resultKey(result)][1], 'mark mark-' + resultKey(result));
+    m.setAttribute('aria-hidden', 'true');
+    return m;
+  }
+
+  // The result of a group is its worst test: a failure outranks waiting, which outranks a pass.
+  function groupResult(tests) {
+    var order = ['fail', 'wait', 'pass', 'skip'];
+    for (var i = 0; i < order.length; i++) {
+      for (var k = 0; k < tests.length; k++) { if (tests[k].result === order[i]) { return order[i]; } }
+    }
+    return 'none';
+  }
+
+  function suiteDef() {
+    return (suite.catalog || []).filter(function (s) { return s.id === suite.id; })[0] || { title: '', description: '', groups: [] };
+  }
+
+  function suiteSay(text, isError) {
+    var m = $('suite-status');
+    m.textContent = text || '';
+    m.className = isError ? 'suite-status error' : 'suite-status';
+  }
+
+  function tally(summary) {
+    var s = summary || {};
+    return ['pass', 'fail', 'wait', 'skip'].filter(function (k) { return s[k]; })
+      .map(function (k) { return s[k] + ' ' + RESULT[k][0].toLowerCase(); }).join(', ');
+  }
+
+  function loadSuite(pick, ran) {
+    if (!token) { return Promise.resolve(); }
+    var catalog = suite.catalog ? Promise.resolve(suite.catalog) : api('/ode/tests/catalog').then(function (r) { return r.json(); });
+    return Promise.all([catalog, api('/ode/tests/' + suite.id + '?limit=50').then(function (r) { return r.json(); })]).then(function (got) {
+      suite.catalog = got[0];
+      suite.runs = got[1];
+      var want = pick || (suite.run && suite.run.suite === suite.id ? suite.run.subjectId : '');
+      suite.run = suite.runs.filter(function (r) { return r.subjectId === want; })[0] || suite.runs[0] || null;
+      renderSuite();
+      suiteSay(suite.run && ran ? 'Ran at ' + new Date(suite.run.evaluatedAt).toLocaleTimeString() + ': ' + tally(suite.run.summary) + '.' : '');
+    }).catch(function (e) { suiteSay(e.message, true); });
+  }
+
+  function openSuite(id, subjectId) {
+    suite.id = id;
+    suite.group = '';
+    showRole('developer');
+    currentView = 'tests';
+    VIEWS.forEach(function (v) {
+      $('view-' + v).hidden = v !== 'tests';
+      $('tab-' + v).setAttribute('aria-pressed', v === 'tests' ? 'true' : 'false');
+    });
+    return loadSuite(subjectId);
+  }
+
+  function renderSuite() {
+    var def = suiteDef();
+    var run = suite.run;
+    $('suite-receiving').setAttribute('aria-pressed', suite.id === 'receiving' ? 'true' : 'false');
+    $('suite-sending').setAttribute('aria-pressed', suite.id === 'sending' ? 'true' : 'false');
+    $('suite-what').textContent = def.description;
+    $('suite-new').hidden = suite.id !== 'sending';
+    $('suite-open').disabled = !run;
+    $('suite-csv').disabled = !run;
+    $('suite-csv-all').disabled = !suite.runs.length;
+
+    var select = $('suite-run');
+    clear(select);
+    if (!suite.runs.length) { select.appendChild(el('option', suite.id === 'receiving' ? 'Nothing received yet' : 'Nothing sent yet')); }
+    suite.runs.forEach(function (r) {
+      var o = el('option', shortTime(r.at) + ' · ' + useCaseLabel(r.useCase) + ' · ' + (r.referralId || '(no referral id)')
+        + ' · ' + (r.otherParty || 'sender not known') + ' · ' + tally(r.summary));
+      o.value = r.subjectId;
+      select.appendChild(o);
+    });
+    if (run) { select.value = run.subjectId; }
+    select.disabled = !suite.runs.length;
+
+    var groups = run ? run.groups : def.groups;
+    var rail = $('suite-rail');
+    clear(rail);
+    function railItem(key, mark, label, count) {
+      var b = el('button', null, 'rail-item');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', suite.group === key ? 'true' : 'false');
+      if (mark) { b.appendChild(mark); }
+      b.appendChild(el('span', label, 'rail-label'));
+      if (count) { b.appendChild(el('span', count, 'rail-count')); }
+      b.addEventListener('click', function () { suite.group = key; renderSuite(); });
+      rail.appendChild(b);
+    }
+    var everything = groups.reduce(function (a, g) { return a.concat(g.tests); }, []);
+    railItem('', resultMark(groupResult(everything)), def.title, '');
+    groups.forEach(function (g) {
+      var passed = g.tests.filter(function (t) { return t.result === 'pass'; }).length;
+      railItem(g.id, resultMark(groupResult(g.tests)), g.id + ' ' + g.title, run ? passed + '/' + g.tests.length : '');
+    });
+    railItem('report', null, 'Report', '');
+
+    var main = $('suite-main');
+    clear(main);
+    if (!run) {
+      var none = el('div', null, 'suite-empty');
+      none.appendChild(el('strong', suite.id === 'receiving' ? 'No test session yet: nothing has been sent to this server.' : 'No test session yet: this server has not sent anything.'));
+      none.appendChild(el('p', suite.id === 'receiving'
+        ? 'Post a referral Bundle to /ode/receive/uc07 or /ode/receive/uc04a on this server (or load the server’s own sample from the Receiving practice workspace), then press Run all tests. The tests below are what it will be judged on.'
+        : 'Press New send, pick the tester and send a prepared referral. Each send becomes a test session here. The tests below are what it will be judged on.'));
+      main.appendChild(none);
+    }
+    if (suite.group === 'report' && run) { renderReport(main, run); return; }
+    groups.filter(function (g) { return !suite.group || suite.group === 'report' || g.id === suite.group; })
+      .forEach(function (g) { main.appendChild(renderGroup(g, !!run)); });
+  }
+
+  function renderGroup(g, ran) {
+    var block = el('section', null, 'tgroup');
+    var head = el('div', null, 'tgroup-head');
+    head.appendChild(resultMark(groupResult(g.tests)));
+    head.appendChild(el('span', g.id, 'test-id'));
+    head.appendChild(el('h3', g.title));
+    if (ran) {
+      var again = el('button', 'Run group', 'secondary small');
+      again.type = 'button';
+      again.addEventListener('click', function () { loadSuite('', true); });
+      head.appendChild(again);
+    }
+    block.appendChild(head);
+    block.appendChild(el('p', g.description, 'tgroup-what'));
+    g.tests.forEach(function (t) {
+      var key = resultKey(t.result);
+      var d = el('details', null, 'test test-' + key);
+      if (key === 'fail') { d.open = true; }
+      var s = el('summary');
+      s.appendChild(resultMark(t.result));
+      s.appendChild(el('span', t.id, 'test-id'));
+      s.appendChild(el('span', t.title, 'test-title'));
+      s.appendChild(el('span', RESULT[key][0], 'test-result result-' + key));
+      d.appendChild(s);
+      var body = el('div', null, 'test-body');
+      if (t.message && t.message.trim()) { body.appendChild(el('p', t.message.trim(), 'test-msg')); }
+      body.appendChild(el('p', t.description, 'muted'));
+      if (t.reference) { body.appendChild(el('p', 'Requirement reference: ' + t.reference, 'finding-ref')); }
+      if (t.evidence && t.evidence.length) {
+        body.appendChild(el('div', 'Requests and recorded facts', 'field-label'));
+        var list = el('ul', null, 'evidence');
+        t.evidence.forEach(function (line) { list.appendChild(el('li', line, 'mono')); });
+        body.appendChild(list);
+      }
+      d.appendChild(body);
+      block.appendChild(d);
+    });
+    return block;
+  }
+
+  function renderReport(host, run) {
+    var def = suiteDef();
+    var block = el('section', null, 'tgroup');
+    var head = el('div', null, 'tgroup-head');
+    head.appendChild(el('h3', 'Report: ' + def.title));
+    block.appendChild(head);
+    var dl = el('dl', null, 'facts');
+    fact(dl, 'Result', tally(run.summary));
+    fact(dl, 'Use case', useCaseLabel(run.useCase));
+    fact(dl, 'Referral id', run.referralId);
+    fact(dl, 'Other party', run.otherParty);
+    fact(dl, 'Exchanged', shortTime(run.at));
+    fact(dl, 'Tests run', shortTime(run.evaluatedAt));
+    fact(dl, 'Session', run.subjectId);
+    block.appendChild(dl);
+    var wrap = el('div', null, 'scroll');
+    var table = el('table', null, 'report');
+    var hr = el('tr');
+    ['Test', 'Group', 'What was checked', 'Result', 'Detail'].forEach(function (h) { hr.appendChild(el('th', h)); });
+    table.appendChild(hr);
+    run.groups.forEach(function (g) {
+      g.tests.forEach(function (t) {
+        var row = el('tr');
+        row.appendChild(el('td', t.id, 'mono'));
+        row.appendChild(el('td', g.title));
+        row.appendChild(el('td', t.title));
+        var cell = el('td');
+        cell.appendChild(el('span', RESULT[resultKey(t.result)][0], 'test-result result-' + resultKey(t.result)));
+        row.appendChild(cell);
+        row.appendChild(el('td', (t.message || '').trim()));
+        table.appendChild(row);
+      });
+    });
+    wrap.appendChild(table);
+    block.appendChild(wrap);
+    if (run.notes && run.notes.length) {
+      block.appendChild(el('div', 'Also recorded for this exchange', 'field-label'));
+      var notes = el('ul', null, 'evidence');
+      run.notes.forEach(function (n) { notes.appendChild(el('li', n)); });
+      block.appendChild(notes);
+    }
+    host.appendChild(block);
+  }
+
+  // Fetches a file with the token and hands it to the browser as a download.
+  function downloadFile(path, name) {
+    return fetch(path, { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' })
+      .then(function (resp) { return resp.ok ? resp.blob() : failure(resp); })
+      .then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      });
+  }
+
+  function stamp() { return new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-'); }
+
+  $('suite-receiving').addEventListener('click', function () { suite.id = 'receiving'; suite.group = ''; suite.run = null; loadSuite(); });
+  $('suite-sending').addEventListener('click', function () { suite.id = 'sending'; suite.group = ''; suite.run = null; loadSuite(); });
+  $('suite-run').addEventListener('change', function () { loadSuite($('suite-run').value); });
+  $('suite-run-all').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    loadSuite('', true);
+  });
+  $('suite-new').addEventListener('click', function () { showView('send'); });
+  $('suite-open').addEventListener('click', function () {
+    if (!suite.run) { return; }
+    if (suite.id === 'receiving') { showExchange(suite.run.subjectId); return; }
+    api('/ode/sends/' + encodeURIComponent(suite.run.subjectId)).then(function (r) { return r.json(); })
+      .then(function (s) { showView('sent'); showSentImages(s); }).catch(function (e) { suiteSay(e.message, true); });
+  });
+  $('suite-csv').addEventListener('click', function () {
+    if (!suite.run) { return; }
+    downloadFile('/ode/tests/' + suite.id + '/' + encodeURIComponent(suite.run.subjectId) + '/results.csv', 'ohia-' + suite.id + '-tests-' + stamp() + '.csv')
+      .catch(function (e) { suiteSay(e.message, true); });
+  });
+  $('suite-csv-all').addEventListener('click', function () {
+    downloadFile('/ode/tests/results.csv?suite=' + suite.id, 'ohia-' + suite.id + '-tests-all-' + stamp() + '.csv')
+      .catch(function (e) { suiteSay(e.message, true); });
   });
 
   $('forget').addEventListener('click', function () {
     token = '';
     storeToken('');
     $('token').value = '';
+    suite.runs = [];
+    suite.run = null;
+    clear($('suite-rail'));
+    clear($('suite-main'));
+    clear($('suite-run'));
+    suiteSay('');
     clear($('list'));
     clear($('detail'));
     $('detail-card').hidden = true;
@@ -2515,5 +2781,5 @@
   $('payer-all').addEventListener('click', function () { $('payer-referral').value = ''; loadPayer(''); });
 
   token = readStoredToken();
-  if (token) { loadList(); loadClients(); }
+  if (token) { loadSuite(); loadClients(); }
 }());
