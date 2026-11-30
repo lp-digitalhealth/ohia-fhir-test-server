@@ -106,3 +106,17 @@ facade:
       arex-entry-pa-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-periapical.png
       arex-entry-pa-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-bitewing.png
       arex-entry-pa-narrative: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/clinical-note-pa-narrative.txt
+  outcome:
+    # This server's own "referral closed" sample (UC07 interaction 4: the treating practice reports back to the
+    # referring practice), loaded from a PINNED commit of the data repository. The Bundle is cumulative, so it points at
+    # the images of interactions 1 and 2 as well as its own post-treatment radiograph.
+    data-base-url: ${FACADE_OUTCOME_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_OUTCOME_DATA_REF:37cfc21fd5584a6b208016a290754af06fb44a0e}
+    bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/interaction-04-bundle.json
+    payloads:
+      arex-entry-postop-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/arex-payloads/radiograph-postop.png
+      arex-entry-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-01/arex-payloads/radiograph-bitewing.png
+      arex-entry-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-01/arex-payloads/radiograph-periapical.png
+      arex-entry-pa-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-periapical.png
+      arex-entry-pa-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-bitewing.png
+      arex-entry-pa-narrative: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/clinical-note-pa-narrative.txt

@@ -62,6 +62,9 @@ Each "Load" button fetches synthetic test data from the `ohia-test-data` reposit
 ### The Referring practice workspace (sending)
 Choose **Referring practice** and open Joe Castle. Under **Send this referral**: **Troubleshoot (nothing is sent)**, then **Check this referral**, shows 14 checks and the referral as it would be sent. **Send to a recipient** with "This server's receiving practice" delivers it inside this server; **Open it at the receiving practice** shows it arrive. A registered partner appears in the same list once the organizer has added it to the registry.
 
+### A referral that came back
+In **Referring practice**, under **Results returned**, press **Load the UC07 result sample**. Joe Castle's closed referral opens: summary, treatment performed, follow-up plan, images, and the thank-you note in its own "Messages" block.
+
 ### The developer's Tests tab
 The Developer workspace opens on **Tests**. After you load the UC07 sample (above), choose **You send to us**: the sample shows as one test session with each test marked pass or skipped (the image-pull tests are skipped for the sample, because no sender was called). **Report** in the left rail gives one table; **Export CSV** downloads it for sharing. **We send to you** fills in once a referral has been sent to a registered tester (section 7). These tests are structural; they do not validate against FHIR profiles.
 

@@ -69,6 +69,18 @@ public class ReceivingSuite {
     static final Def NOTICE = new Def("RCV-4.1", "It carries the notice to the dental plan",
             "UC07 only: the Bundle holds a Communication about the referral addressed to an organization (the plan).", "");
 
+    static final Def CLOSED = new Def("RCV-5.1", "The referral's Task is completed and says how it ended",
+            "The Task that tracks the referral has status completed and a business status.", "");
+    static final Def SUMMARY = new Def("RCV-5.2", "It carries the treatment summary",
+            "The Bundle holds a completed ClinicalImpression: the treating practice's report back to the referring practice.", "");
+    static final Def DONE = new Def("RCV-5.3", "It says what was done",
+            "The Bundle holds at least one completed Procedure based on the referral.", "");
+    static final Def OUTPUTS = new Def("RCV-5.4", "The Task lists its results, and each one travels with it",
+            "Task.output names the results of the referral, and each one is a resource in the Bundle.", "");
+    static final Def COURTESY = new Def("RCV-5.5", "A courtesy note is kept apart from the clinical record",
+            "A note from one clinician to another (a Communication addressed to a person) is not listed as a result of the referral or as part of the summary, so the receiving system does not file it as clinical documentation.", "");
+
+    private static final String G5 = "Closing the loop";
     private static final String G1 = "Referral delivery";
     private static final String G2 = "Image list";
     private static final String G3 = "Image retrieval";
@@ -90,7 +102,8 @@ public class ReceivingSuite {
                 group("RCV-1", G1, List.of(STORED, REFERRAL, REFERRAL_ID, TASK, PATIENT)),
                 group("RCV-2", G2, List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE)),
                 group("RCV-3", G3, List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS)),
-                group("RCV-4", G4, List.of(NOTICE)));
+                group("RCV-4", G4, List.of(NOTICE)),
+                group("RCV-5", G5, List.of(CLOSED, SUMMARY, DONE, OUTPUTS, COURTESY)));
     }
 
     private static Group group(String id, String title, List<Def> defs) {
@@ -102,6 +115,7 @@ public class ReceivingSuite {
             case "RCV-1" -> "You post a referral Bundle to this server. These tests look at what arrived.";
             case "RCV-2" -> "The referral points at its images through an ARex manifest. These tests look at that list as it travelled in the Bundle.";
             case "RCV-3" -> "This server then calls your image server and collects each image. These tests follow that pull.";
+            case "RCV-5" -> "When treatment is finished, the treating practice sends the result back. These tests apply only to a Bundle whose referral Task is completed.";
             default -> "UC07 also tells the patient's dental plan that a referral was made.";
         };
     }
@@ -121,6 +135,9 @@ public class ReceivingSuite {
             groups.add(new Group("RCV-4", G4, describe("RCV-4"), List.of(!hasPayload
                     ? test(NOTICE, SKIP, "This referral was received before the server kept payloads, so it cannot be looked at again.")
                     : notice(resources))));
+        }
+        if (hasPayload && isClosed(resources)) {
+            groups.add(new Group("RCV-5", G5, describe("RCV-5"), closing(resources)));
         }
         List<String> notes = r.findings().stream()
                 .map(f -> f.code() + (f.specRef() == null || f.specRef().isBlank() ? "" : " (" + f.specRef() + ")") + ": " + f.message()).toList();
@@ -189,7 +206,9 @@ public class ReceivingSuite {
         out.add(expiryBad && sampleDate ? test(EXPIRY, SKIP, "This is the server's own sample: its image list carries the fixed date of the prepared data.")
                 : test(EXPIRY, expiryBad ? FAIL : PASS, expiryBad ? messages(r, "MANIFEST_EXPIRY_MISSING", "") + messages(r, "MANIFEST_EXPIRY_UNREADABLE", "")
                 + messages(r, "MANIFEST_EXPIRED_PER_PAYLOAD", "") : ""));
-        out.add(test(REQUESTER, has(r, "REQUESTING_ORG_MISMATCH") ? FAIL : PASS, messages(r, "REQUESTING_ORG_MISMATCH", "")));
+        // The server's own samples are addressed to the practices of the story, not to whichever one this server plays.
+        out.add(test(REQUESTER, !has(r, "REQUESTING_ORG_MISMATCH") ? PASS : has(r, SampleLoader.FINDING) ? SKIP : FAIL,
+                messages(r, "REQUESTING_ORG_MISMATCH", "")));
         out.add(test(SIGNATURE, SKIP, messages(r, "SIGNATURE_PLACEHOLDER", "") + messages(r, "SIGNATURE_NOT_VERIFIED", "")));
         return out;
     }
@@ -237,6 +256,87 @@ public class ReceivingSuite {
         return test(NOTICE, found.isEmpty() ? FAIL : PASS, found.isEmpty()
                 ? "No Communication based on the referral and addressed to an organization."
                 : "Communication/" + found.get(0).communicationId() + " to " + nz(found.get(0).recipient()));
+    }
+
+    /** A Bundle reports a finished referral when the Task that points at its ServiceRequest is completed. */
+    static boolean isClosed(List<JsonNode> resources) {
+        JsonNode sr = first(resources, "ServiceRequest");
+        JsonNode task = sr == null ? null : referralTask(resources, sr);
+        return task != null && "completed".equals(task.path("status").asText());
+    }
+
+    private static JsonNode referralTask(List<JsonNode> resources, JsonNode sr) {
+        String want = "ServiceRequest/" + sr.path("id").asText("");
+        return resources.stream().filter(x -> "Task".equals(x.path("resourceType").asText())
+                && want.equals(tail(x.path("focus").path("reference").asText(""))) && "ServiceRequest".equals(focusType(x))).findFirst().orElse(null);
+    }
+
+    private static String focusType(JsonNode task) {
+        return tail(task.path("focus").path("reference").asText("")).split("/")[0];
+    }
+
+    private static List<Test> closing(List<JsonNode> resources) {
+        JsonNode sr = first(resources, "ServiceRequest");
+        JsonNode task = referralTask(resources, sr);
+        String referral = "ServiceRequest/" + sr.path("id").asText("");
+        List<Test> out = new ArrayList<>();
+        String how = task.path("businessStatus").path("coding").path(0).path("code").asText(task.path("businessStatus").path("text").asText(""));
+        out.add(test(CLOSED, how.isBlank() ? FAIL : PASS, how.isBlank() ? "Task.status is completed but there is no businessStatus." : "completed, " + how));
+
+        JsonNode summary = resources.stream().filter(x -> "ClinicalImpression".equals(x.path("resourceType").asText())).findFirst().orElse(null);
+        out.add(test(SUMMARY, summary != null && "completed".equals(summary.path("status").asText()) ? PASS : FAIL,
+                summary == null ? "No ClinicalImpression in the Bundle." : "ClinicalImpression/" + summary.path("id").asText("") + ", status " + summary.path("status").asText("?")));
+
+        List<String> procedures = new ArrayList<>();
+        for (JsonNode x : resources) {
+            if ("Procedure".equals(x.path("resourceType").asText()) && "completed".equals(x.path("status").asText())) {
+                for (JsonNode b : x.path("basedOn")) {
+                    if (referral.equals(tail(b.path("reference").asText("")))) {
+                        procedures.add("Procedure/" + x.path("id").asText(""));
+                    }
+                }
+            }
+        }
+        out.add(test(DONE, procedures.isEmpty() ? FAIL : PASS, procedures.isEmpty() ? "No completed Procedure is based on " + referral + "."
+                : procedures.size() + " completed procedure(s)", procedures));
+
+        java.util.Set<String> present = new java.util.HashSet<>();
+        resources.forEach(x -> present.add(x.path("resourceType").asText("") + "/" + x.path("id").asText("")));
+        List<String> outputs = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
+        for (JsonNode o : task.path("output")) {
+            String ref = tail(o.path("valueReference").path("reference").asText(""));
+            outputs.add(o.path("type").path("text").asText("(unnamed)") + ": " + ref);
+            if (!present.contains(ref)) {
+                missing.add(ref);
+            }
+        }
+        out.add(test(OUTPUTS, !outputs.isEmpty() && missing.isEmpty() ? PASS : FAIL, outputs.isEmpty() ? "Task.output is empty."
+                : missing.isEmpty() ? outputs.size() + " result(s) listed" : "Not in the Bundle: " + String.join(", ", missing), outputs));
+
+        List<String> notes = new ArrayList<>();
+        for (JsonNode x : resources) {
+            if (!"Communication".equals(x.path("resourceType").asText())) {
+                continue;
+            }
+            boolean toPerson = false;
+            for (JsonNode rcp : x.path("recipient")) {
+                String type = tail(rcp.path("reference").asText("")).split("/")[0];
+                toPerson = toPerson || "Practitioner".equals(type) || "PractitionerRole".equals(type);
+            }
+            if (toPerson) {
+                notes.add("Communication/" + x.path("id").asText(""));
+            }
+        }
+        if (notes.isEmpty()) {
+            out.add(test(COURTESY, SKIP, "There is no note from one clinician to another in this Bundle."));
+        } else {
+            String clinical = task.path("output").toString() + (summary == null ? "" : summary.toString());
+            List<String> mixed = notes.stream().filter(n -> clinical.contains("\"" + n + "\"")).toList();
+            out.add(test(COURTESY, mixed.isEmpty() ? PASS : FAIL, mixed.isEmpty() ? notes.size() + " note(s), none listed as a result or in the summary"
+                    : "Listed among the clinical results: " + String.join(", ", mixed), notes));
+        }
+        return out;
     }
 
     private List<JsonNode> resources(String receiptId) {

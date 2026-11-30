@@ -1,15 +1,22 @@
 package org.ohia.facade.receive;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.ohia.facade.arexclient.ArexClient;
+import org.ohia.facade.common.BadDataException;
 import org.ohia.facade.common.UpstreamException;
 import org.ohia.facade.common.UseCase;
 import org.ohia.facade.seed.PackageIndex;
 import org.ohia.facade.seed.PackageReader;
+import org.ohia.facade.config.OutcomeProperties;
 import org.ohia.facade.seed.PackageStore;
+import org.ohia.facade.seed.RemoteFetcher;
 import org.ohia.facade.seed.SeedService;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +38,15 @@ public class SampleLoader {
     private final ReceiveService receive;
     private final ReceiptStore receipts;
 
-    public SampleLoader(SeedService seed, PackageStore packages, PackageReader reader, ReceiveService receive, ReceiptStore receipts) {
+    private final OutcomeProperties outcome;
+    private final RemoteFetcher fetcher;
+    private final ObjectMapper mapper;
+
+    public SampleLoader(SeedService seed, PackageStore packages, PackageReader reader, ReceiveService receive, ReceiptStore receipts,
+            OutcomeProperties outcome, RemoteFetcher fetcher, ObjectMapper mapper) {
+        this.outcome = outcome;
+        this.fetcher = fetcher;
+        this.mapper = mapper;
         this.seed = seed;
         this.packages = packages;
         this.reader = reader;
@@ -74,5 +89,84 @@ public class SampleLoader {
                 List.of(new ArexClient.Step("sample", true, "loaded from this server's own copy; no callback to a sender")), objects, findings, useCase.id(), Receipt.COMPLETE);
         receipts.saveReceipt(done);
         return done;
+    }
+
+    /**
+     * This server's own "referral closed" sample (UC07 interaction 4): the treating practice's report back, filed on the
+     * receiving side as a partner's would be. The Bundle and every file its image lists point at are fetched from the
+     * pinned data commit, and a file is kept only if its bytes match the digest the Bundle declares for it.
+     */
+    public Receipt loadOutcome() {
+        if (outcome.bundle() == null || outcome.bundle().isBlank()) {
+            throw new BadDataException("The outcome sample is not configured (facade.outcome).");
+        }
+        JsonNode bundle;
+        try {
+            bundle = mapper.readTree(fetch(outcome.bundle()));
+        } catch (IOException e) {
+            throw new BadDataException("The outcome sample Bundle is not valid JSON.");
+        }
+        if (!"Bundle".equals(bundle.path("resourceType").asText()) || !bundle.path("entry").isArray()) {
+            throw new BadDataException("The outcome sample file is not a Bundle.");
+        }
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        outcome.payloads().forEach((entryId, path) -> files.put(entryId, fetch(path)));
+        Receipt pending = receive.accept(UseCase.UC07, bundle.toString()).pending();
+
+        // which manifest lists which entry, so each object can say where it belongs
+        Map<String, String> manifestOf = new LinkedHashMap<>();
+        for (JsonNode e : bundle.get("entry")) {
+            JsonNode r = e.path("resource");
+            if ("List".equals(r.path("resourceType").asText())) {
+                for (JsonNode item : r.path("entry")) {
+                    manifestOf.put(item.path("item").path("reference").asText(""), r.path("id").asText());
+                }
+            }
+        }
+        List<Receipt.ReceiptObject> objects = new ArrayList<>();
+        for (JsonNode e : bundle.get("entry")) {
+            JsonNode r = e.path("resource");
+            String id = r.path("id").asText();
+            if (!"DocumentReference".equals(r.path("resourceType").asText()) || !manifestOf.containsKey("DocumentReference/" + id)) {
+                continue;
+            }
+            JsonNode a = r.path("content").path(0).path("attachment");
+            String declared = "";
+            for (JsonNode ext : a.path("extension")) {
+                for (JsonNode part : ext.path("extension")) {
+                    if (ext.path("url").asText().endsWith("/arex-digest") && "value".equals(part.path("url").asText())) {
+                        declared = part.path("valueString").asText("");
+                    }
+                }
+            }
+            String key = ReceiptStore.safeEntryName(id);
+            byte[] bytes = files.get(id);
+            if (bytes == null) {
+                objects.add(new Receipt.ReceiptObject(id, key, a.path("url").asText(null), a.path("contentType").asText(null), a.path("size").asLong(), declared,
+                        "not-in-sample", 0, null, null, false, manifestOf.get("DocumentReference/" + id)));
+                continue;
+            }
+            String sha = SeedService.sha256(bytes);
+            boolean matches = sha.equalsIgnoreCase(declared);
+            String type = ImageSniffer.sniff(bytes);
+            if (matches) {
+                receipts.saveImage(pending.id(), key, bytes);
+            }
+            objects.add(new Receipt.ReceiptObject(id, key, a.path("url").asText(null), a.path("contentType").asText(null), a.path("size").asLong(), declared,
+                    matches ? "saved" : "digest-mismatch", bytes.length, sha, matches ? type : null, matches && type != null, manifestOf.get("DocumentReference/" + id)));
+        }
+        List<ArexClient.Finding> findings = new ArrayList<>(pending.findings());
+        findings.add(new ArexClient.Finding(FINDING, "local",
+                "This is this server's own sample of a closed referral (UC07 interaction 4), loaded by an organizer. It is stored as a partner's would be, but the "
+                        + objects.size() + " file(s) were copied from the data repository (data version " + outcome.dataRef() + "). No sender was called and no ARex pull was made."));
+        Receipt done = new Receipt(pending.id(), pending.receivedAt(), pending.referralId(), pending.manifestId(), true, pending.hapiEntries(), null, null, null, null,
+                List.of(new ArexClient.Step("sample", true, "loaded from the pinned data; no callback to a sender")), objects, findings, UseCase.UC07.id(), Receipt.COMPLETE);
+        receipts.saveReceipt(done);
+        return done;
+    }
+
+    private byte[] fetch(String path) {
+        String base = outcome.dataBaseUrl().replaceAll("/+$", "");
+        return fetcher.fetch(base + "/" + outcome.dataRef() + "/" + path.replaceAll("^/+", ""), 3_000_000);
     }
 }

@@ -102,8 +102,19 @@ public class ReceiveController {
      * first if it is not loaded), so the practice and plan views have a complete record. Not an exchange: see SampleLoader.
      */
     @PostMapping("/ode/admin/load-sample")
-    public ResponseEntity<Receipt> loadSample(@RequestParam(defaultValue = "uc07") String useCase) {
-        return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.load(UseCase.parse(useCase)));
+    public ResponseEntity<Receipt> loadSample(@RequestParam(defaultValue = "uc07") String useCase,
+            @RequestParam(defaultValue = "1") String interaction) {
+        UseCase uc = UseCase.parse(useCase);
+        if ("4".equals(interaction)) {
+            if (uc != UseCase.UC07) {
+                throw new BadDataException("Only UC07 has a closed-referral sample (interaction 4).");
+            }
+            return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.loadOutcome());
+        }
+        if (!"1".equals(interaction)) {
+            throw new BadDataException("interaction must be 1 (the referral) or 4 (the referral closed).");
+        }
+        return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.load(uc));
     }
 
     @GetMapping("/ode/receipts")
