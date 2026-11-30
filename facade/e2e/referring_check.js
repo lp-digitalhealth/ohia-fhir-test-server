@@ -70,6 +70,28 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#out-open-tests');
   await p.waitForFunction(() => document.querySelectorAll('#suite-main .result-pass').length === 3);
   ok('the developer\'s test results open for that send', (await p.locator('#suite-sending').getAttribute('aria-pressed')) === 'true');
+
+  // ---- a referral that came back (UC07 interaction 4)
+  await p.click('#role-referring'); await p.waitForSelector('#out-sample-result');
+  ok('before any result, the list says nobody has reported back', (await p.locator('#outbox').innerText()).includes('No treating practice has reported back yet'));
+  await p.click('#out-sample-result');
+  await p.waitForSelector('#ret-summary', { timeout: 60000 });
+  const back = await p.locator('#out').innerText();
+  ok('the result opens as a closed referral with the summary and what was done',
+    back.includes('completed without complication') && back.includes('D3320') && back.includes('D2950') && back.includes('D2740') && back.includes('Monitor for post-restorative sensitivity')
+    && (await p.locator('#out .patient-strip').innerText()).includes('Completed'));
+  await p.waitForFunction(() => { const i = [...document.querySelectorAll('#out img')]; return i.length === 5 && i.every(x => x.complete && x.naturalWidth > 0); });
+  ok('its images are shown by image list, the post-treatment one first', (await p.locator('#out .thumbs').count()) === 3 && back.indexOf('Post-operative radiograph') < back.indexOf('arex-entry-bitewing') || back.includes('Post-operative'));
+  ok('the thank-you note is shown apart, marked as not part of the clinical record',
+    (await p.locator('#ret-notes').innerText()).includes('Thank you for referring Joe Castle') && (await p.locator('#ret-notes').innerText()).includes('Not part of the clinical record')
+    && !(await p.locator('#ret-summary').innerText()).includes('Thank you'));
+  ok('it is listed under Results returned', (await p.locator('#outbox .work-row[data-returned]').count()) === 1);
+  await p.screenshot({ path: out + '/referring-result.png', fullPage: true });
+  await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row');
+  ok('the receiving practice\'s list does not show the returned result as a new referral', (await p.locator('#inbox .work-row').count()) === 1);
+  await p.click('#role-developer'); await p.click('#tab-tests'); await p.click('#suite-receiving');
+  await p.waitForFunction(() => document.querySelector('#suite-rail').textContent.includes('RCV-5'));
+  ok('the developer\'s tests judge it on closing the loop', (await p.locator('#suite-rail').innerText()).includes('5/5'));
   await p.click('#forget');
   ok('"Forget token" empties the workspace', (await p.locator('#outbox').innerText()).trim() === '' && (await p.locator('#out').innerText()).trim() === '');
   ok('no script errors', errs.length === 0, errs.join(' ; '));

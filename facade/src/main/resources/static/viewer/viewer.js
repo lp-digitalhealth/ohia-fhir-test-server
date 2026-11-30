@@ -698,6 +698,7 @@
       tooth: tooth(sr.bodySite) || tooth(firstProblem.bodySite),
       taskPresent: !!task,
       taskPoints: !!task && refKey(obj(task.focus).reference) === 'ServiceRequest/' + str(sr.id),
+      closed: !!task && refKey(obj(task.focus).reference) === 'ServiceRequest/' + str(sr.id) && str(task.status) === 'completed',
       status: task ? str(task.status) : str(sr.status),
       step: task ? concept(task.businessStatus) : '',
       payer: coverage.payor ? display(idx, arr(coverage.payor)[0]) : '',
@@ -888,7 +889,9 @@
       return Promise.all(receipts.map(function (r) {
         return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
       }));
-    }).then(function (items) {
+    }).then(function (everything) {
+      // a closed referral is the treating practice's report back: it belongs to the referring practice's workspace
+      var items = everything.filter(function (x) { return !(x.referral && x.referral.closed); });
       var host = $('inbox');
       clear(host);
       say('');
@@ -2750,7 +2753,184 @@
         list.appendChild(li);
       });
       host.appendChild(list);
+      return loadReturned(host);
     }).catch(function (e) { say(e.message, true); });
+  }
+
+  // Results the treating practice sent back (UC07 interaction 4): received Bundles whose referral Task is completed.
+  function loadReturned(host) {
+    return api('/ode/receipts?limit=30').then(function (r) { return r.json(); }).then(function (receipts) {
+      return Promise.all(receipts.map(function (r) {
+        return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
+      }));
+    }).then(function (all) {
+      var back = all.filter(function (x) { return x.referral && x.referral.closed; });
+      var head = el('div', null, 'pane-head sub-head');
+      head.appendChild(el('h2', 'Results returned'));
+      var sample = el('button', 'Load the UC07 result sample', 'secondary small');
+      sample.type = 'button';
+      sample.id = 'out-sample-result';
+      sample.addEventListener('click', function () {
+        sample.disabled = true;
+        say('Loading this server\u2019s sample of a closed referral...');
+        apiPost('/ode/admin/load-sample?useCase=uc07&interaction=4').then(function (r) { return r.json(); }).then(function (receipt) {
+          outgoing.open = receipt.id;
+          return loadOutbox().then(function () { return openReturned(receipt.id); });
+        }).catch(function (e) { say(e.message, true); sample.disabled = false; });
+      });
+      head.appendChild(sample);
+      host.appendChild(head);
+      if (!back.length) { host.appendChild(el('p', 'No treating practice has reported back yet.', 'empty pad')); return; }
+      host.appendChild(el('p', back.length + ' returned, newest first', 'work-count'));
+      var list = el('ul', null, 'work');
+      back.forEach(function (x) {
+        var f = x.referral;
+        var li = el('li');
+        var open = el('button', null, 'work-row');
+        open.type = 'button';
+        open.setAttribute('data-returned', x.receipt.id);
+        if (outgoing.open === x.receipt.id) { open.setAttribute('aria-current', 'true'); }
+        var top = el('span', null, 'work-top');
+        top.appendChild(el('span', f.patient || 'Referral ' + (x.receipt.referralId || ''), 'work-who'));
+        top.appendChild(el('span', clock(x.receipt.receivedAt), 'work-when'));
+        open.appendChild(top);
+        open.appendChild(el('span', f.service || 'No service named', 'work-what'));
+        var foot = el('span', null, 'work-foot');
+        foot.appendChild(chip('Completed', 'good'));
+        foot.appendChild(el('span', 'From ' + (f.to || 'the treating practice'), 'work-from'));
+        open.appendChild(foot);
+        open.addEventListener('click', function () { openReturned(x.receipt.id); });
+        li.appendChild(open);
+        list.appendChild(li);
+      });
+      host.appendChild(list);
+    });
+  }
+
+  function openReturned(receiptId) {
+    outgoing.open = receiptId;
+    say('Opening the result...');
+    return Promise.all([api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }), payloadOf(receiptId)]).then(function (got) {
+      say('');
+      renderReturned(got[0], got[1]);
+      Array.prototype.forEach.call(document.querySelectorAll('#outbox .work-row'), function (b) {
+        if (b.getAttribute('data-returned') === receiptId) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); }
+      });
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function textBlock(host, title, lines, cls) {
+    var box = el('section', null, 'block' + (cls ? ' ' + cls : ''));
+    var head = el('div', null, 'block-head');
+    head.appendChild(el('h3', title));
+    box.appendChild(head);
+    lines.forEach(function (l) { if (l) { box.appendChild(l.nodeType ? l : el('p', l, 'pad doc-text')); } });
+    host.appendChild(box);
+    return box;
+  }
+
+  // The referring dentist's view of a referral that came back: what was done, the summary, the follow-up plan, the
+  // post-treatment images, and, kept apart from all of that, any courtesy note.
+  function renderReturned(r, payload) {
+    releaseBlobs('out');
+    var host = $('out');
+    clear(host);
+    $('out-empty').hidden = true;
+    $('out-card').hidden = false;
+    var idx = indexBundle(payload);
+    var f = referralOf(idx);
+    var sr = obj(all(idx, 'ServiceRequest')[0]);
+    var srKey = 'ServiceRequest/' + str(sr.id);
+    var task = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference) === srKey; })[0] || {};
+    var summary = obj(all(idx, 'ClinicalImpression')[0]);
+    var plan = obj(all(idx, 'CarePlan')[0]);
+    var done = all(idx, 'Procedure').filter(function (p) { return arr(p.basedOn).some(function (b) { return refKey(obj(b).reference) === srKey; }); });
+    var isPerson = function (ref) { var t = refKey(obj(ref).reference).split('/')[0]; return t === 'Practitioner' || t === 'PractitionerRole'; };
+    var notes = all(idx, 'Communication').filter(function (c) { return arr(c.recipient).some(isPerson); });
+
+    host.appendChild(recordHeader(idx, f, function (strip) {
+      var st = field(strip, 'Referral', '');
+      clear(st.lastChild);
+      st.lastChild.appendChild(chip('Completed', 'good'));
+      field(strip, 'Treated by', f.to);
+      field(strip, 'Reported back', day(str(task.lastModified) || str(summary.date)));
+      field(strip, 'Referral id', r.referralId);
+    }));
+    var prov = el('p', 'Received from ' + (f.to || 'the treating practice') + ' on ' + clock(r.receivedAt) + '. Read-only. ', 'provenance');
+    prov.appendChild(exchangeButton(r.id));
+    host.appendChild(prov);
+    var panels = el('div', null, 'rec-panels');
+    var panel = el('div', null, 'rec-panel');
+    panels.appendChild(panel);
+    host.appendChild(panels);
+
+    textBlock(panel, 'Treatment summary', [
+      str(summary.summary) || 'No summary was sent.',
+      summary.id ? el('p', [display(idx, summary.assessor), day(str(summary.date))].filter(Boolean).join(', '), 'pad muted') : null
+    ]).id = 'ret-summary';
+
+    panelTable(panel, 'Treatment performed', ['Date', 'Code', 'Procedure', 'Tooth', 'Performed by'], done, function (p) {
+      var c = obj(arr(obj(p.code).coding)[0]);
+      return [day(str(p.performedDateTime) || str(obj(p.performedPeriod).start)), str(c.code), str(c.display) || concept(p.code),
+        shortTooth(tooth(p.bodySite)), display(idx, obj(arr(p.performer)[0]).actor)];
+    }, 'No completed procedure was sent for this referral.');
+
+    panelTable(panel, 'Follow-up plan', ['Recommendation', 'Status'], arr(plan.activity), function (a) {
+      var d = obj(obj(a).detail);
+      return [str(d.description) || concept(d.code), str(d.status)];
+    }, 'No follow-up plan was sent.');
+
+    // images, grouped by the image list they came in, newest list first
+    var lists = all(idx, 'List').slice().sort(function (a, b) { return str(b.date).localeCompare(str(a.date)); });
+    var pictures = r.objects.filter(function (o) { return o.viewable && o.fileKey; });
+    var img = el('section', null, 'block');
+    var imgHead = el('div', null, 'block-head');
+    imgHead.appendChild(el('h3', 'Images'));
+    imgHead.appendChild(el('span', String(pictures.length), 'count'));
+    img.appendChild(imgHead);
+    if (!pictures.length) { img.appendChild(el('p', 'No images arrived with this result.', 'empty pad')); }
+    lists.forEach(function (l) {
+      var mine = pictures.filter(function (o) { return o.manifestId === str(l.id); });
+      if (!mine.length) { return; }
+      img.appendChild(el('p', (str(l.title) || 'Image list ' + str(l.id)) + (l.date ? ' (' + day(str(l.date)) + ')' : ''), 'pad field-label'));
+      var thumbs = el('div', null, 'thumbs pad');
+      img.appendChild(thumbs);
+      addThumbs(thumbs, 'out', mine.map(function (o) {
+        var entry = idx.byRef['DocumentReference/' + o.entryId];
+        return { path: '/ode/receipts/' + encodeURIComponent(r.id) + '/images/' + encodeURIComponent(o.fileKey),
+          label: str(obj(obj(arr(obj(entry).content)[0]).attachment).title) || o.entryId, meta: o.declaredContentType + ', ' + o.bytes + ' bytes' };
+      }));
+    });
+    panel.appendChild(img);
+
+    var supporting = arr(summary.supportingInfo).concat(arr(summary.investigation).reduce(function (a, i) { return a.concat(arr(obj(i).item)); }, []))
+      .map(function (ref) { return resolve(idx, ref); }).filter(function (d) { return d && d.resourceType === 'DocumentReference' && !isImageEntry(d); });
+    var seen = Object.create(null);
+    supporting.filter(function (d) { if (seen[d.id]) { return false; } seen[d.id] = true; return true; }).forEach(function (d) {
+      var a = obj(obj(arr(d.content)[0]).attachment);
+      textBlock(panel, str(a.title) || concept(d.type) || 'Clinical note', [inlineText(a) || 'This document was sent in a form this page does not show.']);
+    });
+
+    panelTable(panel, 'Referral trail', ['Step', 'Record'], arr(task.output), function (o) {
+      var target = resolve(idx, obj(o).valueReference);
+      return [str(obj(obj(o).type).text) || concept(obj(o).type), target ? target.resourceType : refKey(obj(obj(o).valueReference).reference)];
+    }, 'The Task lists no results.');
+
+    if (notes.length) {
+      var apart = el('section', null, 'block apart');
+      apart.id = 'ret-notes';
+      var ah = el('div', null, 'block-head');
+      ah.appendChild(el('h3', 'Messages'));
+      ah.appendChild(chip('Not part of the clinical record', ''));
+      apart.appendChild(ah);
+      notes.forEach(function (c) {
+        var m = el('div', null, 'pad note-msg');
+        m.appendChild(el('p', arr(c.payload).map(function (p) { return str(obj(p).contentString); }).filter(Boolean).join(' '), 'doc-text'));
+        m.appendChild(el('p', [display(idx, c.sender), clock(str(c.sent))].filter(Boolean).join(', '), 'muted'));
+        apart.appendChild(m);
+      });
+      panel.appendChild(apart);
+    }
   }
 
   function openOutgoing(useCase) {

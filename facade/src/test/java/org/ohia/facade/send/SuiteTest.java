@@ -53,6 +53,32 @@ class SuiteTest {
         }
     }
 
+    static final String[][] OUTCOME_FILES = {{"arex-entry-postop-periapical", "radiograph-postop.png"}, {"arex-entry-bitewing", "radiograph-bitewing.png"},
+            {"arex-entry-periapical", "radiograph-periapical.png"}, {"arex-entry-pa-periapical", "radiograph-pa-periapical.png"},
+            {"arex-entry-pa-bitewing", "radiograph-pa-bitewing.png"}, {"arex-entry-pa-narrative", "clinical-note-pa-narrative.txt"}};
+    /** Serves src/test/resources/outcome (copied from ohia-test-data commit 37cfc21) the way the data host would. */
+    static final com.sun.net.httpserver.HttpServer OUTCOME_HOST;
+
+    static {
+        try {
+            OUTCOME_HOST = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+            OUTCOME_HOST.createContext("/outref/", ex -> {
+                String name = ex.getRequestURI().getPath().substring("/outref/".length());
+                try (var in = SuiteTest.class.getResourceAsStream("/outcome/" + name)) {
+                    byte[] body = in == null ? new byte[0] : in.readAllBytes();
+                    ex.sendResponseHeaders(in == null ? 404 : 200, body.length == 0 ? -1 : body.length);
+                    if (body.length > 0) {
+                        ex.getResponseBody().write(body);
+                    }
+                }
+                ex.close();
+            });
+            OUTCOME_HOST.start();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
         r.add("facade.api-token", () -> TOKEN);
@@ -63,6 +89,12 @@ class SuiteTest {
         r.add("facade.seed.data-base-url", UcStubs::dataBaseUrl);
         r.add("facade.seed.data-ref", () -> UcStubs.REF);
         r.add("facade.seed.package-path", () -> UcStubs.PKG);
+        r.add("facade.outcome.data-base-url", () -> "http://127.0.0.1:" + OUTCOME_HOST.getAddress().getPort());
+        r.add("facade.outcome.data-ref", () -> "outref");
+        r.add("facade.outcome.bundle", () -> "interaction-04-bundle.json");
+        for (String[] f : OUTCOME_FILES) {
+            r.add("facade.outcome.payloads." + f[0], () -> f[1]);
+        }
         r.add("facade.send.allow-http", () -> "true");
         r.add("facade.send.allow-private-targets", () -> "true");
     }
@@ -209,6 +241,28 @@ class SuiteTest {
                 .getContentAsString(StandardCharsets.UTF_8);
         assertTrue(all.contains("\"RCV-4.1\"") && all.contains("\"SND-2.3\""));
         mvc.perform(get("/ode/tests/results.csv")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aClosedReferralIsLoadedWithItsFilesAndJudgedOnClosingTheLoop() throws Exception {
+        JsonNode receipt = UcStubs.M.readTree(mvc.perform(post("/ode/admin/load-sample?useCase=uc07&interaction=4").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("REF-2026-UC07-001", receipt.get("referralId").asText());
+        assertEquals(6, receipt.get("objects").size());
+        for (JsonNode o : receipt.get("objects")) {
+            assertEquals("saved", o.get("status").asText(), o.toString());
+        }
+        JsonNode run = json("/ode/tests/receiving/" + receipt.get("id").asText());
+        for (String pass : new String[] {"RCV-1.4", "RCV-5.1", "RCV-5.2", "RCV-5.3", "RCV-5.4", "RCV-5.5"}) {
+            assertEquals("pass", result(run, pass), pass);
+        }
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
+
+        // an open referral has no closing-the-loop group
+        String open = UcStubs.M.readTree(mvc.perform(post("/ode/admin/load-sample?useCase=uc07").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText();
+        assertFalse(json("/ode/tests/receiving/" + open).toString().contains("RCV-5.1"));
+        mvc.perform(post("/ode/admin/load-sample?useCase=uc04a&interaction=4").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
     }
 
     @Test

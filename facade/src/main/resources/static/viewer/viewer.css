@@ -417,3 +417,10 @@ ul.checks.flush { border: 0; border-radius: 0; }
 .step-detail { font-size: 0.85rem; word-break: break-word; }
 .raw { margin: 8px 0 0; max-height: 420px; overflow: auto; font-size: 0.78rem; background: var(--head); border: 1px solid var(--line); border-radius: 6px; padding: 10px; white-space: pre; }
 .worklist { align-self: start; }
+
+/* ---- referring practice: a referral that came back ---- */
+.sub-head { border-top: 1px solid var(--line); }
+.apart { border-style: dashed; background: var(--head); }
+.note-msg { display: grid; gap: 4px; }
+.note-msg p { margin: 0; }
+.provenance .small { margin-left: 8px; }
