@@ -1147,8 +1147,18 @@
     var pAuth = tab('auth', 'Authorization');
     var authAsked = false;
     tabs.lastChild.addEventListener('click', function () { if (!authAsked) { authAsked = true; loadAuthorization(pAuth, idx, f); } });
+    if (r.useCase === 'uc07') {
+      var pDesk = tab('desk', 'Eligibility & consent');
+      var deskAsked = false;
+      tabs.lastChild.addEventListener('click', function () { if (!deskAsked) { deskAsked = true; loadDesk(pDesk, idx); } });
+      var pBilling = tab('billing', 'Billing');
+      var billAsked = false;
+      tabs.lastChild.addEventListener('click', function () { if (!billAsked) { billAsked = true; loadBilling(pBilling, idx); } });
+    }
     var alerts = el('div', null, 'alerts');
     alerts.appendChild(el('span', 'Medical alerts', 'alerts-label'));
+    problems.filter(function (c) { return arr(c.category).some(function (k) { return arr(obj(k).coding).some(function (x) { return str(obj(x).code) === 'problem-list-item'; }); }); })
+      .forEach(function (c) { alerts.appendChild(chip('Medical history: ' + (str(obj(c.code).text) || concept(c.code)), 'hot')); });
     flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
     allergies.forEach(function (a) { alerts.appendChild(chip('Allergy: ' + concept(a.code), 'hot')); });
     if (!allergies.length) { alerts.appendChild(chip('Allergies: not sent', 'plain')); }
@@ -2703,6 +2713,154 @@
       .catch(function (e) { suiteSay(e.message, true); });
   });
 
+  // ---------------------------------------------------------------- receiving practice: front desk and billing (UC07 interactions 3 and 5)
+  // These two tabs show the treating practice's OWN record of the visit: the eligibility re-check, the guardian's
+  // consent and the claims. No partner sends this. The server reads it from the prepared synthetic data.
+
+  var practiceRecord = null;
+
+  function practiceRecordFor(idx) {
+    if (!practiceRecord) {
+      practiceRecord = api('/ode/practice/uc07/record').then(function (r) { return r.json(); }).then(indexBundle);
+      practiceRecord.catch(function () { practiceRecord = null; });
+    }
+    var here = obj(all(idx, 'Patient')[0]);
+    return practiceRecord.then(function (rec) {
+      var there = obj(all(rec, 'Patient')[0]);
+      return str(here.id) && str(here.id) === str(there.id) ? rec : null;
+    });
+  }
+
+  function ownRecordNote(host, text) {
+    host.appendChild(el('p', text + ' This is the practice’s own record (prepared synthetic data), not something a partner sent.', 'provenance'));
+  }
+
+  function benefitText(b, which) {
+    var o = obj(b);
+    var money = obj(o[which + 'Money']);
+    if (money.value !== undefined) { return '$' + Number(money.value).toFixed(2); }
+    if (o[which + 'UnsignedInt'] !== undefined) { return String(o[which + 'UnsignedInt']); }
+    return str(o[which + 'String']);
+  }
+
+  function loadDesk(host, idx) {
+    clear(host);
+    host.appendChild(el('p', 'Loading the visit record...', 'muted'));
+    practiceRecordFor(idx).then(function (rec) {
+      clear(host);
+      if (!rec) { host.appendChild(el('p', 'This practice has no visit record for this patient yet.', 'empty pad')); return; }
+      var answer = obj(all(rec, 'CoverageEligibilityResponse')[0]);
+      var ins = obj(arr(answer.insurance)[0]);
+      var consent = obj(all(rec, 'Consent')[0]);
+      ownRecordNote(host, 'Checked at the consultation on ' + day(str(answer.created)) + '.');
+
+      var elig = el('section', null, 'block');
+      elig.id = 'desk-eligibility';
+      var eh = el('div', null, 'block-head');
+      eh.appendChild(el('h3', 'Eligibility on the day of service'));
+      eh.appendChild(chip(ins.inforce ? 'Coverage active' : 'Coverage not active', ins.inforce ? 'good' : 'hot'));
+      elig.appendChild(eh);
+      var facts = el('div', null, 'pad field-grid');
+      field(facts, 'Dental plan', display(rec, answer.insurer));
+      field(facts, 'Benefit year', [str(obj(ins.benefitPeriod).start), str(obj(ins.benefitPeriod).end)].filter(Boolean).join(' to '));
+      field(facts, 'Date of service', str(answer.servicedDate));
+      field(facts, 'Checked', clock(str(answer.created)));
+      elig.appendChild(facts);
+      if (answer.disposition) { elig.appendChild(el('p', str(answer.disposition), 'pad doc-text')); }
+      host.appendChild(elig);
+
+      var rows = [];
+      arr(ins.item).forEach(function (item) {
+        var c = obj(arr(obj(item.productOrService).coding)[0]);
+        var label = c.code ? c.code + ' ' + str(c.display) : str(item.name) || concept(item.category);
+        arr(item.benefit).forEach(function (b, n) {
+          rows.push({ label: n === 0 ? label : '', kind: concept(b.type), allowed: benefitText(b, 'allowed'), used: benefitText(b, 'used'),
+            period: n === 0 ? concept(item.term) : '', auth: n === 0 && item.authorizationRequired ? chip('Authorization on file', 'calm') : '' });
+        });
+      });
+      panelTable(host, 'Benefits and limits', ['Benefit', 'Kind', 'Allowed', 'Used', 'Period', ''], rows,
+        function (x) { return [x.label, x.kind, x.allowed, x.used, x.period, x.auth]; }, 'The plan’s answer lists no benefits.');
+      host.lastChild.id = 'desk-benefits';
+
+      var cs = el('section', null, 'block');
+      cs.id = 'desk-consent';
+      var ch = el('div', null, 'block-head');
+      ch.appendChild(el('h3', 'Consent to treatment'));
+      ch.appendChild(chip(str(consent.status) === 'active' ? 'Consent on file' : 'No active consent', str(consent.status) === 'active' ? 'good' : 'hot'));
+      cs.appendChild(ch);
+      var by = resolve(rec, arr(consent.performer)[0]);
+      var cf = el('div', null, 'pad field-grid');
+      field(cf, 'Patient', display(rec, consent.patient));
+      field(cf, 'Consent given by', by ? personName(by) + (concept(arr(by.relationship)[0]) ? ' (' + concept(arr(by.relationship)[0]) + ')' : '') : display(rec, arr(consent.performer)[0]));
+      field(cf, 'Date', str(consent.dateTime));
+      field(cf, 'Treating dentist', arr(obj(consent.provision).actor).map(function (a) { return resolve(rec, obj(a).reference); })
+        .filter(function (x) { return x && x.resourceType !== 'RelatedPerson'; }).map(function (x) { return display(rec, { reference: x.resourceType + '/' + x.id }); })[0] || '');
+      cs.appendChild(cf);
+      var covered = el('ul', null, 'checks pad');
+      arr(obj(consent.provision).code).forEach(function (c) {
+        var x = obj(arr(obj(c).coding)[0]);
+        covered.appendChild(el('li', str(x.code) + ' ' + str(x.display)));
+      });
+      cs.appendChild(el('p', 'Consent covers', 'pad field-label'));
+      cs.appendChild(covered);
+      var guardian = !!by && by.resourceType === 'RelatedPerson';
+      var why = el('ul', null, 'steps pad');
+      why.appendChild(stepLine(guardian ? 'pass' : 'fail', guardian ? 'The consent is from the guardian, not from the patient' : 'The consent does not name a guardian',
+        'The patient is a minor, so the record must name the adult who consented.'));
+      cs.appendChild(why);
+      host.appendChild(cs);
+    }).catch(function (e) {
+      clear(host);
+      host.appendChild(el('p', e.message, 'message error'));
+    });
+  }
+
+  function loadBilling(host, idx) {
+    clear(host);
+    host.appendChild(el('p', 'Loading the claims...', 'muted'));
+    practiceRecordFor(idx).then(function (rec) {
+      clear(host);
+      if (!rec) { host.appendChild(el('p', 'This practice has no claims for this patient yet.', 'empty pad')); return; }
+      var claims = all(rec, 'ExplanationOfBenefit').slice().sort(function (a, b) { return str(a.created).localeCompare(str(b.created)); });
+      var approved = obj(all(rec, 'ClaimResponse')[0]);
+      ownRecordNote(host, claims.length + ' claims for this referral, one from each practice.');
+      claims.forEach(function (c) {
+        var box = el('section', null, 'block claim-block');
+        var head = el('div', null, 'block-head');
+        head.appendChild(el('h3', display(rec, c.provider) || 'Claim'));
+        head.appendChild(chip(str(c.outcome) === 'queued' ? 'Submitted, awaiting the plan' : str(c.outcome), 'calm'));
+        box.appendChild(head);
+        var pa = arr(obj(arr(c.insurance)[0]).preAuthRef).map(str).join(', ');
+        var facts = el('div', null, 'pad field-grid');
+        field(facts, 'Claim', str(obj(arr(c.identifier)[0]).value));
+        field(facts, 'Submitted', clock(str(c.created)));
+        field(facts, 'Billed to', display(rec, c.insurer));
+        field(facts, 'Rendering dentist', display(rec, obj(arr(c.careTeam)[0]).provider));
+        field(facts, 'Diagnoses', arr(c.diagnosis).map(function (d) { return str(obj(arr(obj(obj(d).diagnosisCodeableConcept).coding)[0]).code); }).join(', '));
+        field(facts, 'Prior authorization', pa || 'None on this claim');
+        box.appendChild(facts);
+        host.appendChild(box);
+        panelTable(box, 'Lines', ['Date', 'Code', 'Service', 'Tooth', 'Charge'], arr(c.item), function (i) {
+          var x = obj(arr(obj(i.productOrService).coding)[0]);
+          return [str(i.servicedDate), el('span', str(x.code), 'code'), str(x.display), shortTooth(tooth([i.bodySite])), money(i.net)];
+        }, 'No lines.');
+        var total = obj(obj(arr(c.total)[0]).amount);
+        box.appendChild(el('p', 'Total charged: ' + money(total), 'pad claim-total'));
+        if (pa) {
+          var match = str(approved.preAuthRef) === pa;
+          var checks = el('ul', null, 'steps pad');
+          checks.appendChild(stepLine(match ? 'pass' : 'fail', 'The authorization number on the claim is the one the plan issued',
+            match ? pa + ', approved ' + day(str(approved.created)) : 'The plan issued ' + (str(approved.preAuthRef) || 'none')));
+          box.appendChild(checks);
+        }
+      });
+      host.appendChild(el('p', 'What the plan paid is in the plan’s own records: see the Family workspace, which reads them from the plan.', 'muted pad'));
+    }).catch(function (e) {
+      clear(host);
+      host.appendChild(el('p', e.message, 'message error'));
+    });
+  }
+
   // ---------------------------------------------------------------- referring practice: review a prepared referral and send it
   // A business user's side of sending. The referrals are this server's prepared synthetic ones; nothing is typed in.
   // The send panel has two modes: send to a recipient, or troubleshoot (build and check the referral, send nothing).
@@ -3266,6 +3424,7 @@
     token = '';
     storeToken('');
     $('token').value = '';
+    practiceRecord = null;
     outgoing = { open: '', mode: 'send', sent: Object.create(null) };
     clear($('outbox'));
     clear($('out'));
