@@ -674,8 +674,13 @@
   function noteText(r) { return arr(obj(r).note).map(function (n) { return str(obj(n).text); }).filter(Boolean).join(' '); }
 
   // The referral request itself, as the receiving practice needs it.
+  function referralRequest(idx) {
+    var requests = all(idx, 'ServiceRequest');
+    return obj(requests.filter(function (s) { return arr(s.identifier).some(function (i) { return str(obj(i).system) === 'urn:ohia:referral-id'; }); })[0] || requests[0]);
+  }
+
   function referralOf(idx) {
-    var sr = obj(all(idx, 'ServiceRequest')[0]);
+    var sr = referralRequest(idx);
     var task = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference) === 'ServiceRequest/' + str(sr.id); })[0] || all(idx, 'Task')[0];
     var patient = resolve(idx, sr.subject) || all(idx, 'Patient')[0] || {};
     var coverage = obj(all(idx, 'Coverage')[0]);
@@ -890,6 +895,13 @@
       return Promise.all(receipts.map(function (r) {
         return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
       }));
+    }).then(function (rows) {
+      return api('/ode/hie/routes?limit=200').then(function (r) { return r.json(); }).catch(function () { return []; }).then(function (routes) {
+        var by = Object.create(null);
+        routes.forEach(function (x) { if (x.receiptId) { by[x.receiptId] = x; } });
+        rows.forEach(function (x) { x.route = by[x.receipt.id] || null; });
+        return rows;
+      });
     }).then(function (everything) {
       // a closed referral is the treating practice's report back: it belongs to the referring practice's workspace
       var items = everything.filter(function (x) { return !(x.referral && x.referral.closed); });
@@ -915,6 +927,7 @@
           var foot = el('span', null, 'work-foot');
           if (f.priority) { foot.appendChild(chip(f.priority, priorityKind(f.priority))); }
           if (f.tooth) { foot.appendChild(chip('Tooth ' + shortTooth(f.tooth))); }
+          if (x.route && x.route.kind === 'records') { foot.appendChild(chip('Medical records ahead of the visit', 'good')); }
           foot.appendChild(el('span', f.from || 'Unnamed sender', 'work-from'));
           open.appendChild(foot);
         } else {
@@ -2888,7 +2901,8 @@
       stop(route.hub, 'health information exchange, received', route.receivedAt);
       arrow();
       stop(route.recipientName || route.recipient, 'delivered', route.forwardedAt);
-      host.appendChild(el('span', 'Passed on unchanged: ' + route.entries + ' records.', 'muted route-note'));
+      var carried = route.kind === 'records' ? 'Medical records sent ahead of the visit' : route.kind === 'summary' ? 'The visit summary for this recipient' : 'The referral';
+      host.appendChild(el('span', carried + '. Passed on unchanged: ' + route.entries + ' records.', 'muted route-note'));
     }).catch(function () { /* no strip is shown if the log cannot be read */ });
   }
 
@@ -3050,6 +3064,13 @@
       return Promise.all(receipts.map(function (r) {
         return payloadOf(r.id).catch(function () { return null; }).then(function (p) { return { receipt: r, referral: p ? referralOf(indexBundle(p)) : null }; });
       }));
+    }).then(function (rows) {
+      return api('/ode/hie/routes?limit=200').then(function (r) { return r.json(); }).catch(function () { return []; }).then(function (routes) {
+        var by = Object.create(null);
+        routes.forEach(function (x) { if (x.receiptId) { by[x.receiptId] = x; } });
+        rows.forEach(function (x) { x.route = by[x.receipt.id] || null; });
+        return rows;
+      });
     }).then(function (all) {
       var back = all.filter(function (x) { return x.referral && x.referral.closed; });
       var head = el('div', null, 'pane-head sub-head');
@@ -3085,6 +3106,7 @@
         var foot = el('span', null, 'work-foot');
         foot.appendChild(chip('Completed', 'good'));
         foot.appendChild(el('span', 'From ' + (f.to || 'the treating practice'), 'work-from'));
+        if (x.route && x.route.recipientName) { foot.appendChild(el('span', 'To ' + x.route.recipientName, 'work-from')); }
         open.appendChild(foot);
         open.addEventListener('click', function () { openReturned(x.receipt.id); });
         li.appendChild(open);
@@ -3097,9 +3119,10 @@
   function openReturned(receiptId) {
     outgoing.open = receiptId;
     say('Opening the result...');
-    return Promise.all([api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }), payloadOf(receiptId)]).then(function (got) {
+    return Promise.all([api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }), payloadOf(receiptId),
+      api('/ode/hie/routes?receiptId=' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }).catch(function () { return []; })]).then(function (got) {
       say('');
-      renderReturned(got[0], got[1]);
+      renderReturned(got[0], got[1], got[2][0] || null);
       Array.prototype.forEach.call(document.querySelectorAll('#outbox .work-row'), function (b) {
         if (b.getAttribute('data-returned') === receiptId) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); }
       });
@@ -3118,7 +3141,7 @@
 
   // The referring dentist's view of a referral that came back: what was done, the summary, the follow-up plan, the
   // post-treatment images, and, kept apart from all of that, any courtesy note.
-  function renderReturned(r, payload) {
+  function renderReturned(r, payload, route) {
     releaseBlobs('out');
     var host = $('out');
     clear(host);
@@ -3126,12 +3149,19 @@
     $('out-card').hidden = false;
     var idx = indexBundle(payload);
     var f = referralOf(idx);
-    var sr = obj(all(idx, 'ServiceRequest')[0]);
+    var sr = referralRequest(idx);
     var srKey = 'ServiceRequest/' + str(sr.id);
     var task = all(idx, 'Task').filter(function (t) { return refKey(obj(t.focus).reference) === srKey; })[0] || {};
-    var summary = obj(all(idx, 'ClinicalImpression')[0]);
+    // one visit can produce a different summary for each recipient: show the one this delivery carried
+    var mine = route && route.what ? idx.byRef[route.what] : null;
+    var summary = obj(mine && mine.resourceType === 'ClinicalImpression' ? mine : all(idx, 'ClinicalImpression')[0]);
+    var delivery = all(idx, 'Task').filter(function (t) { return summary.id && refKey(obj(t.focus).reference) === 'ClinicalImpression/' + str(summary.id); })[0] || {};
+    var raised = arr(delivery.output).map(function (o) { return resolve(idx, obj(o).valueReference); }).filter(function (x) { return x && x.resourceType === 'Flag'; });
     var plan = obj(all(idx, 'CarePlan')[0]);
     var done = all(idx, 'Procedure').filter(function (p) { return arr(p.basedOn).some(function (b) { return refKey(obj(b).reference) === srKey; }); });
+    if (!done.length && summary.encounter) {
+      done = all(idx, 'Procedure').filter(function (p) { return refKey(obj(p.encounter).reference) === refKey(obj(summary.encounter).reference); });
+    }
     var isPerson = function (ref) { var t = refKey(obj(ref).reference).split('/')[0]; return t === 'Practitioner' || t === 'PractitionerRole'; };
     var notes = all(idx, 'Communication').filter(function (c) { return arr(c.recipient).some(isPerson); });
 
@@ -3146,12 +3176,23 @@
     var prov = el('p', 'Received from ' + (f.to || 'the treating practice') + ' on ' + clock(r.receivedAt) + '. Read-only. ', 'provenance');
     prov.appendChild(exchangeButton(r.id));
     host.appendChild(prov);
+    var strip = el('div', null, 'route-strip');
+    strip.hidden = true;
+    host.appendChild(strip);
+    loadRouteStrip(strip, r.id);
     var panels = el('div', null, 'rec-panels');
     var panel = el('div', null, 'rec-panel');
     panels.appendChild(panel);
     host.appendChild(panels);
 
-    textBlock(panel, 'Treatment summary', [
+    if (raised.length) {
+      var warn = el('div', null, 'alerts');
+      warn.id = 'ret-flags';
+      warn.appendChild(el('span', 'Sent with this summary', 'alerts-label'));
+      raised.forEach(function (x) { warn.appendChild(chip(concept(x.code) || 'Flag', 'hot')); });
+      panel.appendChild(warn);
+    }
+    textBlock(panel, (route && route.recipientName ? 'Summary for ' + route.recipientName : 'Treatment summary'), [
       str(summary.summary) || 'No summary was sent.',
       summary.id ? el('p', [display(idx, summary.assessor), day(str(summary.date))].filter(Boolean).join(', '), 'pad muted') : null
     ]).id = 'ret-summary';
@@ -3448,6 +3489,20 @@
       form.appendChild(row);
       return { row: row, select: select };
     }
+    var stepRow = el('p', null, 'field');
+    var stepLabel = el('label', 'Message');
+    stepLabel.htmlFor = 'out-step';
+    stepRow.appendChild(stepLabel);
+    var stepSelect = el('select');
+    stepSelect.id = 'out-step';
+    [['1', 'The referral (pediatrician to dentist)'], ['2', 'Medical records ahead of the visit (pediatrician to dentist)'],
+      ['4', 'The dentist’s two summaries (to the pediatrician and to the endocrinologist)']].forEach(function (o) {
+      var opt = el('option', o[1]);
+      opt.value = o[0];
+      stepSelect.appendChild(opt);
+    });
+    stepRow.appendChild(stepSelect);
+    form.appendChild(stepRow);
     var via = chooser('out-via', 'Send through', 'This server’s HIE seat (Connie)');
     var to = chooser('out-to', 'Deliver to', 'This server’s dental receiver');
     var more = el('details', null, 'out-more');
@@ -3466,14 +3521,16 @@
     var note = el('p', null, 'muted');
     form.appendChild(note);
     function sync() {
-      to.row.hidden = !!via.select.value;
+      to.row.hidden = !!via.select.value || stepSelect.value === '4';
+      if (to.row.hidden) { to.select.value = ''; }
       more.hidden = !via.select.value && !to.select.value;
       note.textContent = via.select.value ? 'A partner’s exchange decides where the referral goes next. If it delivers to this server, the referral appears in the Receiving practice workspace.' : '';
     }
     via.select.addEventListener('change', sync);
     to.select.addEventListener('change', sync);
+    stepSelect.addEventListener('change', sync);
     sync();
-    var go = el('button', 'Send referral');
+    var go = el('button', 'Send');
     go.type = 'submit';
     go.id = 'out-go';
     var act = el('p');
@@ -3489,7 +3546,7 @@
       ev.preventDefault();
       var partner = via.select.value || to.select.value;
       if (partner && !window.confirm('Send ' + (f.patient || 'this') + '’s referral ' + (via.select.value ? 'to ' + partner + '’s exchange' : 'through Connie to ' + partner) + '?')) { return; }
-      var req = {};
+      var req = { step: Number(stepSelect.value) };
       if (via.select.value) { req.via = via.select.value; } else if (to.select.value) { req.to = to.select.value; }
       if (partner && bearer.value) { req.targetBearerToken = bearer.value; }
       go.disabled = true;
@@ -3521,7 +3578,15 @@
       b.addEventListener('click', fn);
       acts.appendChild(b);
     }
-    if (sent.route) {
+    if (sent.routes && sent.routes.length > 1) {
+      var allOk = sent.routes.every(function (x) { return x.outcome === 'delivered'; });
+      box.appendChild(el('p', allOk ? 'Delivered through ' + sent.routes[0].hub + ' to ' + sent.routes.length + ' recipients' : 'Not every recipient was reached', 'out-headline' + (allOk ? '' : ' bad')));
+      sent.routes.forEach(function (x) {
+        steps.appendChild(stepLine(x.outcome === 'delivered' ? 'pass' : 'fail', (x.recipientName || x.recipient) + ': ' + x.outcome,
+          (x.what || '') + ', delivered to ' + (x.deliveredTo === 'this server' ? 'this server’s stand-in for that practice' : x.deliveredTo) + '.'));
+      });
+      box.appendChild(steps);
+    } else if (sent.route) {
       var r = sent.route;
       var ok = r.outcome === 'delivered';
       var who = r.deliveredTo === 'this server' ? 'this server’s dental receiver' : r.deliveredTo;

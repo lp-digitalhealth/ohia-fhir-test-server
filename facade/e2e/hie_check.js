@@ -53,6 +53,33 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   ok('sent to a partner\'s exchange, which decides the rest', (await p.locator('#out-result').innerText()).includes('their exchange\u2019s to do'));
   await p.click('#out-open-tests'); await p.waitForFunction(() => document.querySelectorAll('#suite-main details.test').length === 6);
   ok('the sending tests show delivery passed and nothing to collect', (await p.locator('#suite-main .result-fail').count()) === 0 && (await p.locator('#suite-main .result-wait').count()) === 0);
+
+  // ---- records ahead of the visit, and one visit's two summaries
+  await p.click('#role-referring'); await p.waitForSelector('#outbox .work-row[data-out="uc03"]');
+  await p.click('#outbox .work-row[data-out="uc03"]'); await p.waitForSelector('#out-step');
+  await p.selectOption('#out-step', '2'); await p.click('#out-go');
+  await p.waitForFunction(() => document.querySelector('#out-result').textContent.includes('Delivered through Connie to this server'), null, { timeout: 60000 });
+  await p.click('#role-practice');
+  await p.waitForFunction(() => document.querySelector('#inbox').textContent.includes('Medical records ahead of the visit'));
+  ok('the records sent ahead of the visit arrive at the dental practice, labelled as such', true);
+  await p.click('#role-referring'); await p.waitForSelector('#outbox .work-row[data-out="uc03"]');
+  await p.click('#outbox .work-row[data-out="uc03"]'); await p.waitForSelector('#out-step');
+  await p.selectOption('#out-step', '4');
+  ok('the two summaries have two fixed recipients, so there is no receiver to choose', await p.locator('#out-to').isHidden());
+  await p.click('#out-go');
+  await p.waitForFunction(() => document.querySelector('#out-result').textContent.includes('to 2 recipients'), null, { timeout: 60000 });
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-returned]').length === 2);
+  const rows = await p.locator('#outbox .work-row[data-returned]').allInnerTexts();
+  ok('each recipient has its own entry under Results returned', rows.some(t => t.includes('Northeast Medical Group')) && rows.some(t => t.includes('Diabetes Program')), rows.join(' | ').replace(/\n/g, ' '));
+  await p.locator('#outbox .work-row[data-returned]').filter({ hasText: 'Diabetes Program' }).click();
+  await p.waitForFunction(() => (document.querySelector('#ret-summary') || {}).textContent && document.querySelector('#ret-summary').textContent.includes('Diabetes Program'));
+  const endo = await p.locator('#out').innerText();
+  ok('the endocrinologist sees the summary written for them, with the risk flag and the route', endo.includes('Type 1 diabetes') && (await p.locator('#ret-flags').innerText()).toLowerCase().includes('glycemic')
+    && (await p.locator('#out .route-strip').innerText()).includes('Connie'));
+  await p.screenshot({ path: out + '/hie-summary-endocrinologist.png', fullPage: true });
+  await p.locator('#outbox .work-row[data-returned]').filter({ hasText: 'Northeast Medical Group' }).click();
+  await p.waitForFunction(() => document.querySelector('#ret-summary').textContent.includes('Northeast Medical Group'));
+  ok('the pediatrician sees a different summary', (await p.locator('#ret-summary').innerText()).includes('per referral from Northeast Medical Group'));
   ok('no script errors', errs.length === 0, errs.join(' ; '));
   await b.close();
   console.log(res.filter(Boolean).length + ' of ' + res.length + ' checks passed');

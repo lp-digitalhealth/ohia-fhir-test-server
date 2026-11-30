@@ -101,6 +101,10 @@ class SuiteTest {
         r.add("facade.story.data-base-url", () -> "http://127.0.0.1:" + OUTCOME_HOST.getAddress().getPort());
         r.add("facade.story.data-ref", () -> "outref");
         r.add("facade.hie.sample-bundle", () -> "uc03-interaction-01-bundle.json");
+        r.add("facade.story.uc03-steps[0]", () -> "uc03-interaction-01-bundle.json");
+        r.add("facade.story.uc03-steps[1]", () -> "uc03-interaction-02-bundle.json");
+        r.add("facade.story.uc03-steps[2]", () -> "unused.json");
+        r.add("facade.story.uc03-steps[3]", () -> "uc03-interaction-04-bundle.json");
         r.add("facade.send.allow-http", () -> "true");
         r.add("facade.send.allow-private-targets", () -> "true");
     }
@@ -315,10 +319,60 @@ class SuiteTest {
         mvc.perform(post("/hie/connie/fhir").contentType("application/fhir+json").content(uc03())).andExpect(status().isUnauthorized());
     }
 
+    private String resource(String name) throws IOException {
+        try (var in = SuiteTest.class.getResourceAsStream("/outcome/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test
+    void theHieSeatCarriesTheRecordsAheadOfTheVisitToTheDentist() throws Exception {
+        var response = mvc.perform(post("/hie/connie/fhir").header("Authorization", AUTH).contentType("application/fhir+json")
+                .content(resource("uc03-interaction-02-bundle.json"))).andExpect(status().isOk()).andReturn().getResponse();
+        JsonNode routes = json("/ode/hie/routes");
+        assertEquals(1, routes.size());
+        JsonNode route = routes.get(0);
+        assertEquals(response.getHeader("X-Route-Id"), route.get("id").asText());
+        assertEquals("records", route.get("kind").asText());
+        assertEquals("Bundle/bundle-preencounter-records", route.get("what").asText());
+        assertEquals("Organization/org-nemg", route.get("sender").asText());
+        assertEquals("Organization/org-cornell-scott", route.get("recipient").asText());
+        assertEquals("uc03", json("/ode/receipts/" + route.get("receiptId").asText()).get("useCase").asText());
+    }
+
+    @Test
+    void theHieSeatCarriesOneVisitsTwoSummariesToTwoRecipients() throws Exception {
+        var response = mvc.perform(post("/hie/connie/fhir").header("Authorization", AUTH).contentType("application/fhir+json")
+                .content(resource("uc03-interaction-04-bundle.json"))).andExpect(status().isOk()).andReturn().getResponse();
+        JsonNode routes = json("/ode/hie/routes");
+        assertEquals(2, routes.size());
+        java.util.Map<String, String> whatByRecipient = new java.util.HashMap<>();
+        for (JsonNode r : routes) {
+            assertEquals("summary", r.get("kind").asText());
+            assertEquals("delivered", r.get("outcome").asText());
+            assertEquals("Organization/org-cornell-scott", r.get("sender").asText());
+            assertTrue(response.getHeader("X-Route-Id").contains(r.get("id").asText()));
+            whatByRecipient.put(r.get("recipient").asText(), r.get("what").asText());
+        }
+        assertEquals("ClinicalImpression/clinicalimpression-summary-pediatrician", whatByRecipient.get("Organization/org-nemg"));
+        assertEquals("ClinicalImpression/clinicalimpression-summary-endocrinologist", whatByRecipient.get("Organization/org-yale-diabetes"));
+        // each recipient has its own receipt, and the receiving tests judge the closed referral
+        assertEquals(2, json("/ode/receipts").size());
+        JsonNode run = json("/ode/tests/receiving/" + routes.get(0).get("receiptId").asText());
+        assertEquals("pass", result(run, "RCV-6.1"));
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
+
+        // this server as the sender of the same step
+        JsonNode sent = sendUc03("{\"step\":4}");
+        assertEquals(2, sent.get("routes").size());
+        mvc.perform(post("/ode/send/uc03").header("Authorization", AUTH).contentType("application/json").content("{\"step\":3}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
     @Test
     void theHieSeatRefusesWhatItCannotRouteAndNeverPostsToAnUnregisteredAddress() throws Exception {
         // a referral for an organization nobody registered: refused, logged as no-route, nothing sent anywhere
-        String elsewhere = uc03().replace("\"reference\": \"Organization/org-cornell-scott\"", "\"reference\": \"Organization/org-yale-diabetes\"");
+        String elsewhere = uc03().replace("\"reference\": \"Organization/org-cornell-scott\"", "\"reference\": \"Organization/org-benecare\"");
         mvc.perform(post("/hie/connie/fhir").header("Authorization", AUTH).contentType("application/fhir+json").content(elsewhere))
                 .andExpect(status().isUnprocessableEntity());
         assertEquals("no-route", json("/ode/hie/routes").get(0).get("outcome").asText());

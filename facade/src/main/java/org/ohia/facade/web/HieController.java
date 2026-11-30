@@ -53,13 +53,15 @@ public class HieController {
                 throw new PayloadTooLargeException("The payload is larger than " + ReceiveService.MAX_BODY_BYTES + " bytes.");
             }
             HieService.Routed routed = service.route(new String(body, StandardCharsets.UTF_8));
+        String ids = String.join(", ", routed.all().stream().map(HieStore.Route::id).toList());
+            HieStore.Route bad = routed.all().stream().filter(x -> !"delivered".equals(x.outcome())).findFirst().orElse(null);
             HieStore.Route r = routed.route();
-            if (!"delivered".equals(r.outcome())) {
-                return outcome(HttpStatus.BAD_GATEWAY, "transient", "The HIE could not deliver to " + r.recipient() + ": " + r.outcome() + ".", r.id());
+            if (bad != null) {
+                return outcome(HttpStatus.BAD_GATEWAY, "transient", "The HIE could not deliver to " + bad.recipient() + ": " + bad.outcome() + ".", ids);
             }
             String answer = routed.transactionResponse() != null ? routed.transactionResponse()
                     : "{\"resourceType\":\"Bundle\",\"type\":\"transaction-response\"}";
-            return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Route-Id", r.id()).body(answer);
+            return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Route-Id", ids).body(answer);
         } catch (BadDataException e) {
             return outcome(HttpStatus.UNPROCESSABLE_ENTITY, "invalid", e.getMessage(), null);
         } catch (PayloadTooLargeException e) {
@@ -80,17 +82,18 @@ public class HieController {
 
     /** What this server sends when it plays the UC03 sender, so the page can show the referral before it goes. */
     @GetMapping("/ode/hie/sample")
-    public ResponseEntity<String> sample() {
+    public ResponseEntity<String> sample(@RequestParam(defaultValue = "1") int step) {
         return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Content-Type-Options", "nosniff")
-                .body(service.sampleBundle());
+                .body(service.sampleBundle(step));
     }
 
     /**
      * @param via               a registered tester that plays the HIE; null or blank to use this server's own HIE seat
      * @param to                with this server's HIE seat only: a registered tester that plays the receiver; null for normal routing
      * @param targetBearerToken the tester's access token for this one delivery; never stored or logged
+     * @param step              which message of the UC03 story: 1 the referral (default), 2 the records ahead, 4 the two summaries
      */
-    public record SendUc03(String via, String to, String targetBearerToken) {
+    public record SendUc03(String via, String to, String targetBearerToken, Integer step) {
     }
 
     /**
@@ -101,18 +104,22 @@ public class HieController {
     public java.util.Map<String, Object> send(@org.springframework.web.bind.annotation.RequestBody(required = false) SendUc03 req) {
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         String bearer = req == null || req.targetBearerToken() == null || req.targetBearerToken().isBlank() ? null : req.targetBearerToken();
+        int step = req == null || req.step() == null ? 1 : req.step();
+        out.put("step", step);
         if (req != null && req.via() != null && !req.via().isBlank()) {
             if (req.to() != null && !req.to().isBlank()) {
                 throw new BadDataException("When the referral goes to a partner's HIE, that HIE decides where it is delivered: leave 'to' empty.");
             }
             out.put("through", req.via());
-            out.put("send", service.sendVia(req.via(), bearer));
+            out.put("send", service.sendVia(req.via(), bearer, step));
             return out;
         }
         String to = req == null || req.to() == null || req.to().isBlank() ? null : req.to();
         try {
             out.put("through", "this server");
-            out.put("route", service.route(service.sampleBundle(), to, to == null ? null : bearer).route());
+            HieService.Routed routed = service.route(service.sampleBundle(step), to, to == null ? null : bearer);
+            out.put("route", routed.route());
+            out.put("routes", routed.all());
         } catch (BadDataException e) {
             throw e;
         }
