@@ -330,3 +330,12 @@ ul.call-list li:last-child { border-bottom: 0; }
 .provenance.inset { border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; }
 ul.checks.flush { border: 0; border-radius: 0; }
 .block table.grid td:nth-child(1) { white-space: nowrap; }
+
+/* ---- prior authorization */
+.cds-card { margin: 12px 14px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 4px; background: var(--card); }
+.cds-summary { font-weight: 700; margin-bottom: 4px; }
+.note-line { flex: 1 1 100%; font-size: 0.85rem; color: var(--muted); }
+#pa-detail .rec-panels { display: grid; gap: 14px; }
+.workspace.stacked > .pane + .pane { margin-top: 0; }
+.workspace.stacked { gap: 14px; }
+#pa-detail .two-col table.grid td:nth-child(2) { white-space: normal; }

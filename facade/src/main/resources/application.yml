@@ -94,3 +94,15 @@ facade:
     data-base-url: ${FACADE_PROVIDER_ACCESS_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
     data-ref: ${FACADE_PROVIDER_ACCESS_DATA_REF:eaa12c8fccff81cc95753f8e51d70bc75f9c892d}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/provider-access/provider-access-bundle.json
+  payer:
+    # The payer stub for prior authorization (UC07 interaction 2): the DTR Questionnaire, and this server's own sample
+    # request with its three supporting documents, loaded from a PINNED commit of the data repository. Nothing here is
+    # written to HAPI.
+    data-base-url: ${FACADE_PAYER_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_PAYER_DATA_REF:eaa12c8fccff81cc95753f8e51d70bc75f9c892d}
+    questionnaire: 2026-CMS-Connectathon/fhir-resources/durable/payer-rules/questionnaires/questionnaire-dentaquest-d3320-d2950-d2740-pa-dtr.json
+    sample-bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/interaction-02-bundle.json
+    sample-payloads:
+      arex-entry-pa-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-periapical.png
+      arex-entry-pa-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-bitewing.png
+      arex-entry-pa-narrative: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/clinical-note-pa-narrative.txt

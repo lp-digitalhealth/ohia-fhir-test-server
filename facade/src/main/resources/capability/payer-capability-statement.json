@@ -1,0 +1,60 @@
+{
+  "resourceType": "CapabilityStatement",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-11-30",
+  "publisher": "Oral Health Interoperability Alliance (test server)",
+  "kind": "instance",
+  "software": {
+    "name": "OHIA test server facade"
+  },
+  "implementation": {
+    "description": "OHIA test server playing a dental plan for prior authorization (UC07 interaction 2). Synthetic data only.",
+    "url": "{{BASE}}/payer/fhir"
+  },
+  "fhirVersion": "4.0.1",
+  "format": [
+    "json"
+  ],
+  "description": "IMPLEMENTED TODAY, as a FIXED-ANSWER STUB: (1) CRD: a CDS Hooks order-sign service at {{BASE}}/cds-services that returns a 'prior authorization required' card, and a coverage-information system action when Coverage is prefetched, for an order carrying D3320, D2950 or D2740 (synthetic policy). (2) DTR: read and search of the one documentation Questionnaire, and Questionnaire/$questionnaire-package returning it. (3) PAS: Claim/$submit, which approves every well-formed request in full at once (X12 306 A1 per line, 180 days) and afterwards retrieves the supporting documents named by the request's ARex manifest. NOT IMPLEMENTED: any denial, pend or partial decision; Claim/$inquire; subscriptions for pended requests; CQL or adaptive questionnaires; DTR pre-population; profile validation of the request; the CDS Hooks JWT (the shared bearer token stands in); SMART Backend Services. This server therefore does not claim to instantiate the Da Vinci CRD, DTR or PAS server capability statements.",
+  "rest": [
+    {
+      "mode": "server",
+      "documentation": "Every request except this statement needs Authorization: Bearer <shared token>.",
+      "resource": [
+        {
+          "type": "Questionnaire",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "url",
+              "type": "uri"
+            }
+          ],
+          "operation": [
+            {
+              "name": "questionnaire-package",
+              "definition": "http://hl7.org/fhir/us/davinci-dtr/OperationDefinition/questionnaire-package"
+            }
+          ]
+        },
+        {
+          "type": "Claim",
+          "operation": [
+            {
+              "name": "submit",
+              "definition": "http://hl7.org/fhir/us/davinci-pas/OperationDefinition/Claim-submit"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

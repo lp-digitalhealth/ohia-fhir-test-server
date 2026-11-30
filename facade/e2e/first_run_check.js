@@ -27,6 +27,26 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const plan = await p.locator('#rec-panel-plan').evaluate(n => n.textContent);
   ok('the plan answers for the loaded referral and names the attributed dentist', plan.includes('Maximilian Garcia') && plan.includes('D0274'));
   await p.screenshot({ path: out + '/fresh-plan-record.png', fullPage: true });
+  // ---- prior authorization: the practice asks the plan (live, read-only), then the plan's side
+  await p.click('#rec-tab-auth');
+  await p.waitForFunction(() => document.querySelector('#rec-panel-auth').textContent.includes('What this practice asked the plan'), null, { timeout: 30000 });
+  let auth = await p.locator('#rec-panel-auth').evaluate(n => n.textContent);
+  ok('the plan answers that authorization is required, and says what documentation it wants', auth.includes('Authorization required') && auth.includes('Prior authorization required: D2740, D2950, D3320') && auth.includes('auth-needed') && auth.includes('Is the tooth restorable'));
+  ok('three questions are matched to the referral, and no request is on file yet', auth.includes('K02.53; K04.7') && auth.includes('D3320; D2950; D2740') && auth.includes('No request has been submitted to the plan for this patient.'));
+  await p.screenshot({ path: out + '/practice-authorization.png', fullPage: true });
+  await p.click('#role-payer'); await p.waitForFunction(() => document.querySelector('#pa-list').textContent.includes('No prior authorization request'));
+  await p.click('#pa-sample');
+  await p.waitForFunction(() => { const i = [...document.querySelectorAll('#pa-detail img')]; return i.length === 2 && i.every(x => x.complete && x.naturalWidth > 0) && document.querySelector('#pa-detail').textContent.includes('Decay extends'); }, null, { timeout: 60000 });
+  const pa = await p.locator('#pa-detail').evaluate(n => n.textContent);
+  ok('the plan sees the request: member, practice, three approved lines, the number and validity', pa.includes('Joe Castle') && pa.includes('2936518473') && pa.includes('TX-DQ-PA-2026-061204') && (pa.match(/A1 Certified in total/g) || []).length === 3 && pa.includes('not a guarantee of payment'));
+  ok('with the questionnaire answers, the clinical note as text and both radiographs', pa.includes('Is the tooth restorable') && pa.includes('Documentation answers') && pa.includes('3 of 3 received') && (await p.locator('#pa-detail img').count()) === 2);
+  ok('and the page says what kind of decision it was', pa.includes('fixed-answer stub') && pa.includes('No practice submitted it'));
+  await p.screenshot({ path: out + '/plan-pa-review.png', fullPage: true });
+  await p.click('#role-practice'); await p.waitForSelector('#inbox button.work-row');
+  await p.locator('#inbox button.work-row', { hasText: 'Joe Castle' }).first().click();
+  await p.waitForSelector('#rec-tab-auth'); await p.click('#rec-tab-auth');
+  await p.waitForFunction(() => document.querySelector('#rec-panel-auth').textContent.includes('TX-DQ-PA-2026-061204'), null, { timeout: 30000 });
+  ok('the practice now sees the request on file with its authorization number', true);
   await p.click('#role-payer'); await p.waitForSelector('#payer-feed tr td');
   ok('the plan sees the referral notice', (await p.locator('#payer-feed').innerText()).includes('Joe Castle'));
   await p.click('#role-developer'); await p.click('#tab-received'); await p.waitForSelector('#list tr td');
