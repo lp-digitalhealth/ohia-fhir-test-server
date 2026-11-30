@@ -3,6 +3,13 @@ This document is for coding assistants to put the current state of the repo
 
 **As of 2026-11-05.** The interim auth change (S1) is merged into `main` and is live. The Java facade (S3 to S5, section "Facade" below) is built and tested in a sandbox but **not deployed**. Facts are labeled VERIFIED (run and observed) or UNVERIFIED.
 
+## Sprint 1, slice 7: UC07 story mode (`facade/`; merged to `main` 2026-11-30, not deployed)
+- **What it is:** a **Story** workspace for someone who does not read FHIR. UC07 in six steps (the six interactions), each with who is involved, a **Without the exchange** column, a **With the exchange** column, and "See it" buttons that open the workspace showing that step. It is fixed text on the page: it needs no token and reads no data.
+- **Where the words come from:** the right-hand column's dates, times and facts are the UC07 narrative's (referral at 10:15, plan told at 10:16, approval in three business days, 180 days, summary at 1:30, and so on). **The left-hand column is written by the assistant** as a general description of doing each step by fax, phone, mail and portal. The narrative gives no "before" figures, so the column states none and the screen says it is not a measurement. **Owner should review that wording.**
+- **Sprint 1 is complete with this slice.**
+- **VERIFIED in the sandbox:** 318 automated tests pass; `e2e/story_check.js` 6 of 6 against the real jar.
+- **Not built:** story mode for other use cases; "See it" buttons open the workspace but do not open the patient or the tab for you.
+
 ## Sprint 1, slices 5 and 6: front desk and billing, UC07 interactions 3 and 5 (`facade/`; merged to `main` 2026-11-30, not deployed)
 - **What it is:** two new tabs on a UC07 patient record in the Receiving practice workspace. **Eligibility & consent** (front desk): coverage active on the day of service, benefits and limits (allowed, used, period, "authorization on file"), and the guardian's consent with a check that it names the guardian and not the patient. **Billing**: both practices' claims as submitted, with lines and charges, and a check that the prior authorization number on the restorative claim is the one the plan issued.
 - **Where the data comes from:** this is the treating practice's OWN record, not something a partner sends. `GET /ode/practice/uc07/record` (`web/PracticeRecordController`, `facade.practice-record`) reads the cumulative interaction-5 Bundle from the data repository at pinned commit `93bc2a1` on first use and keeps it on the data volume. The tabs show it only when its Patient id matches the open referral's.
