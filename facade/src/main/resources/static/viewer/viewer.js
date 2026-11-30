@@ -3591,7 +3591,7 @@
       var ok = r.outcome === 'delivered';
       var who = r.deliveredTo === 'this server' ? 'this server’s dental receiver' : r.deliveredTo;
       box.appendChild(el('p', ok ? 'Delivered through ' + r.hub + ' to ' + who + ' at ' + clock(r.forwardedAt) : 'Not delivered: ' + r.outcome, 'out-headline' + (ok ? '' : ' bad')));
-      steps.appendChild(stepLine('pass', r.hub + ' received the referral', 'From ' + (r.senderName || r.sender || 'the sender') + ', ' + r.entries + ' records, ' + clock(r.receivedAt)));
+      steps.appendChild(stepLine('pass', r.hub + ' received ' + (r.kind === 'records' ? 'the medical records' : r.kind === 'summary' ? 'the summary' : 'the referral'), 'From ' + (r.senderName || r.sender || 'the sender') + ', ' + r.entries + ' records, ' + clock(r.receivedAt)));
       steps.appendChild(stepLine(ok ? 'pass' : 'fail', ok ? 'Passed on unchanged to ' + (r.recipientName || r.recipient) : 'Could not be passed on to ' + (r.recipientName || r.recipient),
         ok ? 'Delivered to ' + who + '.' : (r.detail || '')));
       box.appendChild(steps);
