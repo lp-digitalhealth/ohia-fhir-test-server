@@ -1,6 +1,7 @@
 package org.ohia.facade.send;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
@@ -101,6 +102,35 @@ public class SendService {
                 expires, outcome, d.status(), d.excerpt(), d.millis(), d.error(), useCase.id());
         log.append(record);
         return record;
+    }
+
+    /**
+     * The referral exactly as it would be sent, with nothing sent, saved or logged. With no recipient chosen, the image
+     * list keeps the receiving organization the prepared data names.
+     */
+    public PerSendCopier.Copy preview(UseCase useCase) {
+        ObjectNode packageBundle = reader.readBundle(useCase);
+        String organization = null;
+        for (JsonNode e : packageBundle.path("entry")) {
+            for (JsonNode ext : e.path("resource").path("extension")) {
+                if ((PerSendCopier.ARex + "arex-transaction-context").equals(ext.path("url").asText())) {
+                    for (JsonNode part : ext.path("extension")) {
+                        if ("requestingOrganization".equals(part.path("url").asText())) {
+                            organization = part.path("valueReference").path("reference").asText(null);
+                        }
+                    }
+                }
+            }
+        }
+        if (organization == null) {
+            throw new BadDataException("The prepared referral's image list names no receiving organization.");
+        }
+        return PerSendCopier.copy(packageBundle, "preview", publicBaseUrl, organization, clock.instant().plus(ttlDays, ChronoUnit.DAYS),
+                () -> UUID.randomUUID().toString());
+    }
+
+    public String publicBaseUrl() {
+        return publicBaseUrl;
     }
 
     static boolean allowedByPrefix(ClientEntry client, String target) {

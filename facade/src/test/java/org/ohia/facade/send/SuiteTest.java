@@ -75,6 +75,8 @@ class SuiteTest {
     AccessTokenStore tokens;
     @Autowired
     PullLog pulls;
+    @Autowired
+    com.fasterxml.jackson.databind.ObjectMapper springMapper;
 
     @BeforeEach
     void reset() throws IOException {
@@ -207,6 +209,46 @@ class SuiteTest {
                 .getContentAsString(StandardCharsets.UTF_8);
         assertTrue(all.contains("\"RCV-4.1\"") && all.contains("\"SND-2.3\""));
         mvc.perform(get("/ode/tests/results.csv")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void troubleshootingBuildsAndChecksTheReferralButSendsNothing() throws Exception {
+        // nothing seeded yet: the preview loads the prepared data itself
+        JsonNode preview = UcStubs.M.readTree(mvc.perform(post("/ode/send/preview?useCase=uc07").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertFalse(preview.get("sent").asBoolean());
+        assertEquals("transaction", preview.get("bundle").get("type").asText());
+        JsonNode run = preview.get("run");
+        assertEquals("outgoing", run.get("suite").asText());
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
+        assertEquals(14, run.get("summary").get("pass").asInt());
+        assertEquals("pass", result(run, "OUT-3.3"));
+        assertEquals("pass", result(run, "OUT-4.1"));
+        // nothing left the server and nothing was recorded as sent
+        assertEquals(0, receiver.received.size());
+        assertEquals(0, json("/ode/sends").size());
+        assertFalse(Files.exists(dataDir.resolve("manifests")) && Files.list(dataDir.resolve("manifests")).findAny().isPresent());
+
+        String csv = mvc.perform(post("/ode/send/preview/results.csv?useCase=uc07").header("Authorization", AUTH)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(csv.contains("\"OUT-1.1\"") && csv.contains("troubleshooting, not sent"));
+        mvc.perform(post("/ode/send/preview?useCase=uc07")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anOutgoingReferralWithAPieceMissingFailsThatCheck() throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode bundle = (com.fasterxml.jackson.databind.node.ObjectNode) UcStubs.M.readTree(
+                mvc.perform(post("/ode/send/preview?useCase=uc07").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).get("bundle");
+        var entries = (com.fasterxml.jackson.databind.node.ArrayNode) bundle.get("entry");
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            if ("Patient".equals(entries.get(i).path("resource").path("resourceType").asText())) {
+                entries.remove(i);
+            }
+        }
+        JsonNode run = springMapper.valueToTree(org.ohia.facade.suite.OutgoingSuite.run("uc07", "x", bundle, "https://facade.test", java.time.Instant.now()));
+        assertEquals("fail", result(run, "OUT-1.4"));
+        assertEquals("fail", result(run, "OUT-2.4"));
+        assertEquals("pass", result(run, "OUT-2.1"));
     }
 
     @Test

@@ -396,3 +396,24 @@ ul.checks.flush { border: 0; border-radius: 0; }
   .suite-body { grid-template-columns: 1fr; }
   .suite-rail { border-right: none; border-bottom: 1px solid var(--line); }
 }
+
+/* ---- referring practice: the outgoing referral and its send panel ---- */
+.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
+.block-head .suite-pick { margin-left: auto; }
+.out-send { display: grid; gap: 10px; }
+.out-send p { margin: 0; }
+.out-form { display: grid; gap: 10px; max-width: 560px; }
+.out-more { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.out-more summary { cursor: pointer; font-weight: 600; }
+.out-more .field { margin-top: 8px; }
+.out-result { display: grid; gap: 12px; min-width: 0; }
+.out-status { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 6px; padding: 10px 14px; display: grid; gap: 8px; background: var(--head); }
+.out-status:has(.out-headline.bad) { border-left-color: var(--bad); }
+.out-headline { font-weight: 700; font-size: 1.02rem; }
+.out-headline.bad { color: var(--bad); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.step { display: flex; gap: 10px; align-items: flex-start; }
+.step-words { display: grid; gap: 1px; min-width: 0; }
+.step-detail { font-size: 0.85rem; word-break: break-word; }
+.raw { margin: 8px 0 0; max-height: 420px; overflow: auto; font-size: 0.78rem; background: var(--head); border: 1px solid var(--line); border-radius: 6px; padding: 10px; white-space: pre; }
+.worklist { align-self: start; }

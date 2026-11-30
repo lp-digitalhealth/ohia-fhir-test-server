@@ -16,6 +16,7 @@
     <nav class="roles" aria-label="Whose view">
       <span class="roles-label">Workspace</span>
       <button type="button" id="role-developer" class="role" aria-pressed="true">Developer</button>
+      <button type="button" id="role-referring" class="role" aria-pressed="false">Referring practice</button>
       <button type="button" id="role-practice" class="role" aria-pressed="false">Receiving practice</button>
       <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
       <button type="button" id="role-physician" class="role" aria-pressed="false">Physician</button>
@@ -155,6 +156,26 @@
       </section>
     </div>
   </main>
+  </div>
+
+  <div id="role-view-referring" class="workspace" hidden>
+    <aside class="pane worklist" aria-labelledby="outbox-h">
+      <div class="pane-head">
+        <h2 id="outbox-h">Referrals to send</h2>
+        <span class="toolbar">
+          <button type="button" id="out-refresh" class="secondary small">Refresh</button>
+        </span>
+      </div>
+      <div id="outbox"></div>
+      <p class="pane-foot">Prepared synthetic referrals only. Nothing about a real patient can be entered here.</p>
+    </aside>
+    <section class="pane" aria-labelledby="out-h">
+      <h2 id="out-h" class="visually-hidden">Outgoing referral</h2>
+      <p id="out-empty" class="blank">Select a referral to review it and send it.</p>
+      <div id="out-card" hidden>
+        <div id="out"></div>
+      </div>
+    </section>
   </div>
 
   <div id="role-view-practice" class="workspace" hidden>

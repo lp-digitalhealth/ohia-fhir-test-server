@@ -1,0 +1,79 @@
+// Browser check of the Referring practice workspace (Playwright, Chromium): a business user reviews a prepared referral,
+// troubleshoots it (nothing sent), sends it to this server's own receiving practice, and sends it to a partner.
+// Start from an EMPTY data folder, with a registry that lists a tester `tester-ui` allowed to be sent to
+// http://127.0.0.1:9300/fhir, and something on that port that answers a POST with 200 (see README).
+// Env: FACADE (default http://localhost:8091), API_TOKEN. Argument: a folder for screenshots and downloads.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const FACADE = process.env.FACADE || 'http://localhost:8091';
+const TOKEN = process.env.API_TOKEN;
+if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
+(async () => {
+  const out = process.argv[2] || '.'; const res = [];
+  const ok = (n, c, d) => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (d ? ' | ' + d : '')); };
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  p.on('dialog', d => d.accept());
+  await p.goto(FACADE + '/viewer/');
+  await p.fill('#token', TOKEN); await p.click('#load'); await p.waitForTimeout(600);
+  await p.click('#role-referring');
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row').length === 2);
+  ok('an empty server lists two prepared referrals, not loaded yet', (await p.locator('#outbox').innerText()).includes('Not loaded yet'));
+  await p.click('#outbox .work-row[data-out="uc07"]');
+  await p.waitForFunction(() => document.querySelectorAll('#out .patient-name').length === 1, null, { timeout: 60000 });
+  const record = await p.locator('#out').innerText();
+  ok('opening one loads the data and shows the referral as a practice would read it',
+    (await p.locator('#out .patient-name').innerText()) === 'Joe Castle' && record.includes('Mary Parker') && record.includes('Garcia') && record.includes('DentaQuest'), record.slice(0, 200).replace(/\n/g, ' '));
+  await p.waitForFunction(() => { const i = [...document.querySelectorAll('#out img')]; return i.length === 2 && i.every(x => x.complete && x.naturalWidth > 0); });
+  ok('its two radiographs are shown', true);
+  ok('nothing about the patient can be typed in', (await p.locator('#out input:not(#out-target):not(#out-bearer), #out textarea').count()) === 0);
+
+  // ---- troubleshoot: nothing is sent
+  await p.click('#out-mode-check'); await p.click('#out-check');
+  await p.waitForSelector('#out-result .out-headline');
+  ok('troubleshooting checks the referral and says nothing was sent', (await p.locator('#out-result .out-headline').innerText()) === 'All 14 checks passed. Nothing was sent.'
+    && (await p.locator('#out-result details.test').count()) === 14 && (await p.locator('#out-result .result-fail').count()) === 0);
+  ok('it shows what would be sent, readable and as FHIR JSON', (await p.locator('#out-result').innerText()).includes('ServiceRequest') && (await p.locator('#out-result pre.raw').textContent()).includes('"resourceType": "Bundle"'));
+  await p.screenshot({ path: out + '/referring-troubleshoot.png', fullPage: true });
+  const [csv] = await Promise.all([p.waitForEvent('download'), p.click('#out-csv')]);
+  await csv.saveAs(out + '/outgoing.csv');
+  const rows = fs.readFileSync(out + '/outgoing.csv', 'utf8').split('\r\n').filter(Boolean);
+  ok('the checks export as CSV', rows.length === 15 && rows[1].includes('"OUT-1.1"') && rows[1].includes('not sent'));
+  const [js] = await Promise.all([p.waitForEvent('download'), p.click('#out-json')]);
+  await js.saveAs(out + '/outgoing.json');
+  ok('the referral downloads as FHIR JSON', JSON.parse(fs.readFileSync(out + '/outgoing.json', 'utf8')).type === 'transaction');
+  await p.click('#role-developer'); await p.click('#tab-sent'); await p.waitForTimeout(500);
+  ok('troubleshooting left nothing in the sent log', !(await p.locator('#sent-list').innerText()).includes('REF-'));
+
+  // ---- send to this server's own receiving practice
+  await p.click('#role-referring'); await p.waitForSelector('#out-mode-send');
+  await p.click('#out-mode-send'); await p.click('#out-go');
+  await p.waitForSelector('#out-open-practice', { timeout: 60000 });
+  await p.waitForFunction(() => document.querySelector('#outbox .work-row[data-out="uc07"]').textContent.includes('Sent'));
+  ok('sending to this server delivers it and says no partner was called', (await p.locator('#out-result').innerText()).includes('Delivered to this server') && (await p.locator('#out-result').innerText()).includes('no partner system was called')
+    && (await p.locator('#outbox .work-row[data-out="uc07"]').innerText()).includes('Sent'));
+  await p.screenshot({ path: out + '/referring-sent-here.png', fullPage: true });
+  await p.click('#out-open-practice');
+  await p.waitForFunction(() => document.querySelectorAll('#chart .patient-name').length === 1);
+  ok('it opens at the receiving practice', (await p.locator('#chart .patient-name').innerText()) === 'Joe Castle');
+
+  // ---- send to a registered partner
+  await p.click('#role-referring'); await p.waitForSelector('#out-recipient');
+  await p.selectOption('#out-recipient', 'tester-ui');
+  ok('choosing a partner fills in their address', (await p.locator('#out-target').inputValue()) === 'http://127.0.0.1:9300/fhir');
+  await p.click('#out-go');
+  await p.waitForSelector('#out-recheck', { timeout: 30000 });
+  const status = await p.locator('#out-result').innerText();
+  ok('sending to a partner reports delivery and that the images are still to be collected', status.includes('Delivered to tester-ui') && status.includes('accepted by their system') && status.includes('0 of 2 images collected'), status.replace(/\n/g, ' '));
+  await p.screenshot({ path: out + '/referring-sent-partner.png', fullPage: true });
+  await p.click('#out-open-tests');
+  await p.waitForFunction(() => document.querySelectorAll('#suite-main .result-pass').length === 3);
+  ok('the developer\'s test results open for that send', (await p.locator('#suite-sending').getAttribute('aria-pressed')) === 'true');
+  await p.click('#forget');
+  ok('"Forget token" empties the workspace', (await p.locator('#outbox').innerText()).trim() === '' && (await p.locator('#out').innerText()).trim() === '');
+  ok('no script errors', errs.length === 0, errs.join(' ; '));
+  await b.close();
+  console.log(res.filter(Boolean).length + ' of ' + res.length + ' checks passed');
+  process.exit(res.every(Boolean) ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

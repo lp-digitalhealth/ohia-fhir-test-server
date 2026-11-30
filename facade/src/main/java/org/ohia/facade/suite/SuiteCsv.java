@@ -17,7 +17,8 @@ public final class SuiteCsv {
         for (SuiteRun run : runs) {
             for (SuiteRun.Group g : run.groups()) {
                 for (SuiteRun.Test t : g.tests()) {
-                    row(b, List.of(ReceivingSuite.ID.equals(run.suite()) ? "Receiving (you send to us)" : "Sending (we send to you)",
+                    row(b, List.of(ReceivingSuite.ID.equals(run.suite()) ? "Receiving (you send to us)"
+                            : OutgoingSuite.ID.equals(run.suite()) ? "Outgoing referral (troubleshooting, not sent)" : "Sending (we send to you)",
                             nz(run.useCase()), nz(run.subjectId()), nz(run.referralId()), nz(run.otherParty()), String.valueOf(run.at()), t.id(),
                             g.title(), t.title(), label(t.result()), t.message().trim(), nz(t.reference()), String.valueOf(run.evaluatedAt()),
                             "Structural only; not profile validation"));
