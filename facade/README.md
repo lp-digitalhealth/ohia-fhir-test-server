@@ -57,7 +57,7 @@ Environment variables (see `src/main/resources/application.yml`): `API_TOKEN`, `
 
 ```bash
 cd facade
-mvn test          # 287 tests, no network or Docker needed
+mvn test          # 294 tests, no network or Docker needed
 mvn package       # builds target/ohia-facade-0.1.0.jar
 ```
 
@@ -83,6 +83,16 @@ Docker (as the compose file does it): `docker compose build facade`.
 - **`GET /ode/payer/notifications?referralId=&limit=`** lists the provider-to-payer notices found in received referrals, newest first; `referralId` is an exact match on the referral's `urn:ohia:referral-id`. The notice travels inside the referral Bundle (F17). What counts as one is this server's own rule: a `Communication` that is `basedOn` a `ServiceRequest` and has an `Organization` recipient (`PayerNotifications`).
 - **The page** has a "View as" switch. Developer: the tabs above plus "All exchanges" and per-receipt checks. Receiving practice: referral requests, then the request and the clinical data that came with it. Dental plan: the notices, with find-by-referral-id. All three are read-only. Every value from a payload is inserted as text; resources are indexed in maps with no prototype.
 - Browser check: `e2e/roles_check.js` (run `run_uc07_receive_e2e.py` and `run_uc04a_e2e.py` first). Tester case: `payer-notice` in `ohia-facade-tester`.
+
+## Provider Access base (UC07 interaction 2)
+
+`/provider-access/fhir` is a third FHIR base: this server plays the dental plan and a practice reads the plan's record of a member on its attribution list. `Group`, `Patient`, `Coverage`, `Organization`, `Practitioner` and `ExplanationOfBenefit`, read and search only.
+
+- **Load the data:** `POST /ode/admin/seed-provider-access` fetches one transaction Bundle from `ohia-test-data` at the commit pinned in `facade.provider-access.data-ref`. It is refused whole if any resource carries an amount, a claim does not declare a Basis (non-financial) profile, there is no attribution `Group` with an NPI and a member, or a reference leaves the set.
+- **Who sees what:** send the shared token and `X-Requesting-Provider-NPI: <10-digit practice NPI>`. A practice sees its own lists, the members on them and their coverage and claims. Anything else is a 404; no header is a 403. Nothing proves the caller is that practice yet (`ProviderAccessRules`).
+- **Find a member:** `Group?identifier=http://hl7.org/fhir/sid/us-npi|<NPI>`, then `Patient?identifier=<Medicaid beneficiary ID>`, `Coverage?beneficiary=`, `ExplanationOfBenefit?patient=`. The other search parameters are those of the patient-app base; `Group` takes `identifier` and `_id`.
+- **Not implemented:** the PDex bulk export (`Group/[id]/$davinci-data-export`), member opt-out, SMART Backend Services, any write. `GET /provider-access/fhir/metadata` (open) says so.
+- A literal `|` in a query is accepted (`server.tomcat.relaxed-query-chars`); Tomcat refuses it by default.
 
 ## UC03 replay: physician and family views
 

@@ -30,6 +30,11 @@ public class ReceivePullExecutor {
         pool.execute(pull);
     }
 
+    /** True when no pull is running or waiting. For tests, which must not start while an earlier pull can still write a receipt. */
+    public boolean idle() {
+        return pool.getActiveCount() == 0 && pool.getQueue().isEmpty();
+    }
+
     @PreDestroy
     void stop() {
         pool.shutdown();

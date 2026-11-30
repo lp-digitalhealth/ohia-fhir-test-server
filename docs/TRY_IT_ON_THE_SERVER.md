@@ -1,0 +1,65 @@
+# Try it on the server: step by step
+
+For the organizer. How to put the current build on the VM and see every workspace of the page with data in it. Written 2026-11-30 from the code and from sandbox runs; **the steps on the VM itself have not been run**, so treat the first pass as a test and note what differs.
+
+You need: a shell on the VM in the repository folder, and the shared access token (`API_TOKEN` in `deploy/.env`).
+
+## 1. Update and rebuild (about 5 minutes)
+
+```bash
+cd deploy
+git pull
+docker compose build facade
+docker compose up -d
+docker compose up -d --force-recreate caddy
+docker compose ps
+```
+
+The last line should show `hapi`, `db`, `caddy` and `facade` running. Recreating Caddy is needed because this build adds a route (`/provider-access/fhir`).
+
+## 2. Check the server answers (1 minute)
+
+Replace `HOST` with the server's hostname and `TOKEN` with the access token.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://HOST/provider-access/fhir/metadata
+curl -s -o /dev/null -w "%{http_code}\n" https://HOST/provider-access/fhir/Patient
+curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer TOKEN" https://HOST/ode/receipts
+```
+
+Expect `200`, `401`, `200`. If the first is not 200, the Caddy route is wrong: send the output of `docker compose logs caddy --tail 50`.
+
+## 3. Open the page
+
+Go to `https://HOST/viewer/`, paste the token, click **Load**.
+
+## 4. Fill each workspace
+
+| Workspace | What to click | What you should see |
+|---|---|---|
+| **Receiving practice** | **Load the UC07 sample** (top of the list) | Joe Castle opens: referral, requested treatment (D3320, D2950, D2740), tooth chart with #4 marked, two radiographs under Imaging |
+| Receiving practice, **Plan's record** tab | The tab, then **Load the plan's data** the first time | Three requested procedures "not in the plan's history", coverage from the plan, seven history lines with no dollar amounts, six calls listed |
+| **Dental plan** | Nothing more | One referral notice for Joe Castle; **Open** shows the referral it is about |
+| **Family**, Joe Castle | **Load the plan's data** on the phone the first time | You owe $0.00; two claims; the prior authorization number on the treatment claim |
+| **Physician** | **Load the data** on the step bar the first time | Timothy Jones's chart; step 4 shows the dentist's summary |
+| **Family**, Timothy Jones | Step buttons 1 to 5 | Updates appear at steps 1 and 4 only |
+| **Developer** | **Received**, then **Open** the UC07 row | The receipt, with a finding `SAMPLE_LOADED_LOCALLY` |
+
+Each "Load" button fetches synthetic test data from the `ohia-test-data` repository on GitHub at a pinned commit. It needs to be clicked once per server; the data survives restarts.
+
+## 5. What the sample is, and is not
+
+**Load the UC07 sample** puts this server's own copy of the UC07 referral on the receiving side so the screens have a full record. It is not an exchange: no partner sent it and no images were pulled from a sender. The receipt says so, and the developer's check "the images could be asked for from the sender" reads "not checked". A referral a partner really sends appears in the same list and is checked in full.
+
+## 6. If something does not work
+
+| Symptom | Likely cause | What to send |
+|---|---|---|
+| A "Load" button shows an error about fetching | The VM cannot reach `raw.githubusercontent.com`, or the pinned commit is not there yet | The message on the page |
+| "Plan's record" says the plan returned nothing | The Provider Access data is pinned to a commit of an unmerged data PR, or the referral carries no practice NPI | The six lines under "What this practice asked the plan" |
+| The practice view is empty after loading the sample | HAPI refused the referral | `docker compose logs facade --tail 80` |
+| Anything under `/provider-access/` answers 404 from HAPI | Caddy was not recreated | `docker compose logs caddy --tail 50` |
+
+## 7. Sending a real referral instead
+
+A partner, or `ohia-facade-tester`, can post to `https://HOST/ode/receive/uc07`. The tester's `payer-notice` case sends a small labelled referral (no clinical detail, no images) and checks the plan's notices; its `arex-callback` case sends the UC04a sample and tests the image callback, and needs a publicly reachable receiver. **The tester cannot yet send the full UC07 sample with radiographs.**

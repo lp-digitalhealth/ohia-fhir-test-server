@@ -1,0 +1,208 @@
+{
+  "resourceType": "CapabilityStatement",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-11-30",
+  "publisher": "Oral Health Interoperability Alliance (test server)",
+  "kind": "instance",
+  "software": {
+    "name": "OHIA test server facade"
+  },
+  "implementation": {
+    "description": "OHIA test server playing a dental plan's Provider Access API (UC07 interaction 2). Synthetic data only.",
+    "url": "{{BASE}}/provider-access/fhir"
+  },
+  "fhirVersion": "4.0.1",
+  "format": [
+    "json"
+  ],
+  "description": "IMPLEMENTED TODAY: read and search of the plan's record for members on the calling practice's attribution list: Group (PDex Provider Group), Patient, Coverage, Organization, Practitioner and ExplanationOfBenefit (CARIN Blue Button Oral Basis, no amounts). The caller sends the shared bearer token and names its practice in the header X-Requesting-Provider-NPI. NOT IMPLEMENTED: the Da Vinci PDex Provider Access bulk export (Group/[id]/$davinci-data-export), member opt-out, SMART Backend Services (nothing proves the caller is the practice it names), vread, history, _include, paging beyond _count, any write. This server therefore does not claim to instantiate the PDex Provider Access Server CapabilityStatement.",
+  "rest": [
+    {
+      "mode": "server",
+      "documentation": "Every request except this statement needs Authorization: Bearer <shared token> and X-Requesting-Provider-NPI: <10-digit practice NPI>. A resource the practice is not entitled to reads as 404.",
+      "resource": [
+        {
+          "type": "Group",
+          "supportedProfile": [
+            "http://hl7.org/fhir/us/davinci-pdex/StructureDefinition/pdex-provider-group|2.2.0"
+          ],
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            }
+          ]
+        },
+        {
+          "type": "Patient",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            },
+            {
+              "name": "_lastUpdated",
+              "type": "date"
+            }
+          ]
+        },
+        {
+          "type": "Coverage",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "beneficiary",
+              "type": "reference"
+            },
+            {
+              "name": "patient",
+              "type": "reference"
+            },
+            {
+              "name": "status",
+              "type": "token"
+            },
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            },
+            {
+              "name": "_lastUpdated",
+              "type": "date"
+            }
+          ]
+        },
+        {
+          "type": "ExplanationOfBenefit",
+          "supportedProfile": [
+            "http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-ExplanationOfBenefit-Oral-Basis|2.2.0"
+          ],
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "patient",
+              "type": "reference"
+            },
+            {
+              "name": "type",
+              "type": "token"
+            },
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "status",
+              "type": "token"
+            },
+            {
+              "name": "service-date",
+              "type": "date"
+            },
+            {
+              "name": "service-start-date",
+              "type": "date"
+            },
+            {
+              "name": "billable-period-start",
+              "type": "date"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            },
+            {
+              "name": "_lastUpdated",
+              "type": "date"
+            }
+          ]
+        },
+        {
+          "type": "Organization",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            }
+          ]
+        },
+        {
+          "type": "Practitioner",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "name": "identifier",
+              "type": "token"
+            },
+            {
+              "name": "_id",
+              "type": "token"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -95,6 +95,19 @@ function writeHostile() {
   await page.keyboard.press('Escape');
   await page.screenshot({ path: path.join(SHOTS, 'practice-chart.png'), fullPage: true });
 
+  // ---- the plan's own record, read live through Provider Access (UC07 interaction 2)
+  await page.click('#rec-tab-plan');
+  await page.waitForSelector('#rec-panel-plan .call-list li, #plan-record-load');
+  if (await page.locator('#plan-record-load').count()) { await page.click('#plan-record-load'); }
+  await page.waitForFunction(() => document.querySelector('#rec-panel-plan').textContent.includes('Claims history at the plan'), null, { timeout: 30000 });
+  const planRec = await page.locator('#rec-panel-plan').evaluate((n) => n.textContent);
+  check('the plan answers this practice: attribution, coverage and two earlier visits', planRec.includes('On this practice\u2019s list since') && planRec.includes('2936518473') && planRec.includes('Maximilian Garcia') && planRec.includes('D0274') && planRec.includes('D1110') && (await page.locator('#rec-panel-plan table.grid tr').count()) === 8);
+  check('each requested procedure is checked against the history, and nothing is on tooth #4', planRec.includes('D3320') && planRec.includes('not in the plan\u2019s history') && planRec.includes('Earlier treatment on tooth #4') && planRec.includes('none on the plan\u2019s record'));
+  check('no dollar amount is shown anywhere in the plan\'s record', !planRec.includes('$') && planRec.includes('No dollar amounts'));
+  const planAsked = await page.locator('#rec-panel-plan ul.call-list li').allInnerTexts();
+  check('the calls to the plan are listed, all 200, starting from the practice\'s own list', planAsked.length >= 6 && planAsked.every((c) => c.startsWith('200')) && planAsked[0].includes('/provider-access/fhir/Group?identifier='), planAsked.join(' | '));
+  await page.screenshot({ path: path.join(SHOTS, 'practice-plan-record.png'), fullPage: true });
+
   // ---- across to the exchange and back
   await page.click('#rec-tab-referral');
   await page.click('#chart-to-exchange');

@@ -1,5 +1,9 @@
 server:
   port: 8080
+  tomcat:
+    # A FHIR token search is written system|value. Tomcat refuses a literal "|" in a query with a bare 400 unless told
+    # otherwise, so a client that does not percent-encode it never reached the facade (found 2026-11-30).
+    relaxed-query-chars: "|"
 
 facade:
   hapi-base-url: ${FACADE_HAPI_BASE_URL:http://hapi:8080/fhir}
@@ -83,3 +87,10 @@ facade:
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-03/interaction-03-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-04/interaction-04-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-05/interaction-05-bundle.json
+  provider-access:
+    # The plan's Provider Access data (UC07 interaction 2: attribution Group, member, coverage, non-financial claims),
+    # served read-only at /provider-access/fhir. Loaded by POST /ode/admin/seed-provider-access from a PINNED commit of
+    # the data repository, never a moving branch. Nothing here is written to HAPI.
+    data-base-url: ${FACADE_PROVIDER_ACCESS_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_PROVIDER_ACCESS_DATA_REF:eaa12c8fccff81cc95753f8e51d70bc75f9c892d}
+    bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/provider-access/provider-access-bundle.json

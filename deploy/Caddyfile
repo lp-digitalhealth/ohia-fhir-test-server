@@ -43,6 +43,15 @@
 		method OPTIONS
 	}
 	@pa path /patient-access/fhir /patient-access/fhir/*
+
+	# The plan's Provider Access base (/provider-access/fhir) is served by the facade, not HAPI, in the same way: its
+	# capability statement is open, everything else needs the shared token here and again in the facade. The caller also
+	# names its practice in X-Requesting-Provider-NPI; the facade checks that, not Caddy.
+	@pra_meta {
+		path /provider-access/fhir/metadata
+		method GET HEAD
+	}
+	@pra path /provider-access/fhir /provider-access/fhir/*
 	@viewer path /viewer /viewer/*
 
 	# Oral claims-sharing EOBs (read and search) are served by the facade, not HAPI. Every method except OPTIONS goes
@@ -60,6 +69,22 @@
 		reverse_proxy facade:8080
 	}
 	handle @pa {
+		handle @authed {
+			reverse_proxy facade:8080
+		}
+		handle {
+			# A FHIR client expects an OperationOutcome, the same body the facade's own token filter sends. Caddy
+			# answers this first, so the body is written here. In a respond body Caddy reads a { } pair as a
+			# placeholder and drops it, so every brace is escaped with a backslash (the backticks keep it literal).
+			header WWW-Authenticate Bearer
+			header Content-Type application/fhir+json
+			respond `\{"resourceType":"OperationOutcome","issue":[\{"severity":"error","code":"login","details":\{"text":"Unauthorized: send Authorization: Bearer <token>"\}\}]\}` 401
+		}
+	}
+	handle @pra_meta {
+		reverse_proxy facade:8080
+	}
+	handle @pra {
 		handle @authed {
 			reverse_proxy facade:8080
 		}
