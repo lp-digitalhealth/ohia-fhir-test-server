@@ -27,7 +27,17 @@ curl -s -o /dev/null -w "%{http_code}\n" https://HOST/provider-access/fhir/Patie
 curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer TOKEN" https://HOST/ode/receipts
 ```
 
-Expect `200`, `401`, `200`. If the first is not 200, the Caddy route is wrong: send the output of `docker compose logs caddy --tail 50`.
+Expect `200`, `401`, `200`.
+
+For the prior-authorization build, also check the two new open addresses and one closed one:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" $PUBLIC_BASE_URL/cds-services
+curl -s -o /dev/null -w "%{http_code}\n" $PUBLIC_BASE_URL/payer/fhir/metadata
+curl -s -o /dev/null -w "%{http_code}\n" $PUBLIC_BASE_URL/payer/fhir/Questionnaire
+```
+
+Expect `200`, `200`, `401`. (`set -a; . ./.env; set +a` first, so `$PUBLIC_BASE_URL` is set.) If the first is not 200, the Caddy route is wrong: send the output of `docker compose logs caddy --tail 50`.
 
 ## 3. Open the page
 
@@ -40,6 +50,8 @@ Go to `https://HOST/viewer/`, paste the token, click **Load**.
 | **Receiving practice** | **Load the UC07 sample** (top of the list) | Joe Castle opens: referral, requested treatment (D3320, D2950, D2740), tooth chart with #4 marked, two radiographs under Imaging |
 | Receiving practice, **Plan's record** tab | The tab, then **Load the plan's data** the first time | Three requested procedures "not in the plan's history", coverage from the plan, seven history lines with no dollar amounts, six calls listed |
 | **Dental plan** | Nothing more | One referral notice for Joe Castle; **Open** shows the referral it is about |
+| Receiving practice, **Authorization** tab | The tab | "Authorization required", the plan's card, the eight documentation questions, and "No request has been submitted" |
+| **Dental plan**, prior authorization | **Load the sample request** | Joe Castle's request: three lines "A1 Certified in total", number TX-DQ-PA-2026-061204, the clinical note and two radiographs |
 | **Family**, Joe Castle | **Load the plan's data** on the phone the first time | You owe $0.00; two claims; the prior authorization number on the treatment claim |
 | **Physician** | **Load the data** on the step bar the first time | Timothy Jones's chart; step 4 shows the dentist's summary |
 | **Family**, Timothy Jones | Step buttons 1 to 5 | Updates appear at steps 1 and 4 only |

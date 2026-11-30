@@ -57,7 +57,7 @@ Environment variables (see `src/main/resources/application.yml`): `API_TOKEN`, `
 
 ```bash
 cd facade
-mvn test          # 294 tests, no network or Docker needed
+mvn test          # 308 tests, no network or Docker needed
 mvn package       # builds target/ohia-facade-0.1.0.jar
 ```
 
@@ -83,6 +83,16 @@ Docker (as the compose file does it): `docker compose build facade`.
 - **`GET /ode/payer/notifications?referralId=&limit=`** lists the provider-to-payer notices found in received referrals, newest first; `referralId` is an exact match on the referral's `urn:ohia:referral-id`. The notice travels inside the referral Bundle (F17). What counts as one is this server's own rule: a `Communication` that is `basedOn` a `ServiceRequest` and has an `Organization` recipient (`PayerNotifications`).
 - **The page** has a "View as" switch. Developer: the tabs above plus "All exchanges" and per-receipt checks. Receiving practice: referral requests, then the request and the clinical data that came with it. Dental plan: the notices, with find-by-referral-id. All three are read-only. Every value from a payload is inserted as text; resources are indexed in maps with no prototype.
 - Browser check: `e2e/roles_check.js` (run `run_uc07_receive_e2e.py` and `run_uc04a_e2e.py` first). Tester case: `payer-notice` in `ohia-facade-tester`.
+
+## Payer stub for prior authorization (UC07 interaction 2)
+
+This server plays the dental plan. **A fixed-answer stub:** it approves every well-formed request in full, at once.
+
+- **CRD (CDS Hooks):** `GET /cds-services` (open discovery); `POST /cds-services/dentaquest-d3320-d2950-d2740-pa-check` answers `order-sign`. A card and a coverage-information system action for an order carrying D3320, D2950 or D2740; no card otherwise.
+- **DTR:** `GET /payer/fhir/Questionnaire/{id}`, `GET /payer/fhir/Questionnaire?url=`, `POST /payer/fhir/Questionnaire/$questionnaire-package`.
+- **PAS:** `POST /payer/fhir/Claim/$submit` with a Bundle holding the `Claim` and what it refers to. The answer is a Bundle whose first entry is the `ClaimResponse`. Header `X-Prior-Authorization-Record` gives the plan's record id.
+- **The plan's records:** `GET /ode/payer/prior-authorizations[?memberId=]` and `/{id}`, `/{id}/request`, `/{id}/response`, `/{id}/documents/{key}`. `POST /ode/admin/load-sample-pa` files this server's own sample.
+- Shared token on everything except discovery and `GET /payer/fhir/metadata`, which says what is not implemented.
 
 ## Provider Access base (UC07 interaction 2)
 

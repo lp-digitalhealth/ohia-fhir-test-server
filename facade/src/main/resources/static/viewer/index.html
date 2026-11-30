@@ -148,6 +148,21 @@
   </div>
 
   <div id="role-view-payer" class="workspace stacked" hidden>
+    <section class="pane" aria-labelledby="pa-h">
+      <div class="pane-head">
+        <h2 id="pa-h">Prior authorization requests</h2>
+        <span class="toolbar">
+          <button type="button" id="pa-sample" class="secondary small">Load the sample request</button>
+          <button type="button" id="pa-refresh" class="secondary small">Refresh</button>
+        </span>
+      </div>
+      <div id="pa-list" class="scroll"></div>
+      <p class="pane-foot">This server answers as the plan with a fixed rule: every well-formed request is approved in full at once. It shows what a reviewer would have in front of them; it does not review.</p>
+    </section>
+    <section class="pane" id="pa-detail-card" aria-labelledby="pa-detail-h" hidden>
+      <div class="pane-head"><h2 id="pa-detail-h">Request</h2></div>
+      <div id="pa-detail"></div>
+    </section>
     <section class="pane" aria-labelledby="payer-h">
       <div class="pane-head">
         <h2 id="payer-h">Referral notices</h2>

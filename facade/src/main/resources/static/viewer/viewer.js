@@ -11,7 +11,7 @@
 
   var TOKEN_KEY = 'ohiaViewerToken';
   var token = '';
-  var blobGroups = { received: [], send: [], sent: [], practice: [] };
+  var blobGroups = { received: [], send: [], sent: [], practice: [], pa: [] };
 
   function $(id) { return document.getElementById(id); }
 
@@ -736,7 +736,7 @@
     if (!token) { say('Enter the access token first.', true); return; }
     if (name === 'developer') { loadList(); }
     if (name === 'practice') { loadInbox(); }
-    if (name === 'payer') { loadPayer(''); }
+    if (name === 'payer') { loadPaList(); loadPayer(''); }
     if (name === 'physician') { loadStory(); }
     if (name === 'family') { showFamily(familyWho); }
   }
@@ -1132,6 +1132,9 @@
     var pPlan = tab('plan', 'Plan\u2019s record');
     var planAsked = false;
     tabs.lastChild.addEventListener('click', function () { if (!planAsked) { planAsked = true; loadPlanRecord(pPlan, f); } });
+    var pAuth = tab('auth', 'Authorization');
+    var authAsked = false;
+    tabs.lastChild.addEventListener('click', function () { if (!authAsked) { authAsked = true; loadAuthorization(pAuth, idx, f); } });
     var alerts = el('div', null, 'alerts');
     alerts.appendChild(el('span', 'Medical alerts', 'alerts-label'));
     flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
@@ -1494,6 +1497,275 @@
     }, 'The plan holds no earlier claims for this member.');
     host.lastChild.appendChild(el('p', 'No dollar amounts: a plan does not share payment or cost-sharing details with providers through this route.', 'pane-foot'));
     host.appendChild(planCalls(d.calls));
+  }
+
+  // ---------------------------------------------------------------- prior authorization (UC07 interaction 2)
+  //
+  // The server plays the plan with a FIXED rule (see PriorAuthService). The practice's tab asks the plan, live, whether
+  // the referred treatment needs authorization and what documentation it wants; both calls only read. The plan's
+  // workspace lists the requests the plan has received and what a reviewer would have in front of them.
+
+  var CRD = '/cds-services/dentaquest-d3320-d2950-d2740-pa-check';
+
+  function decisionChip(r) { return chip(r.outcome === 'complete' ? 'Approved' : (r.outcome || 'received'), r.outcome === 'complete' ? 'good' : 'calm'); }
+
+  function callList(title, calls, foot) {
+    var box = el('section', null, 'block');
+    var bh = el('div', null, 'block-head');
+    bh.appendChild(el('h3', title));
+    bh.appendChild(el('span', String(calls.length), 'count'));
+    box.appendChild(bh);
+    var ul = el('ul', null, 'call-list');
+    calls.forEach(function (c) {
+      var li = el('li');
+      li.appendChild(badge(String(c.status), c.status === 200 ? 'ok' : 'bad'));
+      li.appendChild(el('span', ' ' + c.method + ' ' + c.path, 'mono'));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (foot) { box.appendChild(el('p', foot, 'pane-foot')); }
+    return box;
+  }
+
+  function loadAuthorization(host, idx, f) {
+    clear(host);
+    host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
+    var calls = [];
+    function send(method, path, body, type) {
+      var init = { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }, cache: 'no-store' };
+      if (body !== undefined) { init.headers['Content-Type'] = type; init.body = JSON.stringify(body); }
+      return fetch(path, init).then(function (r) {
+        calls.push({ method: method, path: path, status: r.status });
+        if (r.status === 401) { throw new Error('The access token was not accepted.'); }
+        return r.ok ? r.json() : null;
+      });
+    }
+    var order = all(idx, 'ServiceRequest')[0];
+    var coverage = all(idx, 'Coverage')[0];
+    var patient = all(idx, 'Patient')[0];
+    if (!order) { clear(host); host.appendChild(el('p', 'This referral carries no order to ask the plan about.', 'blank')); return; }
+    var hook = { hook: 'order-sign', hookInstance: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : String(Date.now()),
+      context: { userId: str(obj(arr(order.performer)[0]).reference) || 'Practitioner/unknown', patientId: str(obj(patient).id), draftOrders: { resourceType: 'Bundle', type: 'collection', entry: [{ resource: order }] } } };
+    if (coverage) { hook.prefetch = { coverage: { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: coverage }] } }; }
+    send('POST', CRD, hook, 'application/json').then(function (answer) {
+      var cards = arr(obj(answer).cards);
+      var info = {};
+      arr(obj(answer).systemActions).forEach(function (a) {
+        arr(obj(obj(a).resource).extension).forEach(function (x) {
+          if (str(obj(x).url).indexOf('ext-coverage-information') >= 0) { arr(obj(x).extension).forEach(function (p) { info[str(obj(p).url)] = str(obj(p).valueCode) || str(obj(p).valueCanonical) || str(obj(p).valueDate); }); }
+        });
+      });
+      var needs = cards.length > 0;
+      var next = needs && info.questionnaire
+        ? send('POST', '/payer/fhir/Questionnaire/$questionnaire-package', { resourceType: 'Parameters', parameter: [{ name: 'questionnaire', valueCanonical: info.questionnaire }] }, 'application/fhir+json')
+        : Promise.resolve(null);
+      return next.then(function (pack) {
+        var q = null;
+        arr(obj(pack).parameter).forEach(function (p) { if (str(obj(p).name) === 'PackageBundle') { q = obj(obj(arr(obj(obj(p).resource).entry)[0]).resource); } });
+        return send('GET', '/ode/payer/prior-authorizations?memberId=' + encodeURIComponent(f.memberId || ''), undefined).then(function (onFile) {
+          renderAuthorization(host, f, { answered: !!answer, cards: cards, info: info, questionnaire: q, onFile: arr(onFile), calls: calls });
+        });
+      });
+    }).catch(function (e) { clear(host); host.appendChild(el('p', e.message, 'message error pad')); });
+  }
+
+  function renderAuthorization(host, f, d) {
+    clear(host);
+    var needs = d.cards.length > 0;
+    var gain = el('p', null, 'provenance inset');
+    gain.appendChild(el('strong', needs ? 'The plan answered at once: authorization is required. ' : d.answered ? 'The plan answered at once: no authorization requirement was returned. ' : 'The plan did not answer. '));
+    gain.appendChild(el('span', 'Asked when the order is entered, not discovered when a claim is denied. No phone call, no portal login.'));
+    host.appendChild(gain);
+
+    // ---- the plan's answer about the order
+    var box = el('section', null, 'block');
+    var bh = el('div', null, 'block-head');
+    bh.appendChild(el('h3', 'Does this treatment need authorization?'));
+    bh.appendChild(chip(needs ? 'Authorization required' : 'No requirement returned', needs ? 'hot' : 'good'));
+    box.appendChild(bh);
+    if (!needs) { box.appendChild(el('p', 'The plan returned no card for ' + (f.requested.map(function (p) { return p.code; }).join(', ') || 'this order') + '. This server’s plan has one rule, for D3320, D2950 and D2740.', 'empty pad')); }
+    d.cards.forEach(function (c) {
+      var card = el('div', null, 'cds-card');
+      card.appendChild(el('p', str(obj(c).summary), 'cds-summary'));
+      card.appendChild(el('p', str(obj(c).detail), 'doc-text'));
+      card.appendChild(el('p', 'From ' + (str(obj(obj(c).source).label) || 'the plan'), 'muted'));
+      box.appendChild(card);
+    });
+    if (needs) {
+      var dl = el('dl', null, 'facts pad');
+      fact(dl, 'Covered', d.info.covered);
+      fact(dl, 'Authorization', d.info['pa-needed']);
+      fact(dl, 'Documentation', [d.info['doc-needed'], d.info['doc-purpose']].filter(Boolean).join(', '));
+      fact(dl, 'Recorded on the order', d.info.date ? 'yes, ' + d.info.date : 'no (the plan was not given the coverage)');
+      box.appendChild(dl);
+    }
+    host.appendChild(box);
+
+    // ---- what the plan wants documented
+    if (d.questionnaire) {
+      var hints = [
+        { test: /tooth/i, value: f.toothNumbers.length ? String(f.toothNumbers[0]) : '' },
+        { test: /diagnos/i, value: f.reasons.map(function (r) { return r.split(': ')[0]; }).join('; ') },
+        { test: /services requested/i, value: f.requested.map(function (p) { return p.code; }).join('; ') }
+      ];
+      panelTable(host, str(d.questionnaire.title) || 'Documentation the plan requires', ['Question', 'Required', 'Already in the referral'], arr(d.questionnaire.item), function (it) {
+        var hint = hints.filter(function (h) { return h.test.test(str(obj(it).text)); })[0];
+        return [str(obj(it).text), obj(it).required === true ? chip('Required', 'hot') : '', hint && hint.value ? hint.value : ''];
+      }, 'The questionnaire has no questions.');
+      host.lastChild.appendChild(el('p', 'The questions come from the plan. The third column is this page matching three of them to what the referral already carries; a real system would pre-fill more from the chart.', 'pane-foot'));
+    }
+
+    // ---- what the plan has on file for this patient
+    panelTable(host, 'Requests on file at the plan for this patient', ['Submitted', 'Request', 'Procedures', 'Decision', 'Authorization number', 'Valid through', 'Documents'], d.onFile, function (r) {
+      var saved = r.documents.filter(function (x) { return x.status === 'saved'; }).length;
+      return [clock(r.receivedAt), r.requestId || '', r.codes.join(', '), decisionChip(r), el('span', r.preAuthRef || '', 'code'), clock(r.validTo), saved + ' of ' + r.documents.length + ' received'];
+    }, 'No request has been submitted to the plan for this patient.');
+    host.lastChild.appendChild(el('p', 'Submitting a request from this screen is not built. A request appears here when a practice’s system posts one to the plan, or when the organizer loads the sample in the Dental plan workspace.', 'pane-foot'));
+    host.appendChild(callList('What this practice asked the plan', d.calls, 'The first two are the standard calls (CDS Hooks order-sign, then the questionnaire package). The last reads this server’s own list of requests; a practice would know that from the answer to its submission.'));
+  }
+
+  function loadPaList() {
+    return api('/ode/payer/prior-authorizations?limit=100').then(function (r) { return r.json(); }).then(function (list) {
+      var host = $('pa-list');
+      clear(host);
+      if (!list.length) { host.appendChild(el('p', 'No prior authorization request has been received.', 'empty pad')); return; }
+      var table = el('table', null, 'grid pick');
+      var head = el('tr');
+      ['Received', 'Member', 'Practice', 'Procedures', 'Decision', 'Authorization number', 'Valid through', 'Documents', ''].forEach(function (h) { head.appendChild(el('th', h)); });
+      table.appendChild(head);
+      list.forEach(function (r) {
+        var row = el('tr');
+        var saved = r.documents.filter(function (x) { return x.status === 'saved'; }).length;
+        row.appendChild(el('td', clock(r.receivedAt)));
+        row.appendChild(el('td', r.member || '', 'strong'));
+        row.appendChild(el('td', r.practice || ''));
+        row.appendChild(el('td', r.codes.join(', '), 'mono'));
+        row.appendChild(el('td')).appendChild(decisionChip(r));
+        row.appendChild(el('td', r.preAuthRef || '', 'mono'));
+        row.appendChild(el('td', clock(r.validTo)));
+        row.appendChild(el('td', r.state === 'pending' ? 'retrieving...' : saved + ' of ' + r.documents.length));
+        var cell = el('td');
+        var open = el('button', 'Open', 'link');
+        open.type = 'button';
+        open.addEventListener('click', function () { showPa(r.id); });
+        cell.appendChild(open);
+        row.appendChild(cell);
+        table.appendChild(row);
+      });
+      host.appendChild(table);
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function showPa(id) {
+    var base = '/ode/payer/prior-authorizations/' + encodeURIComponent(id);
+    function fhir(path) { return fetch(path, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : failure(r); }); }
+    say('Opening the request...');
+    Promise.all([api(base).then(function (r) { return r.json(); }), fhir(base + '/request'), fhir(base + '/response')]).then(function (got) {
+      renderPa(got[0], indexBundle(got[1]), obj(obj(arr(obj(got[2]).entry)[0]).resource), base);
+      say('');
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function renderPa(r, idx, answer, base) {
+    releaseBlobs('pa');
+    $('pa-detail-card').hidden = false;
+    var host = $('pa-detail');
+    clear(host);
+    var claim = obj(all(idx, 'Claim')[0]);
+    var patient = resolve(idx, claim.patient) || {};
+    var dentist = arr(claim.careTeam).map(function (c) { return display(idx, obj(c).provider); }).filter(Boolean)[0] || '';
+
+    var head = el('div', null, 'patient');
+    var who = el('div', null, 'patient-id');
+    who.appendChild(el('span', (r.member || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(), 'avatar'));
+    var names = el('div');
+    names.appendChild(el('p', r.member || 'Member not named', 'patient-name'));
+    names.appendChild(el('p', [str(patient.birthDate) ? 'DOB ' + patient.birthDate : '', age(str(patient.birthDate)) ? age(str(patient.birthDate)) + ' yrs' : '', str(patient.gender)].filter(Boolean).join('  ·  '), 'patient-sub'));
+    who.appendChild(names);
+    head.appendChild(who);
+    var strip = el('div', null, 'patient-strip');
+    field(strip, 'Requesting practice', [r.practice, r.practiceNpi ? 'NPI ' + r.practiceNpi : ''].filter(Boolean).join(', '));
+    field(strip, 'Treating dentist', dentist);
+    field(strip, 'Request', r.requestId);
+    field(strip, 'Received', clock(r.receivedAt));
+    var dec = field(strip, 'Decision', '');
+    clear(dec.lastChild);
+    dec.lastChild.appendChild(decisionChip(r));
+    field(strip, 'Authorization number', r.preAuthRef);
+    field(strip, 'Valid', clock(r.validFrom) + ' to ' + clock(r.validTo));
+    head.appendChild(strip);
+    host.appendChild(head);
+
+    var notes = el('div', null, 'alerts');
+    notes.appendChild(el('span', 'About this decision', 'alerts-label'));
+    r.notes.forEach(function (n) { notes.appendChild(el('span', n, 'note-line')); });
+    host.appendChild(notes);
+    var body = el('div', null, 'rec-panels');
+    host.appendChild(body);
+
+    // ---- the lines and the decision on each
+    var decided = {};
+    arr(answer.item).forEach(function (i) {
+      var code = '';
+      arr(obj(i).adjudication).forEach(function (a) { arr(obj(a).extension).forEach(function (x) { arr(obj(x).extension).forEach(function (y) {
+        var c = obj(arr(obj(obj(y).valueCodeableConcept).coding)[0]);
+        if (str(c.code)) { code = str(c.code) + ' ' + str(c.display); }
+      }); }); });
+      decided[String(obj(i).itemSequence)] = code;
+    });
+    panelTable(body, 'Services requested', ['Line', 'Code', 'Procedure', 'Tooth', 'Decision'], arr(claim.item), function (i) {
+      var svc = obj(arr(obj(i.productOrService).coding)[0]);
+      return [String(i.sequence), svc.code ? el('span', str(svc.code), 'code') : '', str(svc.display), shortTooth(tooth(i.bodySite)), decided[String(i.sequence)] ? chip(decided[String(i.sequence)], 'good') : ''];
+    }, 'The request names no service.');
+    body.lastChild.appendChild(el('p', str(answer.disposition), 'pane-foot'));
+
+    var cols = el('div', null, 'two-col');
+    body.appendChild(cols);
+    panelTable(cols, 'Diagnoses', ['Code', 'Diagnosis'], arr(claim.diagnosis), function (x) {
+      var c = obj(arr(obj(obj(x).diagnosisCodeableConcept).coding)[0]);
+      return [el('span', str(c.code), 'code'), str(c.display)];
+    }, 'None on the request.');
+    var answers = all(idx, 'QuestionnaireResponse').reduce(function (a, q) { return a.concat(arr(q.item)); }, []);
+    panelTable(cols, 'Documentation answers', ['Question', 'Answer'], answers, function (it) {
+      return [str(obj(it).text), arr(obj(it).answer).map(function (a) {
+        var x = obj(a);
+        return typeof x.valueBoolean === 'boolean' ? (x.valueBoolean ? 'Yes' : 'No') : (str(x.valueString) || str(x.valueDate) || concept(x.valueCoding ? { coding: [x.valueCoding] } : null));
+      }).join('; ')];
+    }, 'No questionnaire answers came with the request.');
+
+    // ---- the supporting documents the plan retrieved
+    var docs = el('section', null, 'block');
+    var dh = el('div', null, 'block-head');
+    dh.appendChild(el('h3', 'Supporting documents'));
+    dh.appendChild(el('span', r.state === 'pending' ? 'still being retrieved' : r.documents.filter(function (x) { return x.status === 'saved'; }).length + ' of ' + r.documents.length + ' received, checksum verified', 'muted'));
+    docs.appendChild(dh);
+    if (!r.documents.length) { docs.appendChild(el('p', r.state === 'pending' ? 'Refresh in a moment.' : 'None.', 'empty pad')); }
+    var missing = r.documents.filter(function (x) { return x.status !== 'saved'; });
+    if (missing.length) {
+      var ul = el('ul', null, 'findings pad');
+      missing.forEach(function (x) { ul.appendChild(el('li', (x.title || x.entryId) + ': not received (' + x.status + ')')); });
+      docs.appendChild(ul);
+    }
+    r.documents.filter(function (x) { return x.status === 'saved' && x.text; }).forEach(function (x) {
+      var card = el('div', null, 'doc pad');
+      card.appendChild(el('p', x.title || x.entryId, 'doc-title'));
+      var text = el('p', 'Loading...', 'doc-text');
+      card.appendChild(text);
+      docs.appendChild(card);
+      fetch(base + '/documents/' + encodeURIComponent(x.fileKey), { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' })
+        .then(function (resp) { return resp.ok ? resp.text() : Promise.reject(new Error('not available')); })
+        .then(function (t) { text.textContent = t; }).catch(function (e) { text.textContent = e.message; });
+    });
+    var pictures = r.documents.filter(function (x) { return x.status === 'saved' && x.viewable; });
+    if (pictures.length) {
+      var thumbs = el('div', null, 'thumbs pad');
+      docs.appendChild(thumbs);
+      addThumbs(thumbs, 'pa', pictures.map(function (x) {
+        return { path: base + '/documents/' + encodeURIComponent(x.fileKey), label: x.title || x.entryId, meta: (x.sniffedType || '') + ', ' + x.bytes + ' bytes, sha-256 ' + (x.sha256 || '') };
+      }));
+    }
+    body.appendChild(docs);
+    $('pa-detail-card').scrollIntoView();
   }
 
   // ---------------------------------------------------------------- dental plan: referral notices
@@ -2178,7 +2450,10 @@
     clear($('sent-detail'));
     $('sent-detail-card').hidden = true;
     clear($('send-preview'));
-    ['received', 'send', 'sent', 'practice'].forEach(releaseBlobs);
+    ['received', 'send', 'sent', 'practice', 'pa'].forEach(releaseBlobs);
+    clear($('pa-list'));
+    clear($('pa-detail'));
+    $('pa-detail-card').hidden = true;
     clear($('log-list'));
     clear($('inbox'));
     clear($('chart'));
@@ -2226,6 +2501,15 @@
     apiPost('/ode/admin/load-sample?useCase=uc07').then(function (r) { return r.json(); }).then(function (receipt) {
       return loadInbox().then(function () { openChart(receipt.id); });
     }).catch(function (e) { say(e.message, true); }).then(function () { $('sample-uc07').disabled = false; });
+  });
+  $('pa-refresh').addEventListener('click', loadPaList);
+  $('pa-sample').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    $('pa-sample').disabled = true;
+    say('Loading this server\u2019s sample prior authorization request...');
+    apiPost('/ode/admin/load-sample-pa').then(function (r) { return r.json(); }).then(function (record) {
+      return loadPaList().then(function () { showPa(record.id); });
+    }).catch(function (e) { say(e.message, true); }).then(function () { $('pa-sample').disabled = false; });
   });
   $('payer-find').addEventListener('click', function () { loadPayer($('payer-referral').value.trim()); });
   $('payer-all').addEventListener('click', function () { $('payer-referral').value = ''; loadPayer(''); });
