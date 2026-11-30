@@ -111,6 +111,16 @@ public class ReceiveController {
     }
 
     /**
+     * The Bundle exactly as the sender posted it, for the page's referral and chart views. 404 for a receipt written
+     * before payloads were kept. It is sender-controlled JSON: the page inserts every value as text.
+     */
+    @GetMapping("/ode/receipts/{id}/payload")
+    public ResponseEntity<byte[]> payload(@PathVariable String id) {
+        return store.payload(id).map(b -> noStore(ResponseEntity.ok().contentType(FHIR_JSON)).header("X-Content-Type-Options", "nosniff").body(b))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
      * A pulled object. Bytes are shown inline ONLY if they really are a JPEG or PNG (decided from the
      * bytes, never from the declared type). Anything else is a forced download, so a sender cannot plant
      * a file that would run as a page on this origin.

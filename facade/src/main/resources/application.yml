@@ -71,3 +71,15 @@ facade:
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-06/pract-max-garcia-payer.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-06/eob-pediatric-evaluation-c4bb-oral.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-06/eob-restorative-treatment-c4bb-oral.json
+  story:
+    # The published UC03 story (cumulative interaction Bundles), replayed on the page for the physician and family
+    # views. Loaded by POST /ode/admin/seed-story/uc03 from a PINNED commit of the data repository, never a moving
+    # branch. Nothing here is written to HAPI.
+    data-base-url: ${FACADE_STORY_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_STORY_DATA_REF:de72ef9ee68782645a1ff37a9ace3219e83554e5}
+    uc03-steps:
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-01/interaction-01-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-02/interaction-02-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-03/interaction-03-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-04/interaction-04-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-05/interaction-05-bundle.json

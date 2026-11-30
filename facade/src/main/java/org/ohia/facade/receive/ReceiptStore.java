@@ -63,6 +63,37 @@ public class ReceiptStore {
         }
     }
 
+    /** The payload exactly as it was received, kept beside its receipt so the page can show what the referral carried. */
+    public void savePayload(String receiptId, byte[] bytes) {
+        write(dir(receiptId).resolve("payload.json"), bytes);
+    }
+
+    /** Empty for a receipt written before payloads were kept. */
+    public Optional<byte[]> payload(String receiptId) {
+        return extra(receiptId, "payload.json");
+    }
+
+    /** The provider-to-payer notifications found in a payload (a JSON array), written once when it is received. */
+    public void saveNotifications(String receiptId, byte[] bytes) {
+        write(dir(receiptId).resolve("notifications.json"), bytes);
+    }
+
+    public Optional<byte[]> notifications(String receiptId) {
+        return extra(receiptId, "notifications.json");
+    }
+
+    private Optional<byte[]> extra(String receiptId, String name) {
+        if (!validReceiptId(receiptId)) {
+            return Optional.empty();
+        }
+        Path f = dir(receiptId).resolve(name);
+        try {
+            return Files.isRegularFile(f) ? Optional.of(Files.readAllBytes(f)) : Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     public Optional<Receipt> load(String id) {
         if (!validReceiptId(id)) {
             return Optional.empty();
