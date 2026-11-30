@@ -80,17 +80,25 @@ public class ReceivingSuite {
     static final Def COURTESY = new Def("RCV-5.5", "A courtesy note is kept apart from the clinical record",
             "A note from one clinician to another (a Communication addressed to a person) is not listed as a result of the referral or as part of the summary, so the receiving system does not file it as clinical documentation.", "");
 
+    static final Def VIA_HIE = new Def("RCV-6.1", "It came through the HIE",
+            "This server's HIE seat took the Bundle from the sender and passed it on unchanged. The custody record says when.", "");
+    static final Def HIE_PARTIES = new Def("RCV-6.2", "The HIE could tell who sent it and who it was for",
+            "The referral's requester and performer each lead to an Organization in the Bundle.", "");
+
+    private static final String G6 = "Through the HIE";
     private static final String G5 = "Closing the loop";
     private static final String G1 = "Referral delivery";
     private static final String G2 = "Image list";
     private static final String G3 = "Image retrieval";
     private static final String G4 = "Notice to the dental plan";
 
+    private final org.ohia.facade.hie.HieStore hie;
     private final ReceiptStore store;
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    public ReceivingSuite(ReceiptStore store, ObjectMapper mapper, Clock clock) {
+    public ReceivingSuite(ReceiptStore store, ObjectMapper mapper, Clock clock, org.ohia.facade.hie.HieStore hie) {
+        this.hie = hie;
         this.store = store;
         this.mapper = mapper;
         this.clock = clock;
@@ -103,7 +111,8 @@ public class ReceivingSuite {
                 group("RCV-2", G2, List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE)),
                 group("RCV-3", G3, List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS)),
                 group("RCV-4", G4, List.of(NOTICE)),
-                group("RCV-5", G5, List.of(CLOSED, SUMMARY, DONE, OUTPUTS, COURTESY)));
+                group("RCV-5", G5, List.of(CLOSED, SUMMARY, DONE, OUTPUTS, COURTESY)),
+                group("RCV-6", G6, List.of(VIA_HIE, HIE_PARTIES)));
     }
 
     private static Group group(String id, String title, List<Def> defs) {
@@ -115,6 +124,7 @@ public class ReceivingSuite {
             case "RCV-1" -> "You post a referral Bundle to this server. These tests look at what arrived.";
             case "RCV-2" -> "The referral points at its images through an ARex manifest. These tests look at that list as it travelled in the Bundle.";
             case "RCV-3" -> "This server then calls your image server and collects each image. These tests follow that pull.";
+            case "RCV-6" -> "UC03 travels through a health information exchange, not straight from sender to receiver. These tests apply only to a Bundle this server's HIE seat routed.";
             case "RCV-5" -> "When treatment is finished, the treating practice sends the result back. These tests apply only to a Bundle whose referral Task is completed.";
             default -> "UC07 also tells the patient's dental plan that a referral was made.";
         };
@@ -129,8 +139,19 @@ public class ReceivingSuite {
         boolean hasPayload = resources != null;
         List<Group> groups = new ArrayList<>();
         groups.add(new Group("RCV-1", G1, describe("RCV-1"), delivery(r, resources)));
-        groups.add(new Group("RCV-2", G2, describe("RCV-2"), manifest(r)));
-        groups.add(new Group("RCV-3", G3, describe("RCV-3"), pull(r)));
+        if ("uc03".equals(r.useCase())) {
+            String none = "UC03 carries no images, so there is no image list and nothing to collect.";
+            groups.add(new Group("RCV-2", G2, describe("RCV-2"), List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE).stream().map(d -> test(d, SKIP, none)).toList()));
+            groups.add(new Group("RCV-3", G3, describe("RCV-3"), List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS).stream().map(d -> test(d, SKIP, none)).toList()));
+        } else {
+            groups.add(new Group("RCV-2", G2, describe("RCV-2"), manifest(r)));
+            groups.add(new Group("RCV-3", G3, describe("RCV-3"), pull(r)));
+        }
+        hie.recent(200).stream().filter(x -> r.id().equals(x.receiptId())).findFirst().ifPresent(route -> groups.add(new Group("RCV-6", G6, describe("RCV-6"), List.of(
+                test(VIA_HIE, PASS, route.hub() + " received it at " + route.receivedAt() + " and delivered it at " + route.forwardedAt(),
+                        List.of("POST /hie/connie/fhir \u2192 delivered to " + route.deliveredTo())),
+                test(HIE_PARTIES, route.sender() != null && route.recipient() != null ? PASS : FAIL,
+                        "From " + (route.sender() == null ? "an unnamed sender" : route.sender()) + " to " + route.recipient())))));
         if ("uc07".equals(r.useCase())) {
             groups.add(new Group("RCV-4", G4, describe("RCV-4"), List.of(!hasPayload
                     ? test(NOTICE, SKIP, "This referral was received before the server kept payloads, so it cannot be looked at again.")

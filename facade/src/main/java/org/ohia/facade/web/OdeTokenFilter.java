@@ -37,7 +37,8 @@ public class OdeTokenFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean ode = path.equals("/ode") || path.startsWith("/ode/");
         boolean eob = path.equals(EOB) || path.startsWith(EOB + "/");
-        return !(ode || eob);
+        boolean hie = path.equals("/hie") || path.startsWith("/hie/");
+        return !(ode || eob || hie);
     }
 
     @Override

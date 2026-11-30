@@ -29,7 +29,8 @@
 	# problem cannot break or open the FHIR API. If the facade container is down, these two
 	# paths return 502 and nothing else is affected.
 	@arex path /arex /arex/*
-	@ode path /ode /ode/*
+	# /hie is the HIE seat (UC03: a sender posts a referral here and the facade passes it on). Shared token, like /ode.
+	@ode path /ode /ode/* /hie /hie/*
 
 	# The patient-app FHIR base (/patient-access/fhir) is served by the facade, not HAPI. Its capability statement is open
 	# (discovery needs no credentials) and CORS preflights go to the facade, which answers them; everything else needs the

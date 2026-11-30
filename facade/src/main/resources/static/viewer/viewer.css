@@ -445,3 +445,10 @@ ul.checks.flush { border: 0; border-radius: 0; }
 .story7-where { font-size: 0.8rem; }
 @media (max-width: 900px) { .story7-row { grid-template-columns: 1fr; } .story7-cols { display: none; } .story7-before::before { content: 'Without the exchange: '; font-weight: 600; } }
 .story7-sub { margin: 2px 0 0; color: var(--muted); }
+
+/* ---- the HIE's routing strip ---- */
+.route-strip { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.route-strip[hidden] { display: none; }
+.route-stop { display: grid; gap: 0; font-size: 0.85rem; }
+.route-arrow { color: var(--accent); font-weight: 700; }
+.route-note { flex: 1 1 100%; font-size: 0.8rem; }

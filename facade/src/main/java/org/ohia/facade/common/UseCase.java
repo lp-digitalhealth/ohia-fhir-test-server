@@ -8,7 +8,9 @@ import java.util.Locale;
  */
 public enum UseCase {
     UC07("uc07", "UC07 pediatric root-canal referral"),
-    UC04A("uc04a", "UC04a teledentistry referral");
+    UC04A("uc04a", "UC04a teledentistry referral"),
+    /** Received only, through the HIE seat. It carries no images, and this server does not seed or send it as a package. */
+    UC03("uc03", "UC03 medical-to-dental referral through the HIE");
 
     private final String id;
     private final String label;
@@ -38,6 +40,6 @@ public enum UseCase {
                 return u;
             }
         }
-        throw new BadDataException("Unknown use case '" + text + "'. Use uc07 or uc04a.");
+        throw new BadDataException("Unknown use case '" + text + "'. Use uc07, uc04a or uc03.");
     }
 }
