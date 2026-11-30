@@ -703,6 +703,9 @@
       group: arr(coverage['class']).filter(function (c) { return str(obj(arr(obj(obj(c).type).coding)[0]).code) === 'group'; }).map(function (c) { return str(obj(c).value); })[0] || '',
       phone: arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }).map(function (t) { return str(obj(t).value); })[0] || '',
       address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(arr(patient.address)[0]))),
+      toPracticeNpi: (function (org) { return arr(obj(org).identifier).filter(function (i) { return str(obj(i).system) === 'http://hl7.org/fhir/sid/us-npi'; }).map(function (i) { return str(obj(i).value); })[0] || ''; }(
+        (function (target) { return target && target.resourceType === 'PractitionerRole' ? resolve(idx, target.organization) : target; }(resolve(idx, arr(sr.performer)[0]))))),
+      toothNumbers: toothNumbers(sr.bodySite).concat(toothNumbers(firstProblem.bodySite)),
       requested: [obj(sr.code)].concat(arr(sr.orderDetail)).reduce(function (a, c) {
         return a.concat(arr(obj(c).coding).map(function (x) { return { code: str(obj(x).code), text: str(obj(x).display) }; }));
       }, [])
@@ -1123,6 +1126,9 @@
     var pMeds = tab('meds', 'Medications & allergies', meds.length + allergies.length);
     var pDocs = tab('docs', 'Documents', docs.length);
     var pImages = tab('images', 'Imaging', r.objects.length);
+    var pPlan = tab('plan', 'Plan\u2019s record');
+    var planAsked = false;
+    tabs.lastChild.addEventListener('click', function () { if (!planAsked) { planAsked = true; loadPlanRecord(pPlan, f); } });
     var alerts = el('div', null, 'alerts');
     alerts.appendChild(el('span', 'Medical alerts', 'alerts-label'));
     flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
@@ -1299,6 +1305,192 @@
     back.id = 'chart-to-exchange';
     back.addEventListener('click', function () { showExchange(receiptId); });
     return back;
+  }
+
+  // ---------------------------------------------------------------- receiving practice: the plan's own record (UC07 interaction 2, Provider Access)
+  //
+  // LIVE: read from this server playing the dental plan, at /provider-access/fhir. The practice names itself by NPI and
+  // finds the member by the member ID on the referral. The plan answers only for members on that practice's list.
+
+  var PRA = '/provider-access/fhir';
+
+  function loadPlanRecord(host, f) {
+    clear(host);
+    host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
+    var calls = [];
+    function ask(path) {
+      return fetch(PRA + path, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json', 'X-Requesting-Provider-NPI': f.toPracticeNpi }, cache: 'no-store' }).then(function (r) {
+        calls.push({ path: PRA + path, status: r.status });
+        if (r.status === 401) { throw new Error('The access token was not accepted.'); }
+        return r.ok ? r.json() : null;
+      });
+    }
+    function of(bundle, type) { return arr(obj(bundle).entry).map(function (e) { return obj(obj(e).resource); }).filter(function (r) { return r.resourceType === type; }); }
+    function notLoaded(bundle) { return arr(obj(bundle).entry).some(function (e) { return obj(obj(e).resource).resourceType === 'OperationOutcome'; }); }
+    if (!f.toPracticeNpi) {
+      clear(host);
+      host.appendChild(el('p', 'The referral does not carry an NPI for the receiving practice, so this practice cannot identify itself to the plan.', 'blank'));
+      return;
+    }
+    ask('/Group?identifier=' + encodeURIComponent('http://hl7.org/fhir/sid/us-npi|' + f.toPracticeNpi)).then(function (found) {
+      if (notLoaded(found)) { planNotLoaded(host, f, calls); return null; }
+      var lists = of(found, 'Group');
+      return ask('/Patient?identifier=' + encodeURIComponent(f.memberId)).then(function (who) {
+        var member = of(who, 'Patient')[0];
+        if (!member) { renderPlanRecord(host, f, { lists: lists, member: null, coverage: [], claims: [], names: {}, calls: calls }); return null; }
+        var id = encodeURIComponent(str(member.id));
+        return Promise.all([ask('/Coverage?beneficiary=Patient/' + id), ask('/ExplanationOfBenefit?patient=' + id)]).then(function (got) {
+          var claims = of(got[1], 'ExplanationOfBenefit');
+          var refs = {};
+          claims.forEach(function (e) {
+            arr(e.careTeam).forEach(function (c) { refs[refKey(obj(obj(c).provider).reference)] = true; });
+            arr(e.supportingInfo).forEach(function (x) { if (obj(x).valueReference) { refs[refKey(obj(obj(x).valueReference).reference)] = true; } });
+          });
+          lists.forEach(function (g) { arr(g.member).forEach(function (m) { arr(obj(m).extension).forEach(function (x) { if (obj(x).valueReference) { refs[refKey(obj(obj(x).valueReference).reference)] = true; } }); }); });
+          var wanted = Object.keys(refs).filter(function (k) { return /^(Practitioner|Organization)\/[A-Za-z0-9\-.]{1,64}$/.test(k); });
+          return Promise.all(wanted.map(function (k) { return ask('/' + k).catch(function () { return null; }); })).then(function (people) {
+            var names = Object.create(null);
+            people.forEach(function (p, i) { if (p) { names[wanted[i]] = personName(p); } });
+            renderPlanRecord(host, f, { lists: lists, member: member, coverage: of(got[0], 'Coverage'), claims: claims, names: names, calls: calls });
+          });
+        });
+      });
+    }).catch(function (e) { clear(host); host.appendChild(el('p', e.message, 'message error pad')); });
+  }
+
+  function planCalls(calls) {
+    var box = el('section', null, 'block');
+    var bh = el('div', null, 'block-head');
+    bh.appendChild(el('h3', 'What this practice asked the plan'));
+    bh.appendChild(el('span', String(calls.length), 'count'));
+    box.appendChild(bh);
+    var ul = el('ul', null, 'call-list');
+    calls.forEach(function (c) {
+      var li = el('li');
+      li.appendChild(badge(String(c.status), c.status === 200 ? 'ok' : 'bad'));
+      li.appendChild(el('span', ' GET ' + c.path, 'mono'));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(el('p', 'Each request names the practice by its NPI. Not built yet: proof that the caller is that practice (the shared access token stands in for it) and the standard’s bulk export.', 'pane-foot'));
+    return box;
+  }
+
+  function planNotLoaded(host, f, calls) {
+    clear(host);
+    var box = el('div', null, 'blank');
+    box.appendChild(el('p', 'The plan has no Provider Access data loaded on this server.'));
+    var load = el('button', 'Load the plan’s data', 'small');
+    load.type = 'button';
+    load.id = 'plan-record-load';
+    load.addEventListener('click', function () {
+      load.disabled = true;
+      apiPost('/ode/admin/seed-provider-access').then(function () { loadPlanRecord(host, f); }).catch(function (e) { say(e.message, true); load.disabled = false; });
+    });
+    box.appendChild(el('p', null, 'row')).appendChild(load);
+    host.appendChild(box);
+    host.appendChild(planCalls(calls));
+  }
+
+  function renderPlanRecord(host, f, d) {
+    clear(host);
+    if (!d.member) {
+      host.appendChild(el('p', 'The plan returned nothing for member ' + (f.memberId || '(no member ID)') + '. A practice sees a member only while the member is on its list at the plan'
+        + (d.lists.length ? '; this practice has a list, but this member is not on it.' : ', and the plan holds no list for this practice (NPI ' + f.toPracticeNpi + ').'), 'blank'));
+      host.appendChild(planCalls(d.calls));
+      return;
+    }
+    var lines = [];
+    d.claims.sort(function (a, b) { return str(obj(b.billablePeriod).start).localeCompare(str(obj(a.billablePeriod).start)); });
+    d.claims.forEach(function (e) {
+      var team = arr(e.careTeam);
+      var rendering = team.filter(function (c) { return arr(obj(obj(c).role).coding).some(function (x) { return str(obj(x).code) === 'rendering'; }); })[0] || team[0];
+      var facility = arr(e.supportingInfo).filter(function (x) { return obj(x).valueReference; }).map(function (x) { return d.names[refKey(obj(obj(x).valueReference).reference)]; }).filter(Boolean)[0] || '';
+      var status = str(obj(arr(obj(obj(e.payment).type).coding)[0]).code) || str(e.outcome);
+      arr(e.item).forEach(function (it) {
+        var svc = obj(arr(obj(it.productOrService).coding)[0]);
+        lines.push({ date: str(it.servicedDate) || str(obj(e.billablePeriod).start), code: str(svc.code), text: str(svc.display), teeth: toothNumbers(it.bodySite), toothText: tooth(it.bodySite),
+          dentist: d.names[refKey(obj(obj(rendering).provider).reference)] || '', practice: facility, status: status });
+      });
+    });
+    var membership = null;
+    d.lists.forEach(function (g) { arr(g.member).forEach(function (m) { if (refKey(obj(obj(m).entity).reference) === 'Patient/' + str(d.member.id)) { membership = { group: g, member: m }; } }); });
+    var c = obj(d.coverage[0]);
+
+    var gain = el('p', null, 'provenance inset');
+    gain.appendChild(el('strong', 'Read from the plan just now, in ' + d.calls.length + ' requests. '));
+    gain.appendChild(el('span', 'Coverage and ' + d.claims.length + ' earlier claim(s) for a patient this practice has not seen yet. No phone call, no portal login.'));
+    host.appendChild(gain);
+
+    // ---- what it means for the treatment being requested
+    var box = el('section', null, 'block');
+    var bh = el('div', null, 'block-head');
+    bh.appendChild(el('h3', 'Before you request authorization'));
+    box.appendChild(bh);
+    var ul = el('ul', null, 'checks flush');
+    f.requested.forEach(function (p) {
+      var hit = lines.filter(function (l) { return l.code === p.code; })[0];
+      ul.appendChild(checkLine(hit ? 'wait' : 'pass', p.code + ' ' + p.text, hit ? 'already on the plan’s record, ' + clock(hit.date) : 'not in the plan’s history'));
+    });
+    var onTooth = lines.filter(function (l) { return l.teeth.some(function (t) { return f.toothNumbers.indexOf(t) >= 0; }); });
+    if (f.toothNumbers.length) {
+      ul.appendChild(checkLine(onTooth.length ? 'wait' : 'pass', 'Earlier treatment on tooth #' + f.toothNumbers[0], onTooth.length ? onTooth.map(function (l) { return l.code + ' on ' + clock(l.date); }).join('; ') : 'none on the plan’s record'));
+    }
+    var films = lines.filter(function (l) { return /^D0[23]/.test(l.code); })[0];
+    var li = el('li');
+    li.appendChild(el('span', 'Most recent radiographs on the plan’s record: ', 'check-name'));
+    li.appendChild(el('span', films ? films.code + ' ' + films.text + ', ' + clock(films.date) : 'none', 'muted'));
+    ul.appendChild(li);
+    var pas = d.claims.filter(function (e) { return str(e.use) === 'preauthorization' || arr(e.insurance).some(function (i) { return arr(obj(i).preAuthRef).length; }); });
+    var li2 = el('li');
+    li2.appendChild(el('span', 'Earlier prior authorizations: ', 'check-name'));
+    li2.appendChild(el('span', pas.length ? String(pas.length) : 'none returned by the plan', 'muted'));
+    ul.appendChild(li2);
+    box.appendChild(ul);
+    host.appendChild(box);
+
+    // ---- coverage and attribution, as the plan holds them
+    var cols = el('div', null, 'two-col');
+    var cov = el('section', null, 'block');
+    var ch = el('div', null, 'block-head');
+    ch.appendChild(el('h3', 'Coverage, from the plan'));
+    if (str(c.status)) { ch.appendChild(chip(c.status, c.status === 'active' ? 'good' : 'hot')); }
+    cov.appendChild(ch);
+    var dl = el('dl', null, 'facts pad');
+    fact(dl, 'Member', personName(d.member));
+    fact(dl, 'Plan', concept(c.type) || str(obj(arr(c.payor)[0]).display));
+    fact(dl, 'Subscriber ID', str(c.subscriberId));
+    fact(dl, 'Effective', [clock(str(obj(c.period).start)), clock(str(obj(c.period).end))].filter(Boolean).join(' to '));
+    fact(dl, 'Plan’s record updated', clock(str(obj(c.meta).lastUpdated)));
+    cov.appendChild(dl);
+    cov.appendChild(el('p', 'This is the plan’s own record, not the copy the referring practice sent.', 'pane-foot'));
+    cols.appendChild(cov);
+    var att = el('section', null, 'block');
+    var ah = el('div', null, 'block-head');
+    ah.appendChild(el('h3', 'Why the plan answers this practice'));
+    att.appendChild(ah);
+    var dl2 = el('dl', null, 'facts pad');
+    if (membership) {
+      var ext = {};
+      arr(membership.member.extension).forEach(function (x) { ext[str(obj(x).url).split('/').pop()] = obj(x); });
+      fact(dl2, 'On this practice’s list since', clock(str(obj(membership.member.period).start)));
+      fact(dl2, 'Attributed to', d.names[refKey(obj(obj(ext['ext-attributedProvider']).valueReference).reference)] || str(obj(obj(ext['ext-attributedProvider']).valueReference).reference));
+      fact(dl2, 'Practice NPI', f.toPracticeNpi);
+      fact(dl2, 'List', str(membership.group.name));
+    } else {
+      fact(dl2, 'List', 'The member was returned, but no list naming them was found.');
+    }
+    att.appendChild(dl2);
+    att.appendChild(el('p', 'A practice can read a member’s record only while the member is on its list at the plan.', 'pane-foot'));
+    cols.appendChild(att);
+    host.appendChild(cols);
+
+    // ---- the history itself
+    panelTable(host, 'Claims history at the plan', ['Date', 'Code', 'Procedure', 'Tooth', 'Dentist', 'Practice', 'Status'], lines, function (l) {
+      return [clock(l.date), l.code ? el('span', l.code, 'code') : '', l.text, l.toothText ? shortTooth(l.toothText) : '', l.dentist, l.practice, chip(l.status || 'processed', l.status === 'paid' ? 'good' : 'calm')];
+    }, 'The plan holds no earlier claims for this member.');
+    host.lastChild.appendChild(el('p', 'No dollar amounts: a plan does not share payment or cost-sharing details with providers through this route.', 'pane-foot'));
+    host.appendChild(planCalls(d.calls));
   }
 
   // ---------------------------------------------------------------- dental plan: referral notices

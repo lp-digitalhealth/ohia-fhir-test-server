@@ -131,6 +131,8 @@ class ViewerTest {
         assertTrue(source.contains("Object.create(null)"), "resources are indexed in maps with no prototype, so a sender cannot name one __proto__");
         assertTrue(source.contains("'/ode/payer/notifications"), "the plan's view reads the notices from the server, which owns the rule for what one is");
         assertTrue(html.contains("This is not a live exchange."), "the replayed views must say on the page that they are a replay");
+        assertTrue(source.contains("'X-Requesting-Provider-NPI'") && source.contains("'/provider-access/fhir'"), "the plan's record is read from the Provider Access base, naming the practice");
+        assertFalse(source.contains("identifier=http"), "a system|value token must be percent-encoded as a whole (encodeURIComponent of system|value), never written raw into the URL");
     }
 
     @Test

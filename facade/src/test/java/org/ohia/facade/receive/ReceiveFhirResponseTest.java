@@ -75,12 +75,19 @@ class ReceiveFhirResponseTest {
     ObjectMapper mapper;
     @MockitoSpyBean
     ArexClient arex;
+    @Autowired
+    ReceivePullExecutor pulls;
 
     ArexSenderStub sender;
     ObjectNode bundle;
 
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() throws IOException, InterruptedException {
+        // A pull started by the test before this one runs in the background and saves its receipt when it ends. Let it
+        // finish first: clearing the folder under it left a stray receipt for this test to find (an intermittent failure).
+        for (int i = 0; i < 600 && !pulls.idle(); i++) {
+            Thread.sleep(50);
+        }
         UcStubs.reset();
         Path received = dataDir.resolve("received");
         if (Files.exists(received)) {
