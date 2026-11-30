@@ -89,6 +89,22 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.screenshot({ path: out + '/referring-result.png', fullPage: true });
   await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row');
   ok('the receiving practice\'s list does not show the returned result as a new referral', (await p.locator('#inbox .work-row').count()) === 1);
+  // ---- the treating practice's own record of the visit: front desk and billing (UC07 interactions 3 and 5)
+  await p.click('#inbox .work-row'); await p.waitForSelector('#rec-tab-desk');
+  ok('the referral shows the asthma and the three medications it carried', (await p.locator('#chart .alerts').innerText()).includes('Medical history: Asthma') && (await p.locator('#chart .alerts').innerText()).includes('Medications: 3'));
+  await p.click('#rec-tab-desk'); await p.waitForSelector('#desk-consent');
+  const desk = await p.locator('#rec-panel-desk').innerText();
+  ok('the front desk sees coverage active, the benefits and limits, and the authorization on file',
+    desk.includes('Coverage active') && desk.includes('No annual dollar maximum') && desk.includes('$565.00') && desk.includes('1 per tooth per lifetime') && desk.includes('Authorization on file') && desk.includes('TX-DQ-PA-2026-061204'));
+  ok('the consent is shown as given by the guardian for the three procedures',
+    desk.includes('Consent on file') && desk.includes('Linda Castle') && desk.includes('D3320') && desk.includes('D2740') && desk.includes('The consent is from the guardian, not from the patient'));
+  await p.screenshot({ path: out + '/practice-desk.png', fullPage: true });
+  await p.click('#rec-tab-billing'); await p.waitForSelector('#rec-panel-billing .claim-block');
+  const bill = await p.locator('#rec-panel-billing').innerText();
+  ok('billing shows both practices\' claims with their charges and the authorization number on the restorative one',
+    (await p.locator('#rec-panel-billing .claim-block').count()) === 2 && bill.includes('$130.00') && bill.includes('$2,260.00') && bill.includes('$1,150.00')
+    && bill.includes('The authorization number on the claim is the one the plan issued') && bill.includes('None on this claim'));
+  await p.screenshot({ path: out + '/practice-billing.png', fullPage: true });
   await p.click('#role-developer'); await p.click('#tab-tests'); await p.click('#suite-receiving');
   await p.waitForFunction(() => document.querySelector('#suite-rail').textContent.includes('RCV-5'));
   ok('the developer\'s tests judge it on closing the loop', (await p.locator('#suite-rail').innerText()).includes('5/5'));

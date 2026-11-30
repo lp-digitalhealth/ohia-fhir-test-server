@@ -95,6 +95,9 @@ class SuiteTest {
         for (String[] f : OUTCOME_FILES) {
             r.add("facade.outcome.payloads." + f[0], () -> f[1]);
         }
+        r.add("facade.practice-record.data-base-url", () -> "http://127.0.0.1:" + OUTCOME_HOST.getAddress().getPort());
+        r.add("facade.practice-record.data-ref", () -> "outref");
+        r.add("facade.practice-record.bundle", () -> "interaction-05-bundle.json");
         r.add("facade.send.allow-http", () -> "true");
         r.add("facade.send.allow-private-targets", () -> "true");
     }
@@ -263,6 +266,16 @@ class SuiteTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText();
         assertFalse(json("/ode/tests/receiving/" + open).toString().contains("RCV-5.1"));
         mvc.perform(post("/ode/admin/load-sample?useCase=uc04a&interaction=4").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void thePracticesOwnVisitRecordIsServedBehindTheTokenAndKeptAfterTheFirstRead() throws Exception {
+        JsonNode record = json("/ode/practice/uc07/record");
+        assertEquals("Bundle", record.get("resourceType").asText());
+        String all = record.toString();
+        assertTrue(all.contains("consent-joe-castle-treatment") && all.contains("coverageeligibilityresponse-consult") && all.contains("eob-restorative-claims-sharing"));
+        assertTrue(Files.isRegularFile(dataDir.resolve("practice-record").resolve("uc07-outref.json")));
+        mvc.perform(get("/ode/practice/uc07/record")).andExpect(status().isUnauthorized());
     }
 
     @Test

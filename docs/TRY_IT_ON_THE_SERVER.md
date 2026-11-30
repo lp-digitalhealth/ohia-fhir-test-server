@@ -65,6 +65,9 @@ Choose **Referring practice** and open Joe Castle. Under **Send this referral**:
 ### A referral that came back
 In **Referring practice**, under **Results returned**, press **Load the UC07 result sample**. Joe Castle's closed referral opens: summary, treatment performed, follow-up plan, images, and the thank-you note in its own "Messages" block.
 
+### Front desk and billing
+Open Joe Castle in **Receiving practice**. **Eligibility & consent** shows the coverage check, benefits and limits, and Linda Castle's consent. **Billing** shows both practices' claims. If the alerts bar does not show "Medical history: Asthma", the server still holds the older referral: reload it with `POST /ode/admin/seed?useCase=uc07`, then load the sample again.
+
 ### The developer's Tests tab
 The Developer workspace opens on **Tests**. After you load the UC07 sample (above), choose **You send to us**: the sample shows as one test session with each test marked pass or skipped (the image-pull tests are skipped for the sample, because no sender was called). **Report** in the left rail gives one table; **Export CSV** downloads it for sharing. **We send to you** fills in once a referral has been sent to a registered tester (section 7). These tests are structural; they do not validate against FHIR profiles.
 

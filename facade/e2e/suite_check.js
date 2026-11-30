@@ -32,7 +32,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   ok('the rail shows each group with its count', (await p.locator('#suite-rail .rail-item').count()) === 6
     && (await p.locator('#suite-rail .rail-item').nth(1).textContent()).includes('5/5'));
   await p.locator('#suite-main details.test').first().locator('summary').click();
-  ok('opening a test shows what it checked', (await p.locator('#suite-main details.test').first().locator('.test-body').innerText()).includes('37 entries stored'));
+  ok('opening a test shows what it checked', (await p.locator('#suite-main details.test').first().locator('.test-body').innerText()).includes('41 entries stored'));
   await p.screenshot({ path: out + '/suite-receiving.png', fullPage: true });
   await p.locator('#suite-rail .rail-item').nth(4).click();
   ok('choosing a group shows only that group', (await p.locator('#suite-main .tgroup').count()) === 1 && (await p.locator('#suite-main').innerText()).includes('RCV-4.1'));

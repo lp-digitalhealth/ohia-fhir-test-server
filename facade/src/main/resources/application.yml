@@ -18,7 +18,7 @@ facade:
     # Raw file host of the data repository. The ref is a pinned commit, not a branch, so the
     # seeded data cannot change underneath us. Bump it deliberately when the data is updated.
     data-base-url: ${FACADE_SEED_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_SEED_DATA_REF:445d4ce7460c6e62000e275da84258c84bfa873d}
+    data-ref: ${FACADE_SEED_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
     package-path: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-01
   use-cases:
     uc04a:
@@ -111,7 +111,7 @@ facade:
     # referring practice), loaded from a PINNED commit of the data repository. The Bundle is cumulative, so it points at
     # the images of interactions 1 and 2 as well as its own post-treatment radiograph.
     data-base-url: ${FACADE_OUTCOME_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_OUTCOME_DATA_REF:37cfc21fd5584a6b208016a290754af06fb44a0e}
+    data-ref: ${FACADE_OUTCOME_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/interaction-04-bundle.json
     payloads:
       arex-entry-postop-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/arex-payloads/radiograph-postop.png
@@ -120,3 +120,10 @@ facade:
       arex-entry-pa-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-periapical.png
       arex-entry-pa-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-bitewing.png
       arex-entry-pa-narrative: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/clinical-note-pa-narrative.txt
+  practice-record:
+    # The treating practice's OWN record of the UC07 visit (interactions 3 and 5: eligibility re-check, guardian consent,
+    # both claims), for the front desk and billing views. It is not something a partner sends; it is read from a PINNED
+    # commit of the data repository on first use and kept on the data volume. Nothing here is written to HAPI.
+    data-base-url: ${FACADE_PRACTICE_RECORD_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_PRACTICE_RECORD_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
+    bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-05/interaction-05-bundle.json
