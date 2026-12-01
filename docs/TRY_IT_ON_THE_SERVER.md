@@ -68,6 +68,9 @@ In **Referring practice**, under **Results returned**, press **Load the UC07 res
 ### Front desk and billing
 Open Joe Castle in **Receiving practice**. **Eligibility & consent** shows the coverage check, benefits and limits, and Linda Castle's consent. **Billing** shows both practices' claims. If the alerts bar does not show "Medical history: Asthma", the server still holds the older referral: reload it with `POST /ode/admin/seed?useCase=uc07`, then load the sample again.
 
+### Prior authorization in UC03
+Open Timothy Jones in **Receiving practice** (load "UC03 through Connie" first) and choose **Authorization**: the Connecticut stand-in answers that D4341 needs authorization and shows the two parties that handle a request. In **Dental plan**, press **Load the Connecticut sample**; the request is approved, and Timothy's Authorization tab then shows both steps done.
+
 ### UC04a (teledentistry referral)
 In **Receiving practice**, under "Load a sample", press **UC04a**. Sarah Okonkwo opens with her two photos under Imaging. Her plan is Aetna, which this server does not play, so the Plan's record and Authorization tabs say "Not asked".
 

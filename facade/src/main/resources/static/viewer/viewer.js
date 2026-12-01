@@ -1160,7 +1160,7 @@
     tabs.lastChild.addEventListener('click', function () { if (!planAsked) { planAsked = true; loadPlanRecord(pPlan, f); } });
     var pAuth = tab('auth', 'Authorization');
     var authAsked = false;
-    tabs.lastChild.addEventListener('click', function () { if (!authAsked) { authAsked = true; loadAuthorization(pAuth, idx, f); } });
+    tabs.lastChild.addEventListener('click', function () { if (!authAsked) { authAsked = true; loadAuthorization(pAuth, idx, f, r); } });
     if (r.useCase === 'uc07') {
       var pDesk = tab('desk', 'Eligibility & consent');
       var deskAsked = false;
@@ -1360,26 +1360,46 @@
 
   var PRA = '/provider-access/fhir';
 
-  // This server stands in for ONE dental plan, the one in UC07. A patient covered by another plan has nobody to ask
-  // here, and asking the stand-in anyway would show an answer that plan never gave.
-  var PLAN_PLAYED = 'DentaQuest';
+  // This server stands in for a short list of plans (GET /ode/payer/plans). A patient covered by any other plan has
+  // nobody to ask here, and asking a stand-in anyway would show an answer that plan never gave.
+  var planRules = null;
 
-  function otherPlan(host, f, what) {
-    if (!f.payer || f.payer.toLowerCase().indexOf(PLAN_PLAYED.toLowerCase()) >= 0) { return false; }
+  function plansPlayed() {
+    if (!planRules) {
+      planRules = api('/ode/payer/plans').then(function (r) { return r.json(); });
+      planRules.catch(function () { planRules = null; });
+    }
+    return planRules;
+  }
+
+  function planFor(rules, f) {
+    var text = ((f.payer || '') + ' ' + (f.plan || '')).toLowerCase();
+    return rules.filter(function (p) { return p.payerMatch.some(function (w) { return text.indexOf(w.toLowerCase()) >= 0; }); })[0] || null;
+  }
+
+  function notAsked(host, f, what, why) {
     clear(host);
     var box = el('section', null, 'block');
     var head = el('div', null, 'block-head');
     head.appendChild(el('h3', what));
     head.appendChild(chip('Not asked', 'plain'));
     box.appendChild(head);
-    box.appendChild(el('p', 'This patient\u2019s plan is ' + f.payer + '. This server stands in for one plan only, ' + PLAN_PLAYED
-      + ' (UC07), so there is no plan here to ask and no question was sent. Open a ' + PLAN_PLAYED + ' member, such as Joe Castle, to see this tab at work.', 'pad'));
+    box.appendChild(el('p', why, 'pad'));
     host.appendChild(box);
-    return true;
   }
 
   function loadPlanRecord(host, f) {
-    if (otherPlan(host, f, 'The plan\u2019s record of this patient')) { return; }
+    plansPlayed().then(function (rules) {
+      var rule = planFor(rules, f);
+      if (!rule || rule.id !== 'dentaquest') {
+        notAsked(host, f, 'The plan\u2019s record of this patient', 'This patient\u2019s plan is ' + (f.payer || 'not named') + '. Reading what a plan already holds on a patient (Provider Access) is built for one plan only, DentaQuest (UC07), so no question was sent. Open a DentaQuest member, such as Joe Castle, to see this tab at work.');
+        return;
+      }
+      askPlanRecord(host, f);
+    }).catch(function (e) { clear(host); host.appendChild(el('p', e.message, 'message error pad')); });
+  }
+
+  function askPlanRecord(host, f) {
     clear(host);
     host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
     var calls = [];
@@ -1564,7 +1584,6 @@
   // the referred treatment needs authorization and what documentation it wants; both calls only read. The plan's
   // workspace lists the requests the plan has received and what a reviewer would have in front of them.
 
-  var CRD = '/cds-services/dentaquest-d3320-d2950-d2740-pa-check';
 
   function decisionChip(r) { return chip(r.outcome === 'complete' ? 'Approved' : (r.outcome || 'received'), r.outcome === 'complete' ? 'good' : 'calm'); }
 
@@ -1586,8 +1605,34 @@
     return box;
   }
 
-  function loadAuthorization(host, idx, f) {
-    if (otherPlan(host, f, 'Does this treatment need authorization?')) { return; }
+  function loadAuthorization(host, idx, f, r) {
+    clear(host);
+    host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
+    plansPlayed().then(function (rules) {
+      var rule = planFor(rules, f);
+      if (!rule) {
+        notAsked(host, f, 'Does this treatment need authorization?', 'This patient\u2019s plan is ' + (f.payer || 'not named') + '. This server stands in for ' + rules.map(function (p) { return p.label; }).join(' and ')
+          + ' only, so there is no plan here to ask and no question was sent.');
+        return null;
+      }
+      // UC03: the treatment is ordered at the dental visit, weeks after the referral, so the order is in the practice's
+      // own visit record, not in what the pediatrician sent.
+      if (r && r.useCase === 'uc03') {
+        return practiceRecordFor(idx, 'uc03').then(function (rec) {
+          var order = rec ? all(rec, 'ServiceRequest').filter(function (o) { return arr(obj(o.code).coding).some(function (c) { return rule.codes.indexOf(str(obj(c).code)) >= 0; }); })[0] : null;
+          if (!order) {
+            notAsked(host, f, 'Does this treatment need authorization?', 'The referral asks for an evaluation, which needs no authorization. A treatment order appears here after the dental visit; this practice has no visit record for this patient yet.');
+            return;
+          }
+          askAuthorization(host, rec, f, rule, order);
+        });
+      }
+      askAuthorization(host, idx, f, rule, all(idx, 'ServiceRequest')[0]);
+      return null;
+    }).catch(function (e) { clear(host); host.appendChild(el('p', e.message, 'message error pad')); });
+  }
+
+  function askAuthorization(host, idx, f, rule, order) {
     clear(host);
     host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
     var calls = [];
@@ -1600,14 +1645,14 @@
         return r.ok ? r.json() : null;
       });
     }
-    var order = all(idx, 'ServiceRequest')[0];
     var coverage = all(idx, 'Coverage')[0];
     var patient = all(idx, 'Patient')[0];
+    var asked = arr(obj(order).code && [obj(order).code].concat(arr(order.orderDetail))).reduce(function (a, c) { return a.concat(arr(obj(c).coding).map(function (x) { return str(obj(x).code); })); }, []).filter(Boolean);
     if (!order) { clear(host); host.appendChild(el('p', 'This referral carries no order to ask the plan about.', 'blank')); return; }
     var hook = { hook: 'order-sign', hookInstance: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : String(Date.now()),
       context: { userId: str(obj(arr(order.performer)[0]).reference) || 'Practitioner/unknown', patientId: str(obj(patient).id), draftOrders: { resourceType: 'Bundle', type: 'collection', entry: [{ resource: order }] } } };
     if (coverage) { hook.prefetch = { coverage: { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: coverage }] } }; }
-    send('POST', CRD, hook, 'application/json').then(function (answer) {
+    send('POST', '/cds-services/' + encodeURIComponent(rule.serviceId), hook, 'application/json').then(function (answer) {
       var cards = arr(obj(answer).cards);
       var info = {};
       arr(obj(answer).systemActions).forEach(function (a) {
@@ -1623,7 +1668,7 @@
         var q = null;
         arr(obj(pack).parameter).forEach(function (p) { if (str(obj(p).name) === 'PackageBundle') { q = obj(obj(arr(obj(obj(p).resource).entry)[0]).resource); } });
         return send('GET', '/ode/payer/prior-authorizations?memberId=' + encodeURIComponent(f.memberId || ''), undefined).then(function (onFile) {
-          renderAuthorization(host, f, { answered: !!answer, cards: cards, info: info, questionnaire: q, onFile: arr(onFile), calls: calls });
+          renderAuthorization(host, f, { answered: !!answer, cards: cards, info: info, questionnaire: q, onFile: arr(onFile), calls: calls, rule: rule, asked: asked });
         });
       });
     }).catch(function (e) { clear(host); host.appendChild(el('p', e.message, 'message error pad')); });
@@ -1643,7 +1688,23 @@
     bh.appendChild(el('h3', 'Does this treatment need authorization?'));
     bh.appendChild(chip(needs ? 'Authorization required' : 'No requirement returned', needs ? 'hot' : 'good'));
     box.appendChild(bh);
-    if (!needs) { box.appendChild(el('p', 'The plan returned no card for ' + (f.requested.map(function (p) { return p.code; }).join(', ') || 'this order') + '. This server’s plan has one rule, for D3320, D2950 and D2740.', 'empty pad')); }
+    if (!needs) { box.appendChild(el('p', 'The plan returned no card for ' + (d.asked.join(', ') || 'this order') + '. This server’s stand-in for ' + d.rule.label + ' has one rule, for ' + d.rule.codes.join(', ') + '.', 'empty pad')); }
+    if (d.rule.hops.length > 1) {
+      var track = el('section', null, 'block');
+      track.id = 'auth-hops';
+      var th = el('div', null, 'block-head');
+      th.appendChild(el('h3', 'Who handles a request for this plan'));
+      track.appendChild(th);
+      var approved = d.onFile.filter(function (x) { return x.plan === d.rule.id; })[0];
+      var stepsList = el('ul', null, 'steps pad');
+      d.rule.hops.forEach(function (hop, n) {
+        stepsList.appendChild(stepLine(approved ? 'pass' : 'none', hop, approved ? (n === d.rule.hops.length - 1 ? 'Approved, ' + approved.preAuthRef + ', ' + clock(approved.receivedAt) : clock(approved.receivedAt)) : 'No request submitted yet'));
+      });
+      track.appendChild(stepsList);
+      track.appendChild(el('p', 'This server plays both parties behind one address, so the hand-over between them is not an exchange you can test here.', 'pane-foot'));
+      host.appendChild(box);
+      host.appendChild(track);
+    }
     d.cards.forEach(function (c) {
       var card = el('div', null, 'cds-card');
       card.appendChild(el('p', str(obj(c).summary), 'cds-summary'));
@@ -1659,7 +1720,7 @@
       fact(dl, 'Recorded on the order', d.info.date ? 'yes, ' + d.info.date : 'no (the plan was not given the coverage)');
       box.appendChild(dl);
     }
-    host.appendChild(box);
+    if (d.rule.hops.length <= 1) { host.appendChild(box); }
 
     // ---- what the plan wants documented
     if (d.questionnaire) {
@@ -1753,6 +1814,7 @@
     dec.lastChild.appendChild(decisionChip(r));
     field(strip, 'Authorization number', r.preAuthRef);
     field(strip, 'Valid', clock(r.validFrom) + ' to ' + clock(r.validTo));
+    if (r.hops && r.hops.length) { field(strip, 'Handled by', r.hops.join('; then ')); }
     head.appendChild(strip);
     host.appendChild(head);
 
@@ -2755,15 +2817,16 @@
   // These two tabs show the treating practice's OWN record of the visit: the eligibility re-check, the guardian's
   // consent and the claims. No partner sends this. The server reads it from the prepared synthetic data.
 
-  var practiceRecord = null;
+  var practiceRecords = Object.create(null);
 
-  function practiceRecordFor(idx) {
-    if (!practiceRecord) {
-      practiceRecord = api('/ode/practice/uc07/record').then(function (r) { return r.json(); }).then(indexBundle);
-      practiceRecord.catch(function () { practiceRecord = null; });
+  function practiceRecordFor(idx, useCase) {
+    var uc = useCase || 'uc07';
+    if (!practiceRecords[uc]) {
+      practiceRecords[uc] = api('/ode/practice/' + uc + '/record').then(function (r) { return r.json(); }).then(indexBundle);
+      practiceRecords[uc].catch(function () { delete practiceRecords[uc]; });
     }
     var here = obj(all(idx, 'Patient')[0]);
-    return practiceRecord.then(function (rec) {
+    return practiceRecords[uc].then(function (rec) {
       var there = obj(all(rec, 'Patient')[0]);
       return str(here.id) && str(here.id) === str(there.id) ? rec : null;
     });
@@ -3778,7 +3841,8 @@
     token = '';
     storeToken('');
     $('token').value = '';
-    practiceRecord = null;
+    practiceRecords = Object.create(null);
+    planRules = null;
     outgoing = { open: '', mode: 'send', sent: Object.create(null) };
     clear($('outbox'));
     clear($('out'));
@@ -3851,6 +3915,14 @@
     }).catch(function (e) { say(e.message, true); }).then(function () { $('sample-uc07').disabled = false; });
   });
   $('pa-refresh').addEventListener('click', loadPaList);
+  $('pa-sample-ct').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    $('pa-sample-ct').disabled = true;
+    say('Loading this server\u2019s Connecticut sample prior authorization request...');
+    apiPost('/ode/admin/load-sample-pa?plan=ctdhp').then(function (r) { return r.json(); }).then(function (record) {
+      return loadPaList().then(function () { showPa(record.id); });
+    }).catch(function (e) { say(e.message, true); }).then(function () { $('pa-sample-ct').disabled = false; });
+  });
   $('pa-sample').addEventListener('click', function () {
     if (!token) { say('Enter the access token first.', true); return; }
     $('pa-sample').disabled = true;

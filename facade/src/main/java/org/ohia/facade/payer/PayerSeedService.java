@@ -42,6 +42,23 @@ public class PayerSeedService {
         return fetcher.fetch(strip(props.dataBaseUrl()) + "/" + props.dataRef() + "/" + strip(path), MAX_BYTES);
     }
 
+    /** A plan's Questionnaire, loaded on first need and kept. The second plan's published file has no url, so only its items are required. */
+    public JsonNode questionnaire(PlanRule rule) {
+        if (rule == PlanRule.DENTAQUEST) {
+            return questionnaire();
+        }
+        byte[] bytes = store.questionnaire(rule.id()).orElseGet(() -> {
+            byte[] fresh = fetch(props.ctdhpQuestionnaire());
+            JsonNode q = parse(fresh, "The Questionnaire");
+            if (!"Questionnaire".equals(q.path("resourceType").asText()) || !q.path("id").isTextual() || !q.path("item").isArray()) {
+                throw new BadDataException("The configured file is not a Questionnaire with an id and items.");
+            }
+            store.saveQuestionnaire(rule.id(), props.dataRef(), fresh);
+            return fresh;
+        });
+        return parse(bytes, "The stored Questionnaire");
+    }
+
     /** The Questionnaire, loaded on first need and kept. */
     public JsonNode questionnaire() {
         byte[] bytes = store.questionnaire().orElseGet(() -> {
@@ -62,7 +79,12 @@ public class PayerSeedService {
      * else, as a PAS request Bundle of type collection.
      */
     public PriorAuthService.Result loadSample() {
-        JsonNode source = parse(fetch(props.sampleBundle()), "The sample Bundle");
+        return loadSample(PlanRule.DENTAQUEST);
+    }
+
+    public PriorAuthService.Result loadSample(PlanRule rule) {
+        boolean first = rule == PlanRule.DENTAQUEST;
+        JsonNode source = parse(fetch(first ? props.sampleBundle() : props.ctdhpSampleBundle()), "The sample Bundle");
         if (!"Bundle".equals(source.path("resourceType").asText()) || !source.path("entry").isArray()) {
             throw new BadDataException("The sample file is not a Bundle.");
         }
@@ -84,8 +106,10 @@ public class PayerSeedService {
             }
         }
         Map<String, byte[]> documents = new HashMap<>();
-        props.samplePayloads().forEach((entryId, path) -> documents.put(entryId, fetch(path)));
-        questionnaire();
+        if (first) {
+            props.samplePayloads().forEach((entryId, path) -> documents.put(entryId, fetch(path)));
+        }
+        questionnaire(rule);
         return service.submitSample(request.toString(), documents);
     }
 

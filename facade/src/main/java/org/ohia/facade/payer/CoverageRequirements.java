@@ -42,13 +42,20 @@ public class CoverageRequirements {
 
     public ObjectNode discovery() {
         ObjectNode root = mapper.createObjectNode();
-        ObjectNode s = root.putArray("services").addObject();
+        ArrayNode services = root.putArray("services");
+        ObjectNode s = services.addObject();
         s.put("hook", "order-sign");
         s.put("id", SERVICE_ID);
         s.put("title", "Prior authorization check: root canal, build-up, crown (synthetic DentaQuest policy)");
         s.put("description", "Returns a card if the order carries D3320, D2950 or D2740, which need prior authorization with clinical notes and radiographs. A fixed test rule, not a real plan's policy.");
         ObjectNode prefetch = s.putObject("prefetch");
         prefetch.put("coverage", "Coverage?patient={{context.patientId}}");
+        ObjectNode ct = services.addObject();
+        ct.put("hook", "order-sign");
+        ct.put("id", PlanRule.CTDHP.serviceId());
+        ct.put("title", "Prior authorization check: scaling and root planing (synthetic Connecticut HUSKY dental policy)");
+        ct.put("description", "Returns a card if the order carries D4341, which needs prior authorization. Intake is by the plan's administrator and the decision by the state's fiscal agent; this server plays both. A fixed test rule, not a real plan's policy.");
+        ct.putObject("prefetch").put("coverage", "Coverage?patient={{context.patientId}}");
         return root;
     }
 
@@ -68,6 +75,11 @@ public class CoverageRequirements {
     }
 
     public ObjectNode evaluate(JsonNode request) {
+        return evaluate(request, PlanRule.DENTAQUEST, QUESTIONNAIRE);
+    }
+
+    /** @param questionnaire the canonical (or address) of the documentation questionnaire the card points at */
+    public ObjectNode evaluate(JsonNode request, PlanRule rule, String questionnaire) {
         if (request == null || !"order-sign".equals(request.path("hook").asText())) {
             throw new BadDataException("This service answers the order-sign hook only.");
         }
@@ -79,7 +91,7 @@ public class CoverageRequirements {
         List<JsonNode> affected = new ArrayList<>();
         for (JsonNode e : orders) {
             JsonNode order = e.path("resource");
-            List<String> hit = cdtCodes(order).stream().filter(NEEDS_AUTHORIZATION::contains).toList();
+            List<String> hit = cdtCodes(order).stream().filter(rule.codes()::contains).toList();
             if (!hit.isEmpty()) {
                 found.addAll(hit);
                 affected.add(order);
@@ -94,10 +106,10 @@ public class CoverageRequirements {
         card.put("uuid", UUID.randomUUID().toString());
         card.put("summary", "Prior authorization required: " + String.join(", ", found));
         card.put("indicator", "warning");
-        card.put("detail", "Prior authorization is required for " + String.join(", ", found) + " under this plan. Submit clinical notes documenting medical necessity and the radiographs "
-                + "with the request. Complete the documentation questionnaire: " + QUESTIONNAIRE + "\n\nSynthetic test policy; not a real plan's rule.");
+        card.put("detail", "Prior authorization is required for " + String.join(", ", found) + " under this plan. Submit " + rule.documents() + " "
+                + "with the request. Complete the documentation questionnaire: " + questionnaire + "\n\nSynthetic test policy; not a real plan's rule.");
         ObjectNode source = card.putObject("source");
-        source.put("label", "DentaQuest (OHIA test server playing the plan)");
+        source.put("label", rule.label() + " (OHIA test server playing the plan)");
 
         JsonNode coverage = request.path("prefetch").path("coverage");
         JsonNode first = "Bundle".equals(coverage.path("resourceType").asText()) ? coverage.path("entry").path(0).path("resource") : coverage;
@@ -114,7 +126,7 @@ public class CoverageRequirements {
                 parts.addObject().put("url", "pa-needed").put("valueCode", "auth-needed");
                 parts.addObject().put("url", "doc-needed").put("valueCode", "clinical");
                 parts.addObject().put("url", "doc-purpose").put("valueCode", "withpa");
-                parts.addObject().put("url", "questionnaire").put("valueCanonical", QUESTIONNAIRE);
+                parts.addObject().put("url", "questionnaire").put("valueCanonical", questionnaire);
                 parts.addObject().put("url", "date").put("valueDate", LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).toString());
                 parts.addObject().put("url", "coverage-assertion-id").put("valueString", UUID.randomUUID().toString());
                 ObjectNode action = actions.addObject();

@@ -104,11 +104,12 @@ public class PriorAuthService {
         String id = UUID.randomUUID().toString();
         LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
         String requestId = requestId(claim);
-        String number = SAMPLE_REQUEST.equals(requestId) ? SAMPLE_NUMBER : "TX-DQ-PA-TEST-" + id.substring(0, 8).toUpperCase();
-        String from = today.toString();
-        String to = today.plusDays(VALID_DAYS).toString();
         List<String> codes = new ArrayList<>();
         claim.get("item").forEach(i -> codes.add(i.path("productOrService").path("coding").path(0).path("code").asText("")));
+        PlanRule rule = PlanRule.forCodes(codes);
+        String number = rule.sampleRequestId().equals(requestId) ? rule.sampleNumber() : rule.numberPrefix() + id.substring(0, 8).toUpperCase();
+        String from = today.toString();
+        String to = today.plusDays(rule.validDays()).toString();
         String disposition = "Approved in full: " + String.join(", ", codes) + ". Authorization is not a guarantee of payment; payment depends on eligibility and benefits at the time of service.";
 
         ObjectNode response = claimResponse(claim, id, number, from, to, disposition);
@@ -144,13 +145,16 @@ public class PriorAuthService {
         if ("sample".equals(source)) {
             notes.add("This server's own sample request, loaded by an organizer. No practice submitted it, and its documents were copied from this server's files, not retrieved from a sender.");
         }
+        if (rule.hops().size() > 1) {
+            notes.add("Two parties handle a request for this plan: " + String.join("; then ", rule.hops()).toLowerCase() + ". This server plays both behind one address, so the hand-over between them is not an exchange you can test here.");
+        }
         if (entriesToFetch.isEmpty()) {
             notes.add("The request names no ARex manifest of supporting documents, so there was nothing to retrieve.");
         }
         List<PriorAuthStore.Document> docs = local == null ? List.of() : localDocuments(id, entriesToFetch, local);
         boolean wait = local == null && !entriesToFetch.isEmpty();
         PriorAuthStore.Record record = new PriorAuthStore.Record(id, clock.instant(), source, requestId, name(claim.path("patient"), patient), memberIds,
-                name(claim.path("provider"), practice), npi, codes, "complete", disposition, number, from, to, docs, wait ? "pending" : "complete", notes);
+                name(claim.path("provider"), practice), npi, codes, "complete", disposition, number, from, to, docs, wait ? "pending" : "complete", notes, rule.id(), rule.hops());
         store.saveFile(id, "request.json", body.getBytes(StandardCharsets.UTF_8));
         store.saveFile(id, "response.json", responseJson.getBytes(StandardCharsets.UTF_8));
         store.save(record);
@@ -335,7 +339,7 @@ public class PriorAuthService {
             notes.add("Retrieving the documents failed (" + e.getClass().getSimpleName() + "). The decision above was already sent.");
         }
         store.save(new PriorAuthStore.Record(pending.id(), pending.receivedAt(), pending.source(), pending.requestId(), pending.member(), pending.memberIds(), pending.practice(),
-                pending.practiceNpi(), pending.codes(), pending.outcome(), pending.disposition(), pending.preAuthRef(), pending.validFrom(), pending.validTo(), docs, "complete", notes));
+                pending.practiceNpi(), pending.codes(), pending.outcome(), pending.disposition(), pending.preAuthRef(), pending.validFrom(), pending.validTo(), docs, "complete", notes, pending.plan(), pending.hops()));
     }
 
     private static String name(JsonNode reference, JsonNode target) {
