@@ -1360,7 +1360,26 @@
 
   var PRA = '/provider-access/fhir';
 
+  // This server stands in for ONE dental plan, the one in UC07. A patient covered by another plan has nobody to ask
+  // here, and asking the stand-in anyway would show an answer that plan never gave.
+  var PLAN_PLAYED = 'DentaQuest';
+
+  function otherPlan(host, f, what) {
+    if (!f.payer || f.payer.toLowerCase().indexOf(PLAN_PLAYED.toLowerCase()) >= 0) { return false; }
+    clear(host);
+    var box = el('section', null, 'block');
+    var head = el('div', null, 'block-head');
+    head.appendChild(el('h3', what));
+    head.appendChild(chip('Not asked', 'plain'));
+    box.appendChild(head);
+    box.appendChild(el('p', 'This patient\u2019s plan is ' + f.payer + '. This server stands in for one plan only, ' + PLAN_PLAYED
+      + ' (UC07), so there is no plan here to ask and no question was sent. Open a ' + PLAN_PLAYED + ' member, such as Joe Castle, to see this tab at work.', 'pad'));
+    host.appendChild(box);
+    return true;
+  }
+
   function loadPlanRecord(host, f) {
+    if (otherPlan(host, f, 'The plan\u2019s record of this patient')) { return; }
     clear(host);
     host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
     var calls = [];
@@ -1568,6 +1587,7 @@
   }
 
   function loadAuthorization(host, idx, f) {
+    if (otherPlan(host, f, 'Does this treatment need authorization?')) { return; }
     clear(host);
     host.appendChild(el('p', 'Asking the plan...', 'empty pad'));
     var calls = [];
@@ -2905,6 +2925,15 @@
       host.appendChild(el('span', carried + '. Passed on unchanged: ' + route.entries + ' records.', 'muted route-note'));
     }).catch(function () { /* no strip is shown if the log cannot be read */ });
   }
+
+  $('sample-uc04a').addEventListener('click', function () {
+    if (!token) { say('Enter the access token first.', true); return; }
+    $('sample-uc04a').disabled = true;
+    say('Loading this server\u2019s UC04a sample referral...');
+    apiPost('/ode/admin/load-sample?useCase=uc04a').then(function (r) { return r.json(); }).then(function (receipt) {
+      return loadInbox().then(function () { openChart(receipt.id); });
+    }).catch(function (e) { say(e.message, true); }).then(function () { $('sample-uc04a').disabled = false; });
+  });
 
   $('sample-uc03').addEventListener('click', function () {
     if (!token) { say('Enter the access token first.', true); return; }

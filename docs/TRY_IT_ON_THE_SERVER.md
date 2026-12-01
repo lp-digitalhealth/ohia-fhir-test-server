@@ -47,7 +47,7 @@ Go to `https://HOST/viewer/`, paste the token, click **Load**.
 
 | Workspace | What to click | What you should see |
 |---|---|---|
-| **Receiving practice** | **Load the UC07 sample** (top of the list) | Joe Castle opens: referral, requested treatment (D3320, D2950, D2740), tooth chart with #4 marked, two radiographs under Imaging |
+| **Receiving practice** | **UC07** under "Load a sample" (top of the list) | Joe Castle opens: referral, requested treatment (D3320, D2950, D2740), tooth chart with #4 marked, two radiographs under Imaging |
 | Receiving practice, **Plan's record** tab | The tab, then **Load the plan's data** the first time | Three requested procedures "not in the plan's history", coverage from the plan, seven history lines with no dollar amounts, six calls listed |
 | **Dental plan** | Nothing more | One referral notice for Joe Castle; **Open** shows the referral it is about |
 | Receiving practice, **Authorization** tab | The tab | "Authorization required", the plan's card, the eight documentation questions, and "No request has been submitted" |
@@ -68,15 +68,18 @@ In **Referring practice**, under **Results returned**, press **Load the UC07 res
 ### Front desk and billing
 Open Joe Castle in **Receiving practice**. **Eligibility & consent** shows the coverage check, benefits and limits, and Linda Castle's consent. **Billing** shows both practices' claims. If the alerts bar does not show "Medical history: Asthma", the server still holds the older referral: reload it with `POST /ode/admin/seed?useCase=uc07`, then load the sample again.
 
+### UC04a (teledentistry referral)
+In **Receiving practice**, under "Load a sample", press **UC04a**. Sarah Okonkwo opens with her two photos under Imaging. Her plan is Aetna, which this server does not play, so the Plan's record and Authorization tabs say "Not asked".
+
 ### A referral through the HIE (UC03)
-In **Receiving practice**, press **Send the UC03 sample through Connie**. Timothy Jones opens, with a Route strip showing the pediatric practice, Connie and the dental health center. A partner sends its own by posting a referral Bundle to `/hie/connie/fhir` on this server with the access token.
+In **Receiving practice**, press **UC03 through Connie** under "Load a sample". Timothy Jones opens, with a Route strip showing the pediatric practice, Connie and the dental health center. A partner sends its own by posting a referral Bundle to `/hie/connie/fhir` on this server with the access token.
 
 ### The developer's Tests tab
 The Developer workspace opens on **Tests**. After you load the UC07 sample (above), choose **You send to us**: the sample shows as one test session with each test marked pass or skipped (the image-pull tests are skipped for the sample, because no sender was called). **Report** in the left rail gives one table; **Export CSV** downloads it for sharing. **We send to you** fills in once a referral has been sent to a registered tester (section 7). These tests are structural; they do not validate against FHIR profiles.
 
 ## 5. What the sample is, and is not
 
-**Load the UC07 sample** puts this server's own copy of the UC07 referral on the receiving side so the screens have a full record. It is not an exchange: no partner sent it and no images were pulled from a sender. The receipt says so, and the developer's check "the images could be asked for from the sender" reads "not checked". A referral a partner really sends appears in the same list and is checked in full.
+**UC07** under "Load a sample" puts this server's own copy of the UC07 referral on the receiving side so the screens have a full record. It is not an exchange: no partner sent it and no images were pulled from a sender. The receipt says so, and the developer's check "the images could be asked for from the sender" reads "not checked". A referral a partner really sends appears in the same list and is checked in full.
 
 ## 6. If something does not work
 
