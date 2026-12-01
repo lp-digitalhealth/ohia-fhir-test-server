@@ -28,12 +28,13 @@ public record PlanRule(String id, String label, List<String> payerMatch, String 
 
     /**
      * Connecticut HUSKY dental (UC03). There is no dental plan company: the plan's administrator (BeneCare) takes the
-     * request in and the state's fiscal agent (Gainwell) decides it. 92 days is the published sample's validity
+     * request in and assigns it, and the state's fiscal agent (Gainwell) approves it (owner, 2026-12-01). They are
+     * separate parties with separate addresses: see IntakeService. 92 days is the published sample's validity
      * (2026-05-28 to 2026-08-28).
      */
     public static final PlanRule CTDHP = new PlanRule("ctdhp", "CTDHP / HUSKY dental", List.of("Gainwell", "CTDHP", "HUSKY", "BeneCare"), "ctdhp-d4341-pa-check",
             Set.of("D4341"), "the periodontal risk assessment and the completed documentation questionnaire", "PA-REQ-2026-UC03-001", "CT-HUSKYB-PA-2026-00318",
-            "CT-HUSKYB-PA-TEST-", 92, List.of("Taken in by BeneCare, the plan's administrator", "Decided by Gainwell, the state's fiscal agent"));
+            "CT-HUSKYB-PA-TEST-", 92, List.of("Assigned by BeneCare, the plan's administrator", "Approved by Gainwell, the state's fiscal agent"));
 
     public static final List<PlanRule> ALL = List.of(DENTAQUEST, CTDHP);
 

@@ -347,13 +347,48 @@ class PayerStubTest {
         assertEquals("CT-HUSKYB-PA-2026-00318", record.get("preAuthRef").asText());
         assertEquals(2, record.get("hops").size());
         assertTrue(record.get("hops").get(0).asText().contains("BeneCare") && record.get("hops").get(1).asText().contains("Gainwell"));
-        assertTrue(record.get("notes").toString().contains("plays both behind one address"));
+        assertTrue(record.get("hops").get(0).asText().contains("BC-ASSIGN-"));
+        assertTrue(record.get("notes").toString().contains("separate addresses"));
         assertEquals(java.time.LocalDate.parse(record.get("validFrom").asText()).plusDays(92).toString(), record.get("validTo").asText());
         assertEquals(List.of("D4341", "D4341"), M.convertValue(record.get("codes"), List.class));
         // the first plan's sample is unchanged, and an unknown plan is refused
         assertEquals("dentaquest", loadSample().get("plan").asText());
         mvc.perform(post("/ode/admin/load-sample-pa?plan=other").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
         assertEquals(2, M.readTree(mvc.perform(get("/ode/payer/plans").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).size());
+    }
+
+    @Test
+    void beneCareAssignsARequestAndGainwellApprovesItAtSeparateAddresses() throws Exception {
+        String request = new String(fixture("uc03-interaction-03-bundle.json"), java.nio.charset.StandardCharsets.UTF_8);
+        var response = mvc.perform(post("/payer/benecare/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(request))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String number = response.getHeader("X-Assignment");
+        assertTrue(number.startsWith("BC-ASSIGN-"));
+        assertTrue(response.getContentAsString().contains("ClaimResponse") && response.getContentAsString().contains("CT-HUSKYB-PA-2026-00318"));
+        // BeneCare's own log holds the assignment; the decision record is Gainwell's and names the assignment
+        JsonNode assignment = M.readTree(mvc.perform(get("/ode/payer/assignments").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).get(0);
+        assertEquals(number, assignment.get("number").asText());
+        assertEquals("this server's Gainwell seat", assignment.get("assignedTo").asText());
+        JsonNode record = M.readTree(mvc.perform(get("/ode/payer/prior-authorizations/" + response.getHeader("X-Prior-Authorization-Record")).header("Authorization", AUTH))
+                .andReturn().getResponse().getContentAsString());
+        assertTrue(record.get("hops").get(0).asText().contains(number));
+        assertTrue(record.get("hops").get(1).asText().startsWith("Approved by Gainwell"));
+
+        // straight to Gainwell (a partner playing BeneCare would do this): approved, and the record says BeneCare here did not assign it
+        var direct = mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(request))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        JsonNode straight = M.readTree(mvc.perform(get("/ode/payer/prior-authorizations/" + direct.getHeader("X-Prior-Authorization-Record")).header("Authorization", AUTH))
+                .andReturn().getResponse().getContentAsString());
+        assertTrue(straight.get("hops").get(0).asText().startsWith("Not assigned by BeneCare"));
+        assertEquals(1, M.readTree(mvc.perform(get("/ode/payer/assignments").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).size());
+
+        // each party takes its own plan's requests only, and both need the token
+        String other = partnerRequest().toString();
+        mvc.perform(post("/payer/benecare/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(other)).andExpect(status().isBadRequest());
+        mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(other)).andExpect(status().isBadRequest());
+        mvc.perform(post("/payer/benecare/fhir/Claim/$submit").contentType("application/fhir+json").content(request)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").contentType("application/fhir+json").content(request)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/ode/payer/assignments")).andExpect(status().isUnauthorized());
     }
 
     private static Path tempDir() {

@@ -1698,10 +1698,12 @@
       var approved = d.onFile.filter(function (x) { return x.plan === d.rule.id; })[0];
       var stepsList = el('ul', null, 'steps pad');
       d.rule.hops.forEach(function (hop, n) {
-        stepsList.appendChild(stepLine(approved ? 'pass' : 'none', hop, approved ? (n === d.rule.hops.length - 1 ? 'Approved, ' + approved.preAuthRef + ', ' + clock(approved.receivedAt) : clock(approved.receivedAt)) : 'No request submitted yet'));
+        var last = n === d.rule.hops.length - 1;
+        stepsList.appendChild(stepLine(approved ? 'pass' : 'none', approved && approved.hops[n] ? approved.hops[n] : hop,
+          approved ? (last ? 'Authorization ' + approved.preAuthRef + ', ' + clock(approved.receivedAt) : clock(approved.receivedAt)) : 'No request submitted yet'));
       });
       track.appendChild(stepsList);
-      track.appendChild(el('p', 'This server plays both parties behind one address, so the hand-over between them is not an exchange you can test here.', 'pane-foot'));
+      track.appendChild(el('p', 'Two separate parties, each with its own address on this server: a practice sends the request to BeneCare (/payer/benecare/fhir), which assigns it and hands it to Gainwell (/payer/gainwell/fhir), which approves it. A partner can stand in for either one.', 'pane-foot'));
       host.appendChild(box);
       host.appendChild(track);
     }

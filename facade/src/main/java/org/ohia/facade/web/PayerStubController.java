@@ -15,6 +15,7 @@ import org.ohia.facade.common.UpstreamException;
 import org.ohia.facade.config.FacadeProperties;
 import org.ohia.facade.payer.CoverageRequirements;
 import org.ohia.facade.payer.PayerSeedService;
+import org.ohia.facade.payer.IntakeService;
 import org.ohia.facade.payer.PlanRule;
 import org.ohia.facade.payer.PriorAuthService;
 import org.ohia.facade.payer.PriorAuthStore;
@@ -54,9 +55,12 @@ public class PayerStubController {
     private final PriorAuthStore store;
     private final ObjectMapper mapper;
     private final String statement;
+    private final IntakeService intake;
     private final String base;
 
-    public PayerStubController(CoverageRequirements crd, PayerSeedService seed, PriorAuthService pas, PriorAuthStore store, ObjectMapper mapper, FacadeProperties props) {
+    public PayerStubController(CoverageRequirements crd, PayerSeedService seed, PriorAuthService pas, PriorAuthStore store, ObjectMapper mapper, FacadeProperties props,
+            IntakeService intake) {
+        this.intake = intake;
         this.crd = crd;
         this.seed = seed;
         this.pas = pas;
@@ -201,6 +205,60 @@ public class PayerStubController {
         } catch (BadDataException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", e.getMessage()).toString());
         }
+    }
+
+    /**
+     * BeneCare's address (UC03): takes a Connecticut HUSKY dental request in, assigns it and hands it to Gainwell. The
+     * answer is Gainwell's, relayed. {@code X-Assignment} is BeneCare's number for it.
+     */
+    @PostMapping("/payer/benecare/fhir/Claim/$submit")
+    public ResponseEntity<String> benecare(HttpServletRequest request) throws IOException {
+        try {
+            IntakeService.Handed handed = intake.assign(body(request));
+            IntakeService.Assignment a = handed.assignment();
+            if (!"assigned".equals(a.outcome())) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(FHIR_JSON).header("X-Assignment", a.number())
+                        .body(outcomeBody("error", "transient", "BeneCare assigned the request (" + a.number() + ") but Gainwell did not accept it: " + a.outcome() + ".").toString());
+            }
+            String answer = handed.responseBundle() != null ? handed.responseBundle()
+                    : outcomeBody("information", "informational", "BeneCare assigned the request (" + a.number() + ") and Gainwell accepted it. Gainwell's answer was too long to relay here.").toString();
+            ResponseEntity.BodyBuilder b = ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Assignment", a.number());
+            if (a.recordId() != null) {
+                b.header("X-Prior-Authorization-Record", a.recordId());
+            }
+            return b.body(answer);
+        } catch (BadDataException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", e.getMessage()).toString());
+        }
+    }
+
+    /** Gainwell's address (UC03): approves a Connecticut HUSKY dental request. BeneCare hands requests here; a partner playing BeneCare can too. */
+    @PostMapping("/payer/gainwell/fhir/Claim/$submit")
+    public ResponseEntity<String> gainwell(HttpServletRequest request) throws IOException {
+        try {
+            String body = body(request);
+            JsonNode claim = null;
+            for (JsonNode e : mapper.readTree(body).path("entry")) {
+                claim = claim == null && "Claim".equals(e.path("resource").path("resourceType").asText()) ? e.get("resource") : claim;
+            }
+            List<String> codes = new java.util.ArrayList<>();
+            (claim == null ? mapper.createArrayNode() : claim.path("item")).forEach(i -> codes.add(i.path("productOrService").path("coding").path(0).path("code").asText("")));
+            if (claim != null && PlanRule.forCodes(codes) != PlanRule.CTDHP) {
+                throw new BadDataException("Gainwell approves requests for the Connecticut HUSKY dental plan only.");
+            }
+            PriorAuthService.Result result = pas.submit(body);
+            return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Prior-Authorization-Record", result.id()).body(result.responseBundle());
+        } catch (BadDataException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", e.getMessage()).toString());
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", "The body is not valid JSON.").toString());
+        }
+    }
+
+    /** BeneCare's assignments, newest first. */
+    @GetMapping("/ode/payer/assignments")
+    public ResponseEntity<List<IntakeService.Assignment>> assignments(@RequestParam(defaultValue = "50") int limit) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").body(intake.recent(Math.max(1, Math.min(limit, 200))));
     }
 
     // ------------------------------------------------------------------ for the page and the organizer

@@ -35,7 +35,7 @@ public class PayerTokenFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        boolean fhir = path.equals(FHIR) || path.startsWith(FHIR + "/");
+        boolean fhir = path.equals(FHIR) || path.startsWith(FHIR + "/") || path.startsWith("/payer/benecare/") || path.startsWith("/payer/gainwell/");
         boolean cds = path.equals(CDS) || path.startsWith(CDS + "/");
         if (!fhir && !cds) {
             return true;

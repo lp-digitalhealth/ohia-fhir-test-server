@@ -73,7 +73,16 @@ public class PriorAuthService {
         return decide(body, "sample", localDocuments);
     }
 
+    /** A request BeneCare took in and assigned to this server's Gainwell seat. {@code assignment} is BeneCare's line for the record. */
+    public Result decideAssigned(String body, String source, Map<String, byte[]> local, String assignment) {
+        return decide(body, source, local, assignment);
+    }
+
     private Result decide(String body, String source, Map<String, byte[]> local) {
+        return decide(body, source, local, null);
+    }
+
+    private Result decide(String body, String source, Map<String, byte[]> local, String assignment) {
         JsonNode bundle;
         try {
             bundle = mapper.readTree(body);
@@ -145,8 +154,12 @@ public class PriorAuthService {
         if ("sample".equals(source)) {
             notes.add("This server's own sample request, loaded by an organizer. No practice submitted it, and its documents were copied from this server's files, not retrieved from a sender.");
         }
-        if (rule.hops().size() > 1) {
-            notes.add("Two parties handle a request for this plan: " + String.join("; then ", rule.hops()).toLowerCase() + ". This server plays both behind one address, so the hand-over between them is not an exchange you can test here.");
+        List<String> hops = rule.hops();
+        if (rule == PlanRule.CTDHP) {
+            hops = List.of(assignment != null ? assignment : "Not assigned by BeneCare on this server: the request was sent straight to Gainwell", rule.hops().get(1));
+            notes.add(assignment != null
+                    ? "BeneCare and Gainwell are separate parties with separate addresses on this server. BeneCare took this request in and assigned it; Gainwell approved it. Both seats were played by this server, so the hand-over between them happened inside it."
+                    : "This request came straight to Gainwell's address. In the Connecticut plan a request goes to BeneCare first, which assigns it.");
         }
         if (entriesToFetch.isEmpty()) {
             notes.add("The request names no ARex manifest of supporting documents, so there was nothing to retrieve.");
@@ -154,7 +167,7 @@ public class PriorAuthService {
         List<PriorAuthStore.Document> docs = local == null ? List.of() : localDocuments(id, entriesToFetch, local);
         boolean wait = local == null && !entriesToFetch.isEmpty();
         PriorAuthStore.Record record = new PriorAuthStore.Record(id, clock.instant(), source, requestId, name(claim.path("patient"), patient), memberIds,
-                name(claim.path("provider"), practice), npi, codes, "complete", disposition, number, from, to, docs, wait ? "pending" : "complete", notes, rule.id(), rule.hops());
+                name(claim.path("provider"), practice), npi, codes, "complete", disposition, number, from, to, docs, wait ? "pending" : "complete", notes, rule.id(), hops);
         store.saveFile(id, "request.json", body.getBytes(StandardCharsets.UTF_8));
         store.saveFile(id, "response.json", responseJson.getBytes(StandardCharsets.UTF_8));
         store.save(record);

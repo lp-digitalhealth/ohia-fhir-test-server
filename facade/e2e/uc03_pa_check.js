@@ -30,14 +30,14 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#role-payer'); await p.click('#pa-sample-ct');
   await p.waitForFunction(() => document.querySelector('#pa-detail').textContent.includes('CT-HUSKYB-PA-2026-00318'), null, { timeout: 60000 });
   const plan = await flat('#pa-detail');
-  ok('the plan\'s side shows the request approved with the published number, taken in by one party and decided by the other',
-    plan.includes('Timothy') && plan.includes('D4341') && plan.includes('BeneCare') && plan.includes('Gainwell') && plan.includes('plays both behind one address'), plan.slice(0, 400));
+  ok('the plan\'s side shows the request assigned by BeneCare and approved by Gainwell, with the published number',
+    plan.includes('Timothy') && plan.includes('D4341') && plan.includes('BeneCare') && plan.includes('Gainwell') && plan.includes('BC-ASSIGN-') && plan.includes('separate addresses'), plan.slice(0, 400));
   await p.screenshot({ path: out + '/uc03-pa-plan.png', fullPage: true });
 
   await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row'); await p.click('#inbox .work-row');
   await p.waitForSelector('#rec-tab-auth'); await p.click('#rec-tab-auth');
   await p.waitForFunction(() => (document.querySelector('#auth-hops') || {}).textContent && document.querySelector('#auth-hops').textContent.includes('CT-HUSKYB-PA-2026-00318'), null, { timeout: 30000 }).catch(() => {});
-  ok('back at the practice, the request shows as taken in and approved', (await flat('#auth-hops')).includes('Approved, CT-HUSKYB-PA-2026-00318') && (await p.locator('#auth-hops .mark-pass').count()) === 2, await flat('#auth-hops'));
+  ok('back at the practice, the request shows as assigned, then approved', (await flat('#auth-hops')).includes('Authorization CT-HUSKYB-PA-2026-00318') && (await flat('#auth-hops')).includes('BC-ASSIGN-') && (await flat('#auth-hops')).includes('Approved by Gainwell') && (await p.locator('#auth-hops .mark-pass').count()) === 2, await flat('#auth-hops'));
   await p.screenshot({ path: out + '/uc03-pa-practice.png', fullPage: true });
   ok('no script errors', errs.length === 0, errs.join(' ; '));
   await b.close();

@@ -26,8 +26,10 @@ public class PayerSeedService {
     private final PriorAuthStore store;
     private final PriorAuthService service;
     private final ObjectMapper mapper;
+    private final IntakeService intake;
 
-    public PayerSeedService(PayerProperties props, RemoteFetcher fetcher, PriorAuthStore store, PriorAuthService service, ObjectMapper mapper) {
+    public PayerSeedService(PayerProperties props, RemoteFetcher fetcher, PriorAuthStore store, PriorAuthService service, ObjectMapper mapper, IntakeService intake) {
+        this.intake = intake;
         this.props = props;
         this.fetcher = fetcher;
         this.store = store;
@@ -110,6 +112,15 @@ public class PayerSeedService {
             props.samplePayloads().forEach((entryId, path) -> documents.put(entryId, fetch(path)));
         }
         questionnaire(rule);
+        if (!first) {
+            // the Connecticut sample goes the way a practice's request does: to BeneCare, which assigns it to Gainwell
+            IntakeService.Handed handed = intake.assign(request.toString(), "sample", documents);
+            if (handed.assignment().recordId() == null) {
+                throw new BadDataException("The sample was assigned to the registered tester " + handed.assignment().assignedTo() + " (" + handed.assignment().outcome()
+                        + "), so there is no decision on this server to show.");
+            }
+            return new PriorAuthService.Result(handed.assignment().recordId(), handed.responseBundle());
+        }
         return service.submitSample(request.toString(), documents);
     }
 
