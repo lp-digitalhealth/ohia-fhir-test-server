@@ -362,6 +362,14 @@
         button.setAttribute('aria-label', 'Enlarge ' + item.label);
         var img = document.createElement('img');
         img.alt = 'Image ' + item.label;
+        // say how big the picture really is: a thumbnail stretches a tiny placeholder into a large flat square
+        img.addEventListener('load', function () {
+          var w = img.naturalWidth;
+          var h = img.naturalHeight;
+          if (!w || !h) { return; }
+          var size = el('span', ' ' + w + ' \u00D7 ' + h + ' pixels' + (w < 64 && h < 64 ? '. Very small: shown enlarged; it is likely a placeholder, not a photograph.' : ''), w < 64 && h < 64 ? 'thumb-size small-image' : 'thumb-size');
+          caption.appendChild(size);
+        });
         img.src = item.url;
         button.appendChild(img);
         button.addEventListener('click', function () { openLightbox(items, index, button); });
