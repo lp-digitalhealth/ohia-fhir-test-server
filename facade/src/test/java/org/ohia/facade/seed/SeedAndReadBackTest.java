@@ -132,14 +132,26 @@ class SeedAndReadBackTest {
                 .andExpect(status().isConflict());
     }
 
-    /** Control: the read-back must really come from HAPI, so a resource HAPI lost makes it fail. */
+    /**
+     * Control: the package comes from this server's own copy, not from HAPI, so it is whole even after HAPI has lost
+     * or changed a resource (which happens on a shared server: use cases share ids and partners write to the same store).
+     */
     @Test
-    void readBackFailsLoudlyWhenHapiLostAResource() throws Exception {
+    void thePackageIsStillWholeWhenHapiLostAResource() throws Exception {
         mvc.perform(post("/ode/admin/seed").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk());
         assertNotNull(UcStubs.hapiStore.remove("ServiceRequest/servicerequest-referral"));
         mvc.perform(get("/ode/package/bundle").header("Authorization", "Bearer " + TOKEN))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("ServiceRequest/servicerequest-referral")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entry.length()").value(37));
+    }
+
+    /** A package seeded by a build that kept no copy of the Bundle counts as not seeded, so it is fetched again. */
+    @Test
+    void aPackageSeededWithoutItsBundleCountsAsNotSeeded() throws Exception {
+        mvc.perform(post("/ode/admin/seed").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk());
+        java.nio.file.Files.delete(dataDir.resolve("package").resolve("uc07-i1-bundle.json"));
+        mvc.perform(get("/ode/package").header("Authorization", "Bearer " + TOKEN)).andExpect(jsonPath("$.seeded").value(false));
+        mvc.perform(get("/ode/package/bundle").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isConflict());
     }
 
     @Test

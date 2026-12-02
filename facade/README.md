@@ -12,7 +12,7 @@ How it was built, step by step (for anyone who wants to repeat or adapt it): `do
 | Path | Who may call | What |
 |---|---|---|
 | `POST /ode/admin/seed` | organizer (shared token) | Loads the UC07 interaction-1 package into HAPI from the data repo at a **pinned commit**. Verifies both ARex image digests first; changes nothing if anything is wrong. Idempotent. |
-| `GET /ode/package`, `GET /ode/package/bundle` | organizer | What is seeded; the package read back from HAPI. |
+| `GET /ode/package`, `GET /ode/package/bundle` | organizer | What is seeded; the package from this server's own stored copy (not read back from HAPI since 2026-12-02). |
 | `POST /ode/send` | organizer | Sends the referral to a registered tester: one transaction Bundle POSTed to the tester's FHIR base URL. Body: `{"clientId", "targetBaseUrl", "targetBearerToken"?}`. |
 | `GET /ode/sends`, `GET /ode/sends/{id}` | organizer | Delivery log. |
 | `GET /ode/manifests/{id}`, `POST /ode/manifests/{id}/retract` | organizer | Inspect, or withdraw, a sent ARex manifest. |
@@ -26,7 +26,7 @@ How it was built, step by step (for anyone who wants to repeat or adapt it): `do
 
 ## What each send does
 
-Every send is a separate referral. The facade reads the seeded package **back out of HAPI**, makes a copy for this send, and posts it:
+Every send is a separate referral. The facade takes **its own stored copy** of the seeded package (not a read-back from HAPI, which other use cases and partners also write to), makes a copy for this send, and posts it:
 
 - The 22 interaction resources (referral, task, imaging, notes, communication, provenance, ARex manifest and entries) get new ids ending in a short send id, and the referral id becomes `REF-2026-UC07-001-<send id>`. The 15 stable resources (organizations, practitioners, patient, coverage, ...) keep their authored ids.
 - ARex content URLs are rewritten to this server (`<PUBLIC_BASE_URL>/arex/Binary/<opaque id>`), and the manifest gets a fresh expiry (default 30 days; the authored one was already in the past).

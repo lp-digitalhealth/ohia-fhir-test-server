@@ -174,14 +174,19 @@ class SendEndToEndTest {
         assertEquals(null, receiver.received.get(0).authorization(), "no token configured means no Authorization header");
     }
 
-    /** Control: what is sent must come from HAPI, not from files. */
+    /**
+     * Control: what is sent is this server's own copy of the prepared referral, whatever the shared HAPI store has
+     * come to hold. (It was the other way round until 2026-12-02, when a UC07 sample on the live server was found
+     * carrying another use case's referral: use cases share resource ids and partners write to the same store.)
+     */
     @Test
-    void sendsWhatHapiHoldsNotWhatWasSeeded() throws Exception {
+    void sendsWhatWasSeededWhateverHapiHasComeToHold() throws Exception {
         seed();
         ObjectNode sr = (ObjectNode) UcStubs.hapiStore.get("ServiceRequest/servicerequest-referral");
-        sr.put("patientInstruction", "MARKER-FROM-HAPI-4711");
+        sr.put("patientInstruction", "MARKER-FROM-ANOTHER-WRITER-4711");
         send(sendJson("tester-a", receiver.baseUrl(), null)).andExpect(status().isOk());
-        assertTrue(receiver.received.get(0).body().contains("MARKER-FROM-HAPI-4711"));
+        assertFalse(receiver.received.get(0).body().contains("MARKER-FROM-ANOTHER-WRITER-4711"));
+        assertTrue(receiver.received.get(0).body().contains("REF-2026-UC07-001"));
     }
 
     @Test
