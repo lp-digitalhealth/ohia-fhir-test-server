@@ -320,7 +320,7 @@ public class PayerStubController {
             return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/plain;charset=UTF-8")).header(HttpHeaders.CACHE_CONTROL, "no-store")
                     .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CONTENT_DISPOSITION, "inline").body(bytes);
         }
-        return ImageResponse.of(bytes, doc.viewable(), fileKey);
+        return doc.viewable() ? ImageResponse.of(bytes, true, fileKey) : ImageResponse.attachment(bytes, doc.declaredContentType(), fileKey);
     }
 
     private ResponseEntity<JsonNode> fhir(HttpStatus status, JsonNode body) {

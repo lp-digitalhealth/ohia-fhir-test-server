@@ -295,8 +295,15 @@ public class ArexClient {
             run.finding("DIGEST_MISMATCH", "arex-9", ref.entryId() + ": declared " + ref.sha256() + ", computed " + actual + ". Not saved.");
             return new ObjectResult(ref.entryId(), ref.url(), "digest-mismatch", r.bytes.length, actual, r.contentType);
         }
-        if (ref.contentType() == null || !ref.contentType().startsWith("image/")) {
-            run.finding("CONTENT_TYPE_NOT_IMAGE", "local safety rule", ref.entryId() + " declares '" + ref.contentType() + "', not an image; stored and offered as a download, never shown inline.");
+        // An attachment need not be an image: a PDF or a plain-text note is an ordinary document and is no finding.
+        // Only what the bytes do not bear out is reported.
+        String real = org.ohia.facade.receive.Attachments.sniff(r.bytes, ref.contentType());
+        String declared = ref.contentType() == null ? null : ref.contentType().split(";")[0].trim().toLowerCase();
+        if (real == null) {
+            run.finding("ATTACHMENT_KIND_NOT_RECOGNISED", "local safety rule", ref.entryId() + " declares '" + ref.contentType()
+                    + "'; its bytes are not a JPEG, PNG, PDF or plain text. Stored and offered as a download, never opened by the page.");
+        } else if (declared != null && !declared.equals(real)) {
+            run.finding("CONTENT_TYPE_MISMATCH", "local safety rule", ref.entryId() + " declares '" + ref.contentType() + "' but its bytes are " + real + ". It is handled as " + real + ".");
         }
         run.step("object " + ref.entryId(), true, r.bytes.length + " bytes, sha-256 verified");
         return new ObjectResult(ref.entryId(), ref.url(), "saved", r.bytes.length, actual, r.contentType);

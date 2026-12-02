@@ -193,9 +193,9 @@
     });
     host.appendChild(ul);
 
-    host.appendChild(el('h3', 'Images'));
+    host.appendChild(el('h3', 'Attachments'));
     if (!r.objects.length) {
-      host.appendChild(el('p', 'No content objects.', 'empty'));
+      host.appendChild(el('p', 'No attachments.', 'empty'));
     } else {
       var wrap = el('div', null, 'scroll');
       var table = el('table');
@@ -203,12 +203,13 @@
       var manifests = {};
       r.objects.forEach(function (o) { if (o.manifestId) { manifests[o.manifestId] = true; } });
       var several = Object.keys(manifests).length > 1;
-      (several ? ['Entry', 'Manifest', 'Result', 'Bytes', 'SHA-256 (computed)'] : ['Entry', 'Result', 'Bytes', 'SHA-256 (computed)']).forEach(function (h) { head.appendChild(el('th', h)); });
+      (several ? ['Entry', 'Manifest', 'Kind', 'Result', 'Bytes', 'SHA-256 (computed)'] : ['Entry', 'Kind', 'Result', 'Bytes', 'SHA-256 (computed)']).forEach(function (h) { head.appendChild(el('th', h)); });
       table.appendChild(head);
       r.objects.forEach(function (o) {
         var row = el('tr');
         row.appendChild(el('td', o.entryId, 'mono'));
         if (several) { row.appendChild(el('td', o.manifestId || '', 'mono')); }
+        row.appendChild(el('td', kindLabel(o) || (o.declaredContentType || '')));
         var s = el('td');
         s.appendChild(statusBadge(o.status));
         row.appendChild(s);
@@ -219,13 +220,16 @@
       wrap.appendChild(table);
       host.appendChild(wrap);
 
-      var files = r.objects.filter(function (o) { return o.status === 'saved' && !o.viewable && o.fileKey; });
+      var files = r.objects.filter(function (o) { return o.status === 'saved' && !isImageObject(o) && o.fileKey; });
       if (files.length) {
-        host.appendChild(el('h3', 'Other files'));
-        host.appendChild(el('p', 'These are not images, so they are not shown here. Download one to open it on your own computer.', 'note'));
-        var list = el('p', null, 'row');
-        files.forEach(function (o) { list.appendChild(downloadButton(r.id, o)); });
-        host.appendChild(list);
+        host.appendChild(el('h3', 'Documents'));
+        host.appendChild(el('p', 'Attachments that are not images. A PDF or a text file opens in a new tab; any other kind of file is downloaded.', 'note'));
+        files.forEach(function (o) {
+          var line = el('p', null, 'row');
+          line.appendChild(attachmentButton(r.id, o));
+          line.appendChild(el('span', o.entryId + ' (' + (kindLabel(o) || 'File') + ', ' + o.bytes + ' bytes)', 'mono'));
+          host.appendChild(line);
+        });
       }
       var thumbs = el('div', null, 'thumbs');
       host.appendChild(thumbs);
@@ -258,6 +262,54 @@
     if (type === 'application/pdf') { return '.pdf'; }
     if (type === 'text/plain') { return '.txt'; }
     return '.bin';
+  }
+
+  // A collected attachment is not always an image: it can be a document such as a PDF report or a plain-text note.
+  // The server says what each one is (kind: image, pdf, text or other), decided from its bytes.
+  function isImageObject(o) {
+    if (o.kind) { return o.kind === 'image'; }
+    return !!o.viewable || /^image\//.test(o.declaredContentType || '');
+  }
+
+  function kindLabel(o) {
+    return o.kind === 'image' ? 'Image' : o.kind === 'pdf' ? 'PDF document' : o.kind === 'text' ? 'Text document' : o.kind === 'other' ? 'File' : '';
+  }
+
+  // Opens a PDF or a text attachment in a new tab, in the browser's own viewer. The file is fetched with the token and
+  // only opened if the server, having looked at the bytes, says it is a PDF or plain text; anything else is saved.
+  function openAttachment(path, name) {
+    var tab = window.open('', '_blank');
+    return fetch(path, { headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' }).then(function (resp) {
+      if (!resp.ok) { throw new Error('The server answered ' + resp.status + '.'); }
+      var type = (resp.headers.get('Content-Type') || '').split(';')[0].trim();
+      return resp.blob().then(function (blob) { return { blob: blob, type: type }; });
+    }).then(function (x) {
+      var safe = x.type === 'application/pdf' || x.type === 'text/plain';
+      var url = URL.createObjectURL(new Blob([x.blob], { type: safe ? x.type : 'application/octet-stream' }));
+      if (safe && tab) {
+        tab.location = url;
+      } else {
+        if (tab) { tab.close(); }
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = name + (x.type === 'application/pdf' ? '.pdf' : x.type === 'text/plain' ? '.txt' : '.bin');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }).catch(function (e) { if (tab) { tab.close(); } say(e.message, true); });
+  }
+
+  function attachmentButton(receiptId, o) {
+    var open = o.kind === 'pdf' || o.kind === 'text';
+    var b = el('button', open ? 'Open' : 'Download', 'secondary small');
+    b.type = 'button';
+    b.setAttribute('data-attachment', o.fileKey);
+    b.addEventListener('click', function () {
+      openAttachment('/ode/receipts/' + encodeURIComponent(receiptId) + '/attachments/' + encodeURIComponent(o.fileKey), o.fileKey);
+    });
+    return b;
   }
 
   function downloadButton(receiptId, o) {
@@ -794,13 +846,13 @@
       host.appendChild(checkLine(r.referralId ? 'pass' : 'fail', 'The referral has a referral id', r.referralId || ''));
       host.appendChild(checkLine(!ref ? unknown : ref.taskPoints ? 'pass' : 'fail', 'A Task tracks the referral and points at it',
         ref && ref.taskPresent && !ref.taskPoints ? 'a Task is present but its focus is not the referral' : ''));
-      host.appendChild(checkLine(r.manifestId ? 'pass' : 'fail', 'It carries an image list (ARex manifest)', r.manifestId || ''));
+      host.appendChild(checkLine(r.manifestId ? 'pass' : 'fail', 'It carries a list of its attachments (ARex manifest)', r.manifestId || ''));
       // this server's own sample was copied in by an organizer: no sender was called, so the callback is not judged
       var local = r.findings.some(function (x) { return x.code === 'SAMPLE_LOADED_LOCALLY'; });
       host.appendChild(checkLine(local ? unknown : pending ? 'wait' : (r.state === 'complete' && !r.stoppedBecause && r.steps.length ? 'pass' : 'fail'),
-        'The images could be asked for from the sender', local ? 'this server\u2019s own sample: no sender was called' : pending ? 'still running' : (r.stoppedBecause || '')));
+        'The attachments could be asked for from the sender', local ? 'this server\u2019s own sample: no sender was called' : pending ? 'still running' : (r.stoppedBecause || '')));
       host.appendChild(checkLine(pending ? 'wait' : (r.objects.length && saved === r.objects.length ? 'pass' : 'fail'),
-        'Every image arrived and matches its checksum', saved + ' of ' + r.objects.length));
+        'Every attachment arrived and matches its checksum', saved + ' of ' + r.objects.length));
       if (uc07) {
         host.appendChild(checkLine(!payload ? unknown : notices.length ? 'pass' : 'fail', 'It carries the notice to the dental plan',
           notices.length ? 'to ' + (notices[0].notification.recipient || '') : ''));
@@ -846,7 +898,7 @@
         if (r) {
           var saved = r.objects.filter(function (o) { return o.status === 'saved'; }).length;
           result.appendChild(badge(r.state === 'pending' ? 'pulling images' : r.state === 'complete' ? 'stored' : r.state, r.state === 'complete' ? 'ok' : r.state === 'pending' ? 'warn' : 'bad'));
-          result.appendChild(el('span', ' ' + r.hapiEntries + ' entries, ' + saved + ' of ' + r.objects.length + ' images, ' + r.findings.length + ' finding(s)'));
+          result.appendChild(el('span', ' ' + r.hapiEntries + ' entries, ' + saved + ' of ' + r.objects.length + ' attachments, ' + r.findings.length + ' finding(s)'));
         } else {
           result.appendChild(badge(s.outcome, s.outcome === 'delivered' ? 'ok' : 'bad'));
           result.appendChild(el('span', s.targetStatus > 0 ? ' answered ' + s.targetStatus : ' no answer'));
@@ -1123,6 +1175,8 @@
     var flags = all(idx, 'Flag');
     var docs = all(idx, 'DocumentReference').filter(function (d) { return !isImageEntry(d); });
     var pictures = r.objects.filter(function (o) { return o.viewable && o.fileKey; });
+    var imageEntries = r.objects.filter(isImageObject);
+    var attached = r.objects.filter(function (o) { return !isImageObject(o); });
 
     var tabs = el('div', null, 'rec-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -1153,8 +1207,8 @@
     var pReferral = tab('referral', 'Referral');
     var pClinical = tab('clinical', 'Clinical', problems.length + findings.length + done.length + reports.length);
     var pMeds = tab('meds', 'Medications & allergies', meds.length + allergies.length);
-    var pDocs = tab('docs', 'Documents', docs.length);
-    var pImages = tab('images', 'Imaging', r.objects.length);
+    var pDocs = tab('docs', 'Documents', docs.length + attached.length);
+    var pImages = tab('images', 'Imaging', imageEntries.length);
     var pPlan = tab('plan', 'Plan\u2019s record');
     var planAsked = false;
     tabs.lastChild.addEventListener('click', function () { if (!planAsked) { planAsked = true; loadPlanRecord(pPlan, f); } });
@@ -1183,7 +1237,7 @@
     var clinicalCount = problems.length + findings.length + done.length + reports.length + meds.length + allergies.length + flags.length;
     var gain = el('p', null, 'provenance');
     gain.appendChild(el('strong', 'Arrived electronically from ' + source + ', ' + clock(r.receivedAt) + '. '));
-    gain.appendChild(el('span', 'Referral, insurance, ' + clinicalCount + ' clinical entries, ' + docs.length + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
+    gain.appendChild(el('span', 'Referral, insurance, ' + clinicalCount + ' clinical entries, ' + (docs.length + attached.filter(function (o) { return o.status === 'saved'; }).length) + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
     host.appendChild(gain);
     var strip = el('div', null, 'route-strip');
     strip.hidden = true;
@@ -1303,7 +1357,21 @@
       'None sent with this referral. That is not the same as the patient having none.');
 
     // ---- Documents
-    if (!docs.length) { pDocs.appendChild(el('p', 'None sent with this referral.', 'empty pad')); }
+    if (!docs.length && !attached.length) { pDocs.appendChild(el('p', 'None sent with this referral.', 'empty pad')); }
+    if (attached.length) {
+      // documents that came as attachments (collected from the sender like the images, and checked the same way)
+      panelTable(pDocs, 'Attached documents', ['Document', 'Kind', 'Size', 'Received', ''], attached, function (o) {
+        var entry = obj(idx.byRef['DocumentReference/' + o.entryId]);
+        var a = obj(obj(arr(entry.content)[0]).attachment);
+        var kind = obj(arr(obj(entry.type).coding)[0]);
+        var name = str(a.title) || str(entry.description) || [str(kind.code), str(kind.display) || concept(entry.type)].filter(Boolean).join(' ') || o.entryId;
+        var got = o.status === 'saved';
+        return [name + (str(entry.date) ? ', ' + day(entry.date) : ''), got ? kindLabel(o) : (o.declaredContentType || ''), got ? o.bytes + ' bytes' : '',
+          got ? chip('Checksum verified', 'good') : chip(r.state === 'pending' ? 'Still being fetched' : 'Not received', r.state === 'pending' ? 'calm' : 'hot'),
+          got && o.fileKey ? attachmentButton(r.id, o) : ''];
+      }, 'None.');
+      pDocs.lastChild.id = 'attached-docs';
+    }
     docs.forEach(function (d) {
       var a = obj(obj(arr(d.content)[0]).attachment);
       var card = el('section', null, 'block');
@@ -1322,10 +1390,10 @@
     var imgBox = el('section', null, 'block');
     var ih = el('div', null, 'block-head');
     ih.appendChild(el('h3', 'Radiographs and photos'));
-    ih.appendChild(el('span', pictures.length + ' of ' + r.objects.length + ' retrieved, checksum verified', 'muted'));
+    ih.appendChild(el('span', pictures.length + ' of ' + imageEntries.length + ' retrieved, checksum verified', 'muted'));
     imgBox.appendChild(ih);
     if (r.state === 'pending') { imgBox.appendChild(el('p', 'The images are still being fetched from the sender. Refresh in a moment.', 'empty pad')); }
-    else if (!r.objects.length) { imgBox.appendChild(el('p', 'None sent with this referral.', 'empty pad')); }
+    else if (!imageEntries.length) { imgBox.appendChild(el('p', 'No images were sent with this referral.' + (attached.length ? ' Its attachments are documents: see the Documents tab.' : ''), 'empty pad')); }
     else {
       var thumbs = el('div', null, 'thumbs pad');
       imgBox.appendChild(thumbs);
@@ -3752,8 +3820,8 @@
       steps.appendChild(stepLine(delivered ? 'pass' : 'fail', 'Referral ' + (delivered ? 'accepted by their system' : 'not accepted'),
         'Referral ' + (run.referralId || '') + '. ' + (delivered ? '' : (reached.result === 'fail' ? reached.message : accepted.message))));
       if (delivered) {
-        steps.appendChild(stepLine(token.result, token.result === 'pass' ? 'They signed in to collect the images' : token.result === 'wait' ? 'They have not signed in to collect the images yet' : 'Their sign-in to collect the images was refused', token.message));
-        steps.appendChild(stepLine(images.result, images.result === 'pass' ? 'They collected every image' : 'Images collected by their system', images.message));
+        steps.appendChild(stepLine(token.result, token.result === 'pass' ? 'They signed in to collect the attachments' : token.result === 'wait' ? 'They have not signed in to collect the attachments yet' : 'Their sign-in to collect the attachments was refused', token.message));
+        steps.appendChild(stepLine(images.result, images.result === 'pass' ? 'They collected every attachment' : 'Attachments collected by their system', images.message));
       }
       box.appendChild(steps);
       if (delivered && images.result === 'wait') { button('Check again', 'out-recheck', function () { renderSent(host, useCase); }); }

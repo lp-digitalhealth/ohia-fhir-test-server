@@ -365,7 +365,7 @@ public class ReceiveService {
         Map<String, String> sniffed = new HashMap<>();
         ArexClient.Outcome outcome = arex.pull(manifestId, manifest, refs, (entryId, bytes, type) -> {
             store.saveImage(receiptId, fileKeys.get(entryId), bytes);
-            sniffed.put(entryId, ImageSniffer.sniff(bytes));
+            sniffed.put(entryId, Attachments.sniff(bytes, attachments.get(entryId).path("contentType").asText(null)));
         });
         for (ArexClient.Finding f : outcome.findings()) {
             if (findings.stream().noneMatch(x -> x.code().equals(f.code()) && x.message().equals(f.message()))) {
@@ -384,7 +384,7 @@ public class ReceiveService {
             String type = sniffed.get(ref.entryId());
             boolean saved = "saved".equals(r.status());
             objects.add(new Receipt.ReceiptObject(ref.entryId(), fileKeys.get(ref.entryId()), ref.url(), ref.contentType(), ref.size(),
-                    ref.sha256(), r.status(), r.bytes(), r.sha256(), saved ? type : null, saved && type != null, manifestId));
+                    ref.sha256(), r.status(), r.bytes(), r.sha256(), saved ? type : null, saved && type != null && type.startsWith("image/"), manifestId));
         }
         return outcome;
     }
