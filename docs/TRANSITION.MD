@@ -15,7 +15,7 @@ Hand-over notes for whoever picks this work up next, newest first. Each note is 
 
 | Repository | `main` includes | Open pull requests |
 |---|---|---|
-| `ohia-fhir-test-server` | Sprint 1 slices 1 to 7, Sprint 2 slices 1 to 5, UC03 interaction 3 with BeneCare and Gainwell as separate parties, attachment handling, image sizes on thumbnails, data pins moved to `ohia-test-data` commit `483377a` (pull request 62) | none |
+| `ohia-fhir-test-server` | Sprint 1 slices 1 to 7, Sprint 2 slices 1 to 5, UC03 interaction 3 with BeneCare and Gainwell as separate parties, attachment handling, image sizes on thumbnails, data pins moved to `ohia-test-data` commit `483377a` (pull requests 62 and 63) | none |
 | `ohia-test-data` | UC07 interactions 3 and 5, Joe's asthma and medications on the referral, sample radiographs from DenPAR (pull requests 53 and 54) | none |
 | `ohia-facade-tester` | `payer-notice` and `hie-referral` cases (pull requests 6 and 7) | none |
 
