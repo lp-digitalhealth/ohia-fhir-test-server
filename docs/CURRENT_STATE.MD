@@ -1,9 +1,43 @@
 # CURRENT STATE
 This document is for coding assistants to put the current state of the repo
 
-**As of 2026-11-05.** The interim auth change (S1) is merged into `main` and is live. The Java facade (S3 to S5, section "Facade" below) is built and tested in a sandbox but **not deployed**. Facts are labeled VERIFIED (run and observed) or UNVERIFIED.
+**As of 2026-12-02.** Sections below are newest first; each says when it was written. Facts are labeled VERIFIED (run and observed) or UNVERIFIED. **Read "Where things stand" first.** A hand-over note for the next session is in `docs/TRANSITION.MD`.
 
-## UC03 interaction 3: prior authorization with a second stand-in plan (`facade/`; built 2026-12-01, pull request 62 open, not merged, not deployed)
+## Where things stand (2026-12-02)
+
+**What is live on the VM:** only the build as of pull request 50 (early Sprint 1: Developer, Receiving practice, Dental plan notices, Physician and Family replay, Provider Access, the UC07 sample button). Everything in the sections from "Sprint 1, slice 3 (second part)" upward is merged to `main` but **has never run on the VM**.
+
+**VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
+
+**Defects found from that list:**
+1. **Attachments were assumed to be images (FIXED in this build, not deployed).** The partner's PDF was stored but reported as a finding, counted under Imaging and offered only as a download. See "Attachments are not all images" below.
+2. **Use cases overwrite each other in the shared HAPI (OPEN, not fixed).** On the VM the UC07 sample receipt of 2026-11-30 carries referral id `REF-2026-UC04A-001`. The data at the pinned commit has the correct UC07 id, so the likely cause is that UC07 and UC04a share resource ids (for example `ServiceRequest/servicerequest-referral`) and whichever was written to HAPI last wins; the sample loader and the sender read the referral back from HAPI. **Not confirmed on the VM.** It would also affect sending. Likely fix: build samples and sends from each use case's own seeded files, not from a HAPI read-back. The data repository's own guide says scenarios need isolated servers.
+3. **The partner's and our own sample images were placeholders.** The partner's photos are 287 bytes; ours were 8 by 8 pixels. Ours are replaced for UC07 (see below); the partner has been told nothing by this project yet.
+
+**Sample images (2026-12-02, owner decision):** the UC07 radiographs are now real, de-identified radiographs from the DenPAR dataset (CC BY 4.0), watermarked "SAMPLE" (`ohia-test-data` pull request 54, merged as commit `483377a`). The server's UC07 seed, closed-referral sample, practice record and payer sample are pinned to that commit. **OPEN:** the dataset article's ethics and consent statement was not read; the "bitewing" is a periapical standing in (the only bitewing dataset found is non-commercial); the UC04a photos are still 8 by 8 placeholders.
+
+**Owner decisions since 2026-11-30, in one place:** D1110 stays on Joe's recall visits. UC07 sends the guardian no notifications. Joe has asthma (fluticasone, montelukast, albuterol rescue inhaler), carried on the referral. Eligibility in UC07 interaction 3 is kept as FHIR records with synthetic amounts and limits. BeneCare and Gainwell are separate parties: BeneCare assigns, Gainwell approves. De-identified, openly licensed research radiographs marked "SAMPLE" may be used.
+
+**Waiting on the owner:**
+- Roll out to the VM (steps in `docs/TRY_IT_ON_THE_SERVER.md`; recreate Caddy for `/hie`, `/payer/*` and the payer routes; reseed UC07 afterwards).
+- Confirm what "BeneCare does the assignment" means: assigning the request to Gainwell (built) or assigning the member to a dentist (not built).
+- Review the Story screen's "Without the exchange" column, written by the assistant.
+- UC03: where each summary's recipient should be recorded in the data; whether Connie should send each recipient only its own summary; where the two doctors' views should live.
+- Whether the periapical stand-in is acceptable as the bitewing, and whether to source UC04a photos the same way.
+- Someone at OHIA to read the DenPAR article's ethics statement.
+
+**Not built:** the fix for defect 2; the tester sending UC03 records and summaries; later UC04a interactions as live exchanges; a stand-in plan for Aetna; separate signing identities per seat; profile validation (all checks are structural); SMART sign-in (deferred to January 2027); any action on the screens (they are read-only).
+
+## Attachments are not all images (`facade/`; merged to `main` 2026-12-02, not deployed)
+- **Why:** the owner's receipt list showed a partner sending two photos and a PDF. The server and page had been built as if every collected file were an image.
+- **Server:** `receive/Attachments` decides what a collected file is **from its bytes**: image (JPEG, PNG), PDF (`%PDF-`), plain text (only when declared `text/plain` and really text), or other. Each receipt object now reports `kind`. For a receipt written before this change, a saved PDF or text file is named by its declared type, and the bytes are checked again when it is served. `GET /ode/receipts/{id}/attachments/{fileKey}` serves each kind as what it is: an image inline, a PDF as `application/pdf`, text as `text/plain`, anything else as a forced download (an HTML file is never served as a page). The old `/images/` address still works.
+- **Findings:** `CONTENT_TYPE_NOT_IMAGE` is gone. A PDF or text attachment is not a finding. `CONTENT_TYPE_MISMATCH` reports a declared type the bytes do not bear out; `ATTACHMENT_KIND_NOT_RECOGNISED` reports bytes that are none of the known kinds.
+- **Page:** on a patient record the **Documents** tab lists attached documents with **Open** (PDF and text open in a new tab in the browser's own viewer) or **Download**; **Imaging** counts only images. The Developer receipt lists every attachment with its kind. Each thumbnail states the image's real pixel size and warns when it is too small to be a photograph. Test and screen wording says "attachments" where it means both.
+- **VERIFIED in the sandbox:** 334 automated tests pass (5 new: recognition from bytes; an old receipt's PDF served as a PDF; HTML never served as a page). `e2e/attachments_check.js` against the real jar, 8 of 8: a PDF and a text note listed under Documents and opened, Imaging counting only images. The full list of browser-check results is in `docs/TRANSITION.MD`.
+- **UNVERIFIED:** a PDF opening in a real browser's viewer (a headless browser has none); the partner's actual PDF on the VM.
+- **Not done:** the same document handling on the Results returned screen and in the Dental plan's request documents (a PDF there is still a download).
+
+## UC03 interaction 3: prior authorization with a second stand-in plan (`facade/`; merged to `main` 2026-12-02 as pull request 62, not deployed)
 - **What it is:** the plan stand-in now plays **two plans**, each with one fixed rule (`payer/PlanRule`): DentaQuest (UC07: D3320, D2950, D2740) and **Connecticut HUSKY dental / CTDHP (UC03: D4341, scaling and root planing)**. Same addresses as before: `/cds-services` lists both services (the second is `ctdhp-d4341-pa-check`, the id in the data repository's discovery file), `/payer/fhir/Questionnaire` holds both questionnaires, and `/payer/fhir/Claim/$submit` decides by the procedure codes on the request. `GET /ode/payer/plans` tells the page which plans are played.
 - **Two parties, two addresses (owner, 2026-12-01: "BeneCare and Gainwell are separate. BeneCare does the assignment. Gainwell does the approval."):**
   - **BeneCare**, `POST /payer/benecare/fhir/Claim/$submit` (`payer/IntakeService`): takes a Connecticut HUSKY dental request in, gives it an assignment number (`BC-ASSIGN-…`, header `X-Assignment`), writes the assignment to its own log (`GET /ode/payer/assignments`, `log/benecare-assignments.jsonl`) and hands the request, unchanged, to Gainwell. It decides nothing. The answer it returns is Gainwell's, relayed.

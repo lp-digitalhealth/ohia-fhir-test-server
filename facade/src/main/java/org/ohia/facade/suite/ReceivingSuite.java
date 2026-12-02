@@ -43,28 +43,28 @@ public class ReceivingSuite {
     static final Def PATIENT = new Def("RCV-1.5", "The referral names its patient",
             "The ServiceRequest has a subject. The result says whether that Patient travels in the same Bundle.", "");
 
-    static final Def MANIFEST = new Def("RCV-2.1", "It carries an image list (ARex manifest)",
-            "The Bundle holds an ARex manifest with at least one content entry, so there is something to collect.", "F29");
-    static final Def ENTRIES = new Def("RCV-2.2", "Every image entry is complete",
-            "Each content entry says where the image is, what type it is, its size and its SHA-256 digest, and belongs to a manifest.",
+    static final Def MANIFEST = new Def("RCV-2.1", "It carries a list of its attachments (ARex manifest)",
+            "The Bundle holds an ARex manifest with at least one content entry. An attachment can be an image or a document such as a PDF.", "F29");
+    static final Def ENTRIES = new Def("RCV-2.2", "Every attachment entry is complete",
+            "Each content entry says where the attachment is, what type it is, its size and its SHA-256 digest, and belongs to a manifest.",
             "arex-3, arex-4");
-    static final Def EXPIRY = new Def("RCV-2.3", "The image list says when it expires, and has not expired",
+    static final Def EXPIRY = new Def("RCV-2.3", "The attachment list says when it expires, and has not expired",
             "The manifest carries a readable arex-expires instant that was still in the future when the referral arrived.",
             "arex-26, arex-30");
-    static final Def REQUESTER = new Def("RCV-2.4", "The image list is addressed to this server",
-            "The manifest names this server's organization as the one allowed to collect the images.", "arex-25");
-    static final Def SIGNATURE = new Def("RCV-2.5", "The image list is signed",
+    static final Def REQUESTER = new Def("RCV-2.4", "The attachment list is addressed to this server",
+            "The manifest names this server's organization as the one allowed to collect the attachments.", "arex-25");
+    static final Def SIGNATURE = new Def("RCV-2.5", "The attachment list is signed",
             "A Provenance with a signature targets the manifest. This server does not verify signatures yet, so this is never a pass.",
             "arex-5, arex-8");
 
-    static final Def DISCOVERY = new Def("RCV-3.1", "Your image server says how to sign in",
+    static final Def DISCOVERY = new Def("RCV-3.1", "Your attachment server says how to sign in",
             "This server read the discovery document under your ARex base address.", "");
-    static final Def TOKEN = new Def("RCV-3.2", "Your image server issued an access token",
+    static final Def TOKEN = new Def("RCV-3.2", "Your attachment server issued an access token",
             "This server signed a request with its own key and your token endpoint answered with an access token for the manifest.", "");
-    static final Def PUBLISHED = new Def("RCV-3.3", "The image list can be read from your server",
+    static final Def PUBLISHED = new Def("RCV-3.3", "The attachment list can be read from your server",
             "The manifest is available at your server with status current.", "");
-    static final Def OBJECTS = new Def("RCV-3.4", "Every image arrived and matches its checksum",
-            "This server downloaded each image and its bytes match the size and SHA-256 digest the manifest declared.", "arex-4");
+    static final Def OBJECTS = new Def("RCV-3.4", "Every attachment arrived and matches its checksum",
+            "This server downloaded each attachment (image or document) and its bytes match the size and SHA-256 digest the manifest declared.", "arex-4");
 
     static final Def NOTICE = new Def("RCV-4.1", "It carries the notice to the dental plan",
             "UC07 only: the Bundle holds a Communication about the referral addressed to an organization (the plan).", "");
@@ -88,8 +88,8 @@ public class ReceivingSuite {
     private static final String G6 = "Through the HIE";
     private static final String G5 = "Closing the loop";
     private static final String G1 = "Referral delivery";
-    private static final String G2 = "Image list";
-    private static final String G3 = "Image retrieval";
+    private static final String G2 = "Attachment list";
+    private static final String G3 = "Attachment retrieval";
     private static final String G4 = "Notice to the dental plan";
 
     private final org.ohia.facade.hie.HieStore hie;
@@ -122,8 +122,8 @@ public class ReceivingSuite {
     private static String describe(String id) {
         return switch (id) {
             case "RCV-1" -> "You post a referral Bundle to this server. These tests look at what arrived.";
-            case "RCV-2" -> "The referral points at its images through an ARex manifest. These tests look at that list as it travelled in the Bundle.";
-            case "RCV-3" -> "This server then calls your image server and collects each image. These tests follow that pull.";
+            case "RCV-2" -> "The referral points at its attachments (images and documents) through an ARex manifest. These tests look at that list as it travelled in the Bundle.";
+            case "RCV-3" -> "This server then calls your server and collects each attachment. These tests follow that pull.";
             case "RCV-6" -> "UC03 travels through a health information exchange, not straight from sender to receiver. These tests apply only to a Bundle this server's HIE seat routed.";
             case "RCV-5" -> "When treatment is finished, the treating practice sends the result back. These tests apply only to a Bundle whose referral Task is completed.";
             default -> "UC07 also tells the patient's dental plan that a referral was made.";
@@ -140,7 +140,7 @@ public class ReceivingSuite {
         List<Group> groups = new ArrayList<>();
         groups.add(new Group("RCV-1", G1, describe("RCV-1"), delivery(r, resources)));
         if ("uc03".equals(r.useCase())) {
-            String none = "UC03 carries no images, so there is no image list and nothing to collect.";
+            String none = "UC03 carries no attachments, so there is no attachment list and nothing to collect.";
             groups.add(new Group("RCV-2", G2, describe("RCV-2"), List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE).stream().map(d -> test(d, SKIP, none)).toList()));
             groups.add(new Group("RCV-3", G3, describe("RCV-3"), List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS).stream().map(d -> test(d, SKIP, none)).toList()));
         } else {
@@ -212,7 +212,7 @@ public class ReceivingSuite {
         boolean present = r.manifestId() != null && !r.manifestId().isBlank() && !has(r, "NO_AREX_MANIFEST");
         out.add(test(MANIFEST, present ? PASS : FAIL, present ? r.manifestId() : messages(r, "NO_AREX_MANIFEST", "No ARex manifest with content entries.")));
         if (!present) {
-            String why = "There is no image list to look at.";
+            String why = "There is no attachment list to look at.";
             out.add(test(ENTRIES, SKIP, why));
             out.add(test(EXPIRY, SKIP, why));
             out.add(test(REQUESTER, SKIP, why));
@@ -221,7 +221,7 @@ public class ReceivingSuite {
         }
         boolean entriesBad = has(r, "ENTRY_INCOMPLETE") || has(r, "ENTRY_NOT_IN_A_MANIFEST");
         out.add(test(ENTRIES, entriesBad ? FAIL : PASS, entriesBad ? messages(r, "ENTRY_INCOMPLETE", "") + messages(r, "ENTRY_NOT_IN_A_MANIFEST", "")
-                : r.objects().size() + " image entries"));
+                : r.objects().size() + " attachment entries"));
         boolean expiryBad = has(r, "MANIFEST_EXPIRY_MISSING") || has(r, "MANIFEST_EXPIRY_UNREADABLE") || has(r, "MANIFEST_EXPIRED_PER_PAYLOAD");
         boolean sampleDate = has(r, SampleLoader.FINDING) && !has(r, "MANIFEST_EXPIRY_MISSING") && !has(r, "MANIFEST_EXPIRY_UNREADABLE");
         out.add(expiryBad && sampleDate ? test(EXPIRY, SKIP, "This is the server's own sample: its image list carries the fixed date of the prepared data.")
@@ -264,11 +264,11 @@ public class ReceivingSuite {
             }
         }
         long saved = r.objects().stream().filter(o -> "saved".equals(o.status())).count();
-        List<String> evidence = r.objects().stream().map(o -> nz(o.entryId()) + ": " + o.status() + ", " + o.bytes() + " bytes"
+        List<String> evidence = r.objects().stream().map(o -> nz(o.entryId()) + ": " + o.status() + (o.kind() == null ? "" : ", " + o.kind()) + ", " + o.bytes() + " bytes"
                 + (o.sha256() != null && o.sha256().equals(o.declaredSha256()) ? ", digest matches" : "")).toList();
         boolean allIn = !r.objects().isEmpty() && saved == r.objects().size();
         out.add(test(OBJECTS, allIn ? PASS : broken && saved == 0 ? SKIP : FAIL,
-                saved + " of " + r.objects().size() + " images" + (allIn || stopped.isBlank() ? "" : ". " + stopped), evidence));
+                saved + " of " + r.objects().size() + " attachments" + (allIn || stopped.isBlank() ? "" : ". " + stopped), evidence));
         return out;
     }
 

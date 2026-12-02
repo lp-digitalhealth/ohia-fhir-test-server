@@ -454,3 +454,6 @@ ul.checks.flush { border: 0; border-radius: 0; }
 .route-note { flex: 1 1 100%; font-size: 0.8rem; }
 .field[hidden] { display: none; }
 .samples { flex: 1 1 100%; }
+.thumb-size { display: block; color: var(--muted); }
+.thumb-size.small-image { color: var(--warn); font-weight: 600; }
+.thumb img { image-rendering: pixelated; }

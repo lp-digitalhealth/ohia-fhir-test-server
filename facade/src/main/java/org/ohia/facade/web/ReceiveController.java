@@ -148,6 +148,21 @@ public class ReceiveController {
      * bytes, never from the declared type). Anything else is a forced download, so a sender cannot plant
      * a file that would run as a page on this origin.
      */
+    /**
+     * A collected attachment of any kind: image, PDF, plain text, or anything else (a forced download). What the bytes
+     * really are decides how it is served, never the declared type.
+     */
+    @GetMapping("/ode/receipts/{id}/attachments/{fileKey}")
+    public ResponseEntity<byte[]> attachment(@PathVariable String id, @PathVariable String fileKey) {
+        Receipt receipt = store.load(id).orElse(null);
+        Receipt.ReceiptObject object = receipt == null ? null : receipt.objects().stream().filter(o -> fileKey.equals(o.fileKey()) && "saved".equals(o.status())).findFirst().orElse(null);
+        byte[] bytes = object == null ? null : store.image(id, fileKey).orElse(null);
+        if (bytes == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ImageResponse.attachment(bytes, object.declaredContentType(), fileKey);
+    }
+
     @GetMapping("/ode/receipts/{id}/images/{fileKey}")
     public ResponseEntity<byte[]> image(@PathVariable String id, @PathVariable String fileKey) {
         Receipt receipt = store.load(id).orElse(null);

@@ -296,13 +296,13 @@ public class PriorAuthService {
         JsonNode att = entry.path("content").path(0).path("attachment");
         String declared = att.path("contentType").asText(null);
         boolean ok = "saved".equals(status);
-        String sniffed = ok ? ImageSniffer.sniff(bytes) : null;
+        String sniffed = ok ? org.ohia.facade.receive.Attachments.sniff(bytes, declared) : null;
         if (ok) {
             store.saveFile(id, key + ".bin", bytes);
         }
-        boolean text = ok && sniffed == null && declared != null && declared.split(";")[0].trim().equals("text/plain") && bytes.length <= 200_000;
+        boolean text = ok && "text/plain".equals(sniffed);
         return new PriorAuthStore.Document(entry.path("id").asText(), ok ? key : null, title(entry), declared, att.path("size").asLong(-1), sha256Of(att), status,
-                bytes == null ? 0 : bytes.length, bytes == null ? null : SeedService.sha256(bytes), sniffed, sniffed != null, text);
+                bytes == null ? 0 : bytes.length, bytes == null ? null : SeedService.sha256(bytes), sniffed, sniffed != null && sniffed.startsWith("image/"), text);
     }
 
     private List<PriorAuthStore.Document> localDocuments(String id, List<JsonNode> entries, Map<String, byte[]> local) {

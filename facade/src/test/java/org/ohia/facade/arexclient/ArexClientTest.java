@@ -279,10 +279,12 @@ class ArexClientTest {
     }
 
     @Test
-    void aNonImageDeclaredTypeIsAFindingButStillVerified() {
+    void aDeclaredTypeTheBytesDoNotBearOutIsAFindingButStillVerified() {
         refs = refs.stream().map(r -> new ArexClient.ContentRef(r.entryId(), r.url(), "text/html", r.size(), r.sha256())).toList();
         ArexClient.Outcome o = pull();
-        assertTrue(codes(o).contains("CONTENT_TYPE_NOT_IMAGE"));
+        // whatever the fixture's bytes are, they are not HTML: either the real type is named, or the kind is not recognised
+        assertTrue(codes(o).contains("CONTENT_TYPE_MISMATCH") || codes(o).contains("ATTACHMENT_KIND_NOT_RECOGNISED"), codes(o).toString());
+        assertFalse(codes(o).contains("CONTENT_TYPE_NOT_IMAGE"));
         assertFalse(o.objects().isEmpty());
     }
 }

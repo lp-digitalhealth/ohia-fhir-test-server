@@ -65,7 +65,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#out-go');
   await p.waitForSelector('#out-recheck', { timeout: 30000 });
   const status = await p.locator('#out-result').innerText();
-  ok('sending to a partner reports delivery and that the images are still to be collected', status.includes('Delivered to tester-ui') && status.includes('accepted by their system') && status.includes('0 of 2 images collected'), status.replace(/\n/g, ' '));
+  ok('sending to a partner reports delivery and that the images are still to be collected', status.includes('Delivered to tester-ui') && status.includes('accepted by their system') && status.includes('0 of 2 attachments collected'), status.replace(/\n/g, ' '));
   await p.screenshot({ path: out + '/referring-sent-partner.png', fullPage: true });
   await p.click('#out-open-tests');
   await p.waitForFunction(() => document.querySelectorAll('#suite-main .result-pass').length === 3);

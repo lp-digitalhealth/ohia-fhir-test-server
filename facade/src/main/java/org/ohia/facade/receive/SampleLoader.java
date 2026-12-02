@@ -73,13 +73,13 @@ public class SampleLoader {
                     .orElseThrow(() -> new UpstreamException(500, "The seeded file for " + declared.entryId() + " is missing. Re-seed with POST /ode/admin/seed?useCase=" + useCase.id() + "."));
             String sha = SeedService.sha256(bytes);
             boolean matches = sha.equalsIgnoreCase(declared.sha256());
-            String type = ImageSniffer.sniff(bytes);
+            String type = Attachments.sniff(bytes, declared.contentType());
             String key = ReceiptStore.safeEntryName(declared.entryId());
             if (matches) {
                 receipts.saveImage(pending.id(), key, bytes);
             }
             objects.add(new Receipt.ReceiptObject(declared.entryId(), key, r.path("content").path(0).path("attachment").path("url").asText(null), declared.contentType(),
-                    declared.size(), declared.sha256(), matches ? "saved" : "digest-mismatch", bytes.length, sha, matches ? type : null, matches && type != null, pending.manifestId()));
+                    declared.size(), declared.sha256(), matches ? "saved" : "digest-mismatch", bytes.length, sha, matches ? type : null, matches && type != null && type.startsWith("image/"), pending.manifestId()));
         }
         List<ArexClient.Finding> findings = new ArrayList<>(pending.findings());
         findings.add(new ArexClient.Finding(FINDING, "local",
@@ -148,12 +148,12 @@ public class SampleLoader {
             }
             String sha = SeedService.sha256(bytes);
             boolean matches = sha.equalsIgnoreCase(declared);
-            String type = ImageSniffer.sniff(bytes);
+            String type = Attachments.sniff(bytes, a.path("contentType").asText(null));
             if (matches) {
                 receipts.saveImage(pending.id(), key, bytes);
             }
             objects.add(new Receipt.ReceiptObject(id, key, a.path("url").asText(null), a.path("contentType").asText(null), a.path("size").asLong(), declared,
-                    matches ? "saved" : "digest-mismatch", bytes.length, sha, matches ? type : null, matches && type != null, manifestOf.get("DocumentReference/" + id)));
+                    matches ? "saved" : "digest-mismatch", bytes.length, sha, matches ? type : null, matches && type != null && type.startsWith("image/"), manifestOf.get("DocumentReference/" + id)));
         }
         List<ArexClient.Finding> findings = new ArrayList<>(pending.findings());
         findings.add(new ArexClient.Finding(FINDING, "local",

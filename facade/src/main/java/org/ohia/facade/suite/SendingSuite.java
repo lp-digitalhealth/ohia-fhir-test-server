@@ -42,13 +42,13 @@ public class SendingSuite {
 
     static final Def TOKEN = new Def("SND-2.1", "You asked for an access token and got one",
             "Your system signed a token request with the key you registered and named the image list of this referral.", "");
-    static final Def MANIFEST = new Def("SND-2.2", "You read the image list from this server (optional)",
+    static final Def MANIFEST = new Def("SND-2.2", "You read the attachment list from this server (optional)",
             "The image list also travels inside the referral, so reading it again from this server is optional.", "");
-    static final Def OBJECTS = new Def("SND-2.3", "You collected every image",
-            "Your system downloaded each image of this referral from this server with its access token.", "");
+    static final Def OBJECTS = new Def("SND-2.3", "You collected every attachment",
+            "Your system downloaded each attachment of this referral from this server with its access token.", "");
 
     private static final String G1 = "Referral delivery";
-    private static final String G2 = "Image retrieval";
+    private static final String G2 = "Attachment retrieval";
 
     private final DeliveryLog sends;
     private final ManifestStore manifests;
@@ -141,7 +141,7 @@ public class SendingSuite {
         objects.stream().filter(e -> e.status() == 200 && e.entryId() != null).forEach(e -> got.add(e.entryId()));
         List<String> wanted = m.entries().stream().map(PerSendCopier.Entry::originalEntryId).toList();
         long have = wanted.stream().filter(got::contains).count();
-        String count = have + " of " + wanted.size() + " images collected";
+        String count = have + " of " + wanted.size() + " attachments collected";
         out.add(test(OBJECTS, have == wanted.size() && !wanted.isEmpty() ? PASS : open ? WAIT : FAIL,
                 have == wanted.size() ? count : open ? count + " so far." : count + ". " + closed, lines(objects)));
         return out;

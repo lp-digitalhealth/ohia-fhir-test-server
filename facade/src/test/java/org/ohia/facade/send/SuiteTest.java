@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -465,6 +466,45 @@ class SuiteTest {
         assertEquals("assigned", assignment.get("outcome").asText());
         assertTrue(assignment.get("recordId").isNull());
         assertEquals(0, json("/ode/payer/prior-authorizations").size());
+    }
+
+    @Autowired
+    org.ohia.facade.receive.ReceiptStore receiptStore;
+
+    @Test
+    void aCollectedAttachmentIsServedAsWhatItsBytesAre() throws Exception {
+        byte[] pdf = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF".getBytes(StandardCharsets.ISO_8859_1);
+        byte[] note = "Clinical note. Tooth #9.".getBytes(StandardCharsets.UTF_8);
+        byte[] page = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
+        String id = java.util.UUID.randomUUID().toString();
+        // a receipt as it was written BEFORE documents were recognised: the PDF has no sniffed type
+        var old = new org.ohia.facade.receive.Receipt.ReceiptObject("report", "report", "https://x.example/Binary/report", "application/pdf", pdf.length, "d", "saved", pdf.length, "d", null, false, "m1");
+        var text = new org.ohia.facade.receive.Receipt.ReceiptObject("note", "note", "https://x.example/Binary/note", "text/plain", note.length, "d", "saved", note.length, "d", "text/plain", false, "m1");
+        var html = new org.ohia.facade.receive.Receipt.ReceiptObject("page", "page", "https://x.example/Binary/page", "text/html", page.length, "d", "saved", page.length, "d", null, false, "m1");
+        var lost = new org.ohia.facade.receive.Receipt.ReceiptObject("lost", "lost", "https://x.example/Binary/lost", "application/pdf", 9, "d", "not-pulled", 0, null, null, false, "m1");
+        receiptStore.saveReceipt(new org.ohia.facade.receive.Receipt(id, java.time.Instant.now(), "REF-X", "m1", true, 1, null, null, null, null, List.of(),
+                List.of(old, text, html, lost), List.of(), "uc04a", "complete"));
+        receiptStore.saveImage(id, "report", pdf);
+        receiptStore.saveImage(id, "note", note);
+        receiptStore.saveImage(id, "page", page);
+
+        JsonNode objects = json("/ode/receipts/" + id).get("objects");
+        assertEquals("pdf", objects.get(0).get("kind").asText());
+        assertEquals("text", objects.get(1).get("kind").asText());
+        assertEquals("other", objects.get(2).get("kind").asText());
+        assertTrue(objects.get(3).get("kind").isNull());
+
+        var asPdf = mvc.perform(get("/ode/receipts/" + id + "/attachments/report").header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals("application/pdf", asPdf.getContentType());
+        assertTrue(asPdf.getHeader("Content-Disposition").startsWith("inline"));
+        assertEquals("nosniff", asPdf.getHeader("X-Content-Type-Options"));
+        assertTrue(mvc.perform(get("/ode/receipts/" + id + "/attachments/note").header("Authorization", AUTH)).andReturn().getResponse().getContentType().startsWith("text/plain"));
+        // HTML is never served as a page: a forced download
+        var asHtml = mvc.perform(get("/ode/receipts/" + id + "/attachments/page").header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals("application/octet-stream", asHtml.getContentType());
+        assertTrue(asHtml.getHeader("Content-Disposition").startsWith("attachment"));
+        mvc.perform(get("/ode/receipts/" + id + "/attachments/lost").header("Authorization", AUTH)).andExpect(status().isNotFound());
+        mvc.perform(get("/ode/receipts/" + id + "/attachments/report")).andExpect(status().isUnauthorized());
     }
 
     @Test

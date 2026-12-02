@@ -18,7 +18,7 @@ facade:
     # Raw file host of the data repository. The ref is a pinned commit, not a branch, so the
     # seeded data cannot change underneath us. Bump it deliberately when the data is updated.
     data-base-url: ${FACADE_SEED_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_SEED_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
+    data-ref: ${FACADE_SEED_DATA_REF:483377a67326c1cd2e27c4d21dc47516c284bedb}
     package-path: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-01
   use-cases:
     uc04a:
@@ -99,7 +99,7 @@ facade:
     # request with its three supporting documents, loaded from a PINNED commit of the data repository. Nothing here is
     # written to HAPI.
     data-base-url: ${FACADE_PAYER_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_PAYER_DATA_REF:eaa12c8fccff81cc95753f8e51d70bc75f9c892d}
+    data-ref: ${FACADE_PAYER_DATA_REF:483377a67326c1cd2e27c4d21dc47516c284bedb}
     questionnaire: 2026-CMS-Connectathon/fhir-resources/durable/payer-rules/questionnaires/questionnaire-dentaquest-d3320-d2950-d2740-pa-dtr.json
     sample-bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/interaction-02-bundle.json
     ctdhp-questionnaire: 2026-CMS-Connectathon/fhir-resources/durable/payer-rules/questionnaires/questionnaire-ctdhp-d4341-pa-dtr.json
@@ -113,7 +113,7 @@ facade:
     # referring practice), loaded from a PINNED commit of the data repository. The Bundle is cumulative, so it points at
     # the images of interactions 1 and 2 as well as its own post-treatment radiograph.
     data-base-url: ${FACADE_OUTCOME_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_OUTCOME_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
+    data-ref: ${FACADE_OUTCOME_DATA_REF:483377a67326c1cd2e27c4d21dc47516c284bedb}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/interaction-04-bundle.json
     payloads:
       arex-entry-postop-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/arex-payloads/radiograph-postop.png
@@ -127,7 +127,7 @@ facade:
     # both claims), for the front desk and billing views. It is not something a partner sends; it is read from a PINNED
     # commit of the data repository on first use and kept on the data volume. Nothing here is written to HAPI.
     data-base-url: ${FACADE_PRACTICE_RECORD_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_PRACTICE_RECORD_DATA_REF:93bc2a1ef3a3954e33c27bda4bd647d54067f1dc}
+    data-ref: ${FACADE_PRACTICE_RECORD_DATA_REF:483377a67326c1cd2e27c4d21dc47516c284bedb}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-05/interaction-05-bundle.json
   hie:
     # The HIE seat for UC03 ("Connie"): this server accepts a Bundle at /hie/connie/fhir, records who sent it and who it

@@ -58,9 +58,27 @@ public record Receipt(String id, Instant receivedAt, String referralId, String m
      * {@code fileKey} is the unique, safe name we store it under and the API uses. {@code viewable}
      * is true only for a saved object whose BYTES are a JPEG or PNG; never by the declared type.
      */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record ReceiptObject(String entryId, String fileKey, String url, String declaredContentType, long declaredSize,
             String declaredSha256, String status, long bytes, String sha256, String sniffedType, boolean viewable,
             String manifestId) {
+
+        /**
+         * What kind of attachment this is: image, pdf, text or other. From the bytes for a receipt written since
+         * documents were recognised; for an older receipt, where only images were sniffed, a saved PDF or text file is
+         * named by what the sender declared. Either way the server decides again from the bytes when it serves the file.
+         */
+        @com.fasterxml.jackson.annotation.JsonProperty("kind")
+        public String kind() {
+            if (!"saved".equals(status)) {
+                return null;
+            }
+            if (sniffedType != null) {
+                return Attachments.kind(sniffedType);
+            }
+            String declared = declaredContentType == null ? "" : declaredContentType.split(";")[0].trim().toLowerCase();
+            return declared.equals("application/pdf") ? Attachments.PDF : declared.equals("text/plain") ? Attachments.TEXT : Attachments.OTHER;
+        }
 
         /** An object with no manifest named (receipts written before a payload could carry several). */
         public ReceiptObject(String entryId, String fileKey, String url, String declaredContentType, long declaredSize,
