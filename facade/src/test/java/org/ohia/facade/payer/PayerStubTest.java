@@ -18,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
@@ -82,6 +83,8 @@ class PayerStubTest {
         r.add("facade.payer.data-ref", () -> "payref");
         r.add("facade.payer.questionnaire", () -> "q/questionnaire-dentaquest-d3320-d2950-d2740-pa-dtr.json");
         r.add("facade.payer.sample-bundle", () -> "i2/interaction-02-bundle.json");
+        r.add("facade.payer.ctdhp-questionnaire", () -> "q/questionnaire-ctdhp-d4341-pa-dtr.json");
+        r.add("facade.payer.ctdhp-sample-bundle", () -> "i3/uc03-interaction-03-bundle.json");
         r.add("facade.payer.sample-payloads.arex-entry-pa-periapical", () -> "p/radiograph-pa-periapical.png");
         r.add("facade.payer.sample-payloads.arex-entry-pa-bitewing", () -> "p/radiograph-pa-bitewing.png");
         r.add("facade.payer.sample-payloads.arex-entry-pa-narrative", () -> "p/clinical-note-pa-narrative.txt");
@@ -119,8 +122,8 @@ class PayerStubTest {
     }
 
     @Test
-    void discoveryIsOpenAndNamesTheOneService() throws Exception {
-        mvc.perform(get("/cds-services")).andExpect(status().isOk()).andExpect(jsonPath("$.services.length()").value(1))
+    void discoveryIsOpenAndNamesTheFirstPlansService() throws Exception {
+        mvc.perform(get("/cds-services")).andExpect(status().isOk()).andExpect(jsonPath("$.services.length()").value(2))
                 .andExpect(jsonPath("$.services[0].hook").value("order-sign")).andExpect(jsonPath("$.services[0].id").value("dentaquest-d3320-d2950-d2740-pa-check"));
     }
 
@@ -304,6 +307,88 @@ class PayerStubTest {
         mvc.perform(get("/ode/payer/prior-authorizations/00000000-0000-0000-0000-000000000000").header("Authorization", AUTH)).andExpect(status().isNotFound());
         mvc.perform(get("/ode/payer/prior-authorizations/" + id + "/documents/record.json").header("Authorization", AUTH)).andExpect(status().isNotFound());
         mvc.perform(get("/ode/payer/prior-authorizations/" + id + "/other").header("Authorization", AUTH)).andExpect(status().isNotFound());
+    }
+
+    // ------------------------------------------------------------------ the second plan (Connecticut HUSKY dental, UC03 interaction 3)
+
+    @Test
+    void theSecondPlanHasItsOwnRuleAndAnOrderForItsProcedureGetsItsCard() throws Exception {
+        JsonNode services = M.readTree(mvc.perform(get("/cds-services")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("services");
+        assertEquals(2, services.size());
+        assertEquals("ctdhp-d4341-pa-check", services.get(1).get("id").asText());
+
+        JsonNode answer = M.readTree(mvc.perform(post("/cds-services/ctdhp-d4341-pa-check").header("Authorization", AUTH).contentType("application/json").content(hook("D4341")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(1, answer.get("cards").size());
+        assertTrue(answer.get("cards").get(0).get("summary").asText().contains("D4341"));
+        assertTrue(answer.get("cards").get(0).get("source").get("label").asText().contains("HUSKY"));
+        assertTrue(answer.toString().contains("https://ohia.test/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr"));
+        // each plan answers for its own procedures only
+        assertEquals(0, M.readTree(mvc.perform(post("/cds-services/ctdhp-d4341-pa-check").header("Authorization", AUTH).contentType("application/json").content(hook("D3320")))
+                .andReturn().getResponse().getContentAsString()).get("cards").size());
+        assertEquals(0, M.readTree(mvc.perform(post("/cds-services/" + CoverageRequirements.SERVICE_ID).header("Authorization", AUTH).contentType("application/json").content(hook("D4341")))
+                .andReturn().getResponse().getContentAsString()).get("cards").size());
+
+        // its questionnaire: by id, and as a package by the address the card gave
+        mvc.perform(get("/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr").header("Authorization", AUTH)).andExpect(status().isOk());
+        String pack = mvc.perform(post("/payer/fhir/Questionnaire/$questionnaire-package").header("Authorization", AUTH).contentType("application/fhir+json")
+                .content("{\"resourceType\":\"Parameters\",\"parameter\":[{\"name\":\"questionnaire\",\"valueCanonical\":\"https://ohia.test/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr\"}]}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(pack.contains("PackageBundle") && pack.contains("questionnaire-ctdhp-d4341-pa-dtr"));
+        assertEquals(2, M.readTree(mvc.perform(get("/payer/fhir/Questionnaire").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).get("total").asInt());
+    }
+
+    @Test
+    void theSecondPlansSampleIsApprovedWithItsPublishedNumberAndShowsIntakeThenDecision() throws Exception {
+        JsonNode record = M.readTree(mvc.perform(post("/ode/admin/load-sample-pa?plan=ctdhp").header("Authorization", AUTH)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertEquals("ctdhp", record.get("plan").asText());
+        assertEquals("PA-REQ-2026-UC03-001", record.get("requestId").asText());
+        assertEquals("CT-HUSKYB-PA-2026-00318", record.get("preAuthRef").asText());
+        assertEquals(2, record.get("hops").size());
+        assertTrue(record.get("hops").get(0).asText().contains("BeneCare") && record.get("hops").get(1).asText().contains("Gainwell"));
+        assertTrue(record.get("hops").get(0).asText().contains("BC-ASSIGN-"));
+        assertTrue(record.get("notes").toString().contains("separate addresses"));
+        assertEquals(java.time.LocalDate.parse(record.get("validFrom").asText()).plusDays(92).toString(), record.get("validTo").asText());
+        assertEquals(List.of("D4341", "D4341"), M.convertValue(record.get("codes"), List.class));
+        // the first plan's sample is unchanged, and an unknown plan is refused
+        assertEquals("dentaquest", loadSample().get("plan").asText());
+        mvc.perform(post("/ode/admin/load-sample-pa?plan=other").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
+        assertEquals(2, M.readTree(mvc.perform(get("/ode/payer/plans").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).size());
+    }
+
+    @Test
+    void beneCareAssignsARequestAndGainwellApprovesItAtSeparateAddresses() throws Exception {
+        String request = new String(fixture("uc03-interaction-03-bundle.json"), java.nio.charset.StandardCharsets.UTF_8);
+        var response = mvc.perform(post("/payer/benecare/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(request))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String number = response.getHeader("X-Assignment");
+        assertTrue(number.startsWith("BC-ASSIGN-"));
+        assertTrue(response.getContentAsString().contains("ClaimResponse") && response.getContentAsString().contains("CT-HUSKYB-PA-2026-00318"));
+        // BeneCare's own log holds the assignment; the decision record is Gainwell's and names the assignment
+        JsonNode assignment = M.readTree(mvc.perform(get("/ode/payer/assignments").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).get(0);
+        assertEquals(number, assignment.get("number").asText());
+        assertEquals("this server's Gainwell seat", assignment.get("assignedTo").asText());
+        JsonNode record = M.readTree(mvc.perform(get("/ode/payer/prior-authorizations/" + response.getHeader("X-Prior-Authorization-Record")).header("Authorization", AUTH))
+                .andReturn().getResponse().getContentAsString());
+        assertTrue(record.get("hops").get(0).asText().contains(number));
+        assertTrue(record.get("hops").get(1).asText().startsWith("Approved by Gainwell"));
+
+        // straight to Gainwell (a partner playing BeneCare would do this): approved, and the record says BeneCare here did not assign it
+        var direct = mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(request))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        JsonNode straight = M.readTree(mvc.perform(get("/ode/payer/prior-authorizations/" + direct.getHeader("X-Prior-Authorization-Record")).header("Authorization", AUTH))
+                .andReturn().getResponse().getContentAsString());
+        assertTrue(straight.get("hops").get(0).asText().startsWith("Not assigned by BeneCare"));
+        assertEquals(1, M.readTree(mvc.perform(get("/ode/payer/assignments").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).size());
+
+        // each party takes its own plan's requests only, and both need the token
+        String other = partnerRequest().toString();
+        mvc.perform(post("/payer/benecare/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(other)).andExpect(status().isBadRequest());
+        mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(other)).andExpect(status().isBadRequest());
+        mvc.perform(post("/payer/benecare/fhir/Claim/$submit").contentType("application/fhir+json").content(request)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/payer/gainwell/fhir/Claim/$submit").contentType("application/fhir+json").content(request)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/ode/payer/assignments")).andExpect(status().isUnauthorized());
     }
 
     private static Path tempDir() {

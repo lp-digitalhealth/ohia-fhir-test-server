@@ -2,6 +2,7 @@ package org.ohia.facade.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -14,6 +15,8 @@ import org.ohia.facade.common.UpstreamException;
 import org.ohia.facade.config.FacadeProperties;
 import org.ohia.facade.payer.CoverageRequirements;
 import org.ohia.facade.payer.PayerSeedService;
+import org.ohia.facade.payer.IntakeService;
+import org.ohia.facade.payer.PlanRule;
 import org.ohia.facade.payer.PriorAuthService;
 import org.ohia.facade.payer.PriorAuthStore;
 import org.springframework.http.CacheControl;
@@ -52,13 +55,18 @@ public class PayerStubController {
     private final PriorAuthStore store;
     private final ObjectMapper mapper;
     private final String statement;
+    private final IntakeService intake;
+    private final String base;
 
-    public PayerStubController(CoverageRequirements crd, PayerSeedService seed, PriorAuthService pas, PriorAuthStore store, ObjectMapper mapper, FacadeProperties props) {
+    public PayerStubController(CoverageRequirements crd, PayerSeedService seed, PriorAuthService pas, PriorAuthStore store, ObjectMapper mapper, FacadeProperties props,
+            IntakeService intake) {
+        this.intake = intake;
         this.crd = crd;
         this.seed = seed;
         this.pas = pas;
         this.store = store;
         this.mapper = mapper;
+        this.base = props.publicBaseUrl().replaceAll("/+$", "");
         try (InputStream in = PayerStubController.class.getResourceAsStream("/capability/payer-capability-statement.json")) {
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("{{BASE}}", props.publicBaseUrl().replaceAll("/+$", ""));
             mapper.readTree(text); // a broken file must stop the start-up, not be served
@@ -85,12 +93,15 @@ public class PayerStubController {
 
     @PostMapping("/cds-services/{id}")
     public ResponseEntity<JsonNode> hook(@PathVariable String id, HttpServletRequest request) throws IOException {
-        if (!CoverageRequirements.SERVICE_ID.equals(id)) {
+        PlanRule rule = PlanRule.byService(id);
+        if (rule == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
-                    .body(mapper.createObjectNode().put("error", "No such service. GET /cds-services lists the one this server offers."));
+                    .body(mapper.createObjectNode().put("error", "No such service. GET /cds-services lists the ones this server offers."));
         }
         try {
-            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").body(crd.evaluate(mapper.readTree(body(request))));
+            JsonNode in = mapper.readTree(body(request));
+            ObjectNode answer = rule == PlanRule.DENTAQUEST ? crd.evaluate(in) : crd.evaluate(in, rule, canonical(seed.questionnaire(rule)));
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").body(answer);
         } catch (BadDataException | IOException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
                     .body(mapper.createObjectNode().put("error", e instanceof BadDataException ? e.getMessage() : "The body is not valid JSON."));
@@ -104,22 +115,39 @@ public class PayerStubController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/fhir+json;charset=UTF-8")).cacheControl(CacheControl.noCache()).body(statement);
     }
 
+    /** Where a caller finds a plan's Questionnaire: its own url when it has one, otherwise its address on this server. */
+    private String canonical(JsonNode q) {
+        return q.path("url").isTextual() ? q.get("url").asText() : base + BASE + "/Questionnaire/" + q.path("id").asText();
+    }
+
+    private List<JsonNode> allQuestionnaires() {
+        List<JsonNode> out = new java.util.ArrayList<>();
+        for (PlanRule r : PlanRule.ALL) {
+            out.add(seed.questionnaire(r));
+        }
+        return out;
+    }
+
     @GetMapping(BASE + "/Questionnaire/{id}")
     public ResponseEntity<JsonNode> questionnaire(@PathVariable String id) {
-        JsonNode q = seed.questionnaire();
-        return id.equals(q.path("id").asText()) ? fhir(HttpStatus.OK, q) : outcome(HttpStatus.NOT_FOUND, "not-found", "Questionnaire/" + id + " is not held here.");
+        return allQuestionnaires().stream().filter(q -> id.equals(q.path("id").asText())).findFirst().map(q -> fhir(HttpStatus.OK, q))
+                .orElseGet(() -> outcome(HttpStatus.NOT_FOUND, "not-found", "Questionnaire/" + id + " is not held here."));
     }
 
     @GetMapping(BASE + "/Questionnaire")
     public ResponseEntity<JsonNode> questionnaires(@RequestParam(required = false) String url) {
-        JsonNode q = seed.questionnaire();
         ObjectNode bundle = mapper.createObjectNode();
         bundle.put("resourceType", "Bundle");
         bundle.put("type", "searchset");
-        boolean match = url == null || url.split("\\|")[0].equals(q.path("url").asText());
-        bundle.put("total", match ? 1 : 0);
-        if (match) {
-            bundle.putArray("entry").addObject().set("resource", q);
+        ArrayNode entries = mapper.createArrayNode();
+        for (JsonNode q : allQuestionnaires()) {
+            if (url == null || url.split("\\|")[0].equals(canonical(q))) {
+                entries.addObject().set("resource", q);
+            }
+        }
+        bundle.put("total", entries.size());
+        if (!entries.isEmpty()) {
+            bundle.set("entry", entries);
         }
         return fhir(HttpStatus.OK, bundle);
     }
@@ -140,27 +168,30 @@ public class PayerStubController {
         if (in == null || !"Parameters".equals(in.path("resourceType").asText())) {
             return outcome(HttpStatus.BAD_REQUEST, "invalid", "$questionnaire-package takes a Parameters resource.");
         }
-        JsonNode q = seed.questionnaire();
-        boolean asked = false;
-        boolean ours = false;
+        List<JsonNode> held = allQuestionnaires();
+        List<String> wanted = new java.util.ArrayList<>();
         for (JsonNode p : in.path("parameter")) {
             if ("questionnaire".equals(p.path("name").asText())) {
-                asked = true;
-                ours |= p.path("valueCanonical").asText("").split("\\|")[0].equals(q.path("url").asText());
+                wanted.add(p.path("valueCanonical").asText("").split("\\|")[0]);
             }
         }
+        // nothing named: the first plan's Questionnaire, as before there was a second plan
+        List<JsonNode> chosen = wanted.isEmpty() ? List.of(held.get(0)) : held.stream().filter(q -> wanted.contains(canonical(q))).toList();
         ObjectNode out = mapper.createObjectNode();
         out.put("resourceType", "Parameters");
-        if (asked && !ours) {
-            out.putArray("parameter").addObject().put("name", "outcome").set("resource",
-                    outcomeBody("warning", "not-found", "None of the requested Questionnaires is held here. This plan has one: " + q.path("url").asText()));
+        ArrayNode parameters = out.putArray("parameter");
+        if (chosen.isEmpty()) {
+            parameters.addObject().put("name", "outcome").set("resource", outcomeBody("warning", "not-found",
+                    "None of the requested Questionnaires is held here. This server holds: " + String.join(", ", held.stream().map(this::canonical).toList())));
             return fhir(HttpStatus.OK, out);
         }
-        ObjectNode pack = mapper.createObjectNode();
-        pack.put("resourceType", "Bundle");
-        pack.put("type", "collection");
-        pack.putArray("entry").addObject().put("fullUrl", q.path("url").asText()).set("resource", q);
-        out.putArray("parameter").addObject().put("name", "PackageBundle").set("resource", pack);
+        for (JsonNode q : chosen) {
+            ObjectNode pack = mapper.createObjectNode();
+            pack.put("resourceType", "Bundle");
+            pack.put("type", "collection");
+            pack.putArray("entry").addObject().put("fullUrl", canonical(q)).set("resource", q);
+            parameters.addObject().put("name", "PackageBundle").set("resource", pack);
+        }
         return fhir(HttpStatus.OK, out);
     }
 
@@ -176,12 +207,76 @@ public class PayerStubController {
         }
     }
 
+    /**
+     * BeneCare's address (UC03): takes a Connecticut HUSKY dental request in, assigns it and hands it to Gainwell. The
+     * answer is Gainwell's, relayed. {@code X-Assignment} is BeneCare's number for it.
+     */
+    @PostMapping("/payer/benecare/fhir/Claim/$submit")
+    public ResponseEntity<String> benecare(HttpServletRequest request) throws IOException {
+        try {
+            IntakeService.Handed handed = intake.assign(body(request));
+            IntakeService.Assignment a = handed.assignment();
+            if (!"assigned".equals(a.outcome())) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(FHIR_JSON).header("X-Assignment", a.number())
+                        .body(outcomeBody("error", "transient", "BeneCare assigned the request (" + a.number() + ") but Gainwell did not accept it: " + a.outcome() + ".").toString());
+            }
+            String answer = handed.responseBundle() != null ? handed.responseBundle()
+                    : outcomeBody("information", "informational", "BeneCare assigned the request (" + a.number() + ") and Gainwell accepted it. Gainwell's answer was too long to relay here.").toString();
+            ResponseEntity.BodyBuilder b = ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Assignment", a.number());
+            if (a.recordId() != null) {
+                b.header("X-Prior-Authorization-Record", a.recordId());
+            }
+            return b.body(answer);
+        } catch (BadDataException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", e.getMessage()).toString());
+        }
+    }
+
+    /** Gainwell's address (UC03): approves a Connecticut HUSKY dental request. BeneCare hands requests here; a partner playing BeneCare can too. */
+    @PostMapping("/payer/gainwell/fhir/Claim/$submit")
+    public ResponseEntity<String> gainwell(HttpServletRequest request) throws IOException {
+        try {
+            String body = body(request);
+            JsonNode claim = null;
+            for (JsonNode e : mapper.readTree(body).path("entry")) {
+                claim = claim == null && "Claim".equals(e.path("resource").path("resourceType").asText()) ? e.get("resource") : claim;
+            }
+            List<String> codes = new java.util.ArrayList<>();
+            (claim == null ? mapper.createArrayNode() : claim.path("item")).forEach(i -> codes.add(i.path("productOrService").path("coding").path(0).path("code").asText("")));
+            if (claim != null && PlanRule.forCodes(codes) != PlanRule.CTDHP) {
+                throw new BadDataException("Gainwell approves requests for the Connecticut HUSKY dental plan only.");
+            }
+            PriorAuthService.Result result = pas.submit(body);
+            return ResponseEntity.ok().contentType(FHIR_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Prior-Authorization-Record", result.id()).body(result.responseBundle());
+        } catch (BadDataException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", e.getMessage()).toString());
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(FHIR_JSON).body(outcomeBody("error", "invalid", "The body is not valid JSON.").toString());
+        }
+    }
+
+    /** BeneCare's assignments, newest first. */
+    @GetMapping("/ode/payer/assignments")
+    public ResponseEntity<List<IntakeService.Assignment>> assignments(@RequestParam(defaultValue = "50") int limit) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").body(intake.recent(Math.max(1, Math.min(limit, 200))));
+    }
+
     // ------------------------------------------------------------------ for the page and the organizer
 
+    /** The plans this server stands in for, so the page knows whom it can ask about a patient. */
+    @GetMapping("/ode/payer/plans")
+    public ResponseEntity<List<PlanRule>> plans() {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store").body(PlanRule.ALL);
+    }
+
     @PostMapping("/ode/admin/load-sample-pa")
-    public ResponseEntity<JsonNode> loadSample() throws IOException {
+    public ResponseEntity<JsonNode> loadSample(@RequestParam(defaultValue = "dentaquest") String plan) throws IOException {
+        PlanRule rule = PlanRule.byId(plan);
+        if (rule == null) {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON).body(mapper.createObjectNode().put("error", "Unknown plan. Use dentaquest or ctdhp."));
+        }
         try {
-            PriorAuthService.Result result = seed.loadSample();
+            PriorAuthService.Result result = seed.loadSample(rule);
             return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(mapper.valueToTree(store.load(result.id()).orElseThrow()));
         } catch (UpstreamException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON).body(mapper.createObjectNode().put("error", e.getMessage()));

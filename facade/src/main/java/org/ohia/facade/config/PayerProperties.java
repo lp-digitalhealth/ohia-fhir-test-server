@@ -11,9 +11,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param questionnaire  path of the DTR Questionnaire that states the documentation requirement
  * @param sampleBundle   path of the Bundle that holds the sample prior-authorization request and what it references
  * @param samplePayloads the sample request's supporting documents: ARex content-entry id to file path
+ * @param ctdhpQuestionnaire path of the second plan's Questionnaire (Connecticut HUSKY dental, UC03 interaction 3)
+ * @param ctdhpSampleBundle  path of the Bundle that holds that plan's sample request
  */
 @ConfigurationProperties(prefix = "facade.payer")
-public record PayerProperties(String dataBaseUrl, String dataRef, String questionnaire, String sampleBundle, Map<String, String> samplePayloads) {
+public record PayerProperties(String dataBaseUrl, String dataRef, String questionnaire, String sampleBundle, Map<String, String> samplePayloads,
+        String ctdhpQuestionnaire, String ctdhpSampleBundle) {
 
     public PayerProperties {
         samplePayloads = samplePayloads == null ? Map.of() : Map.copyOf(samplePayloads);

@@ -46,6 +46,9 @@ class SuiteTest {
             Files.writeString(clientsFile, "{\"clients\":["
                     + "{\"clientId\":\"tester-a\",\"requestingOrganization\":\"Organization/org-restorative-dental-tx\","
                     + "\"allowedTargetPrefixes\":[\"" + receiver.baseUrl() + "\"],\"jwks\":{\"keys\":[]}},"
+                    + "{\"clientId\":\"tester-gainwell\",\"requestingOrganization\":\"Organization/org-restorative-dental-tx\","
+                    + "\"organizationsByUseCase\":{\"uc03\":\"Organization/org-gainwell\"},"
+                    + "\"allowedTargetPrefixes\":[\"" + receiver.baseUrl() + "\"],\"jwks\":{\"keys\":[]}},"
                     + "{\"clientId\":\"tester-down\",\"requestingOrganization\":\"Organization/org-restorative-dental-tx\","
                     + "\"allowedTargetPrefixes\":[\"http://127.0.0.1:1/fhir\"],\"jwks\":{\"keys\":[]}}]}", StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -442,6 +445,26 @@ class SuiteTest {
         assertEquals(0, receiver.received.size());
         assertEquals(uc03(), mvc.perform(get("/ode/hie/sample").header("Authorization", AUTH)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void beneCareHandsARequestToAPartnerRegisteredAsGainwell() throws Exception {
+        String request;
+        try (var in = SuiteTest.class.getResourceAsStream("/payer/uc03-interaction-03-bundle.json")) {
+            request = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        var response = mvc.perform(post("/payer/benecare/fhir/Claim/$submit").header("Authorization", AUTH).contentType("application/fhir+json").content(request))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertTrue(response.getHeader("X-Assignment").startsWith("BC-ASSIGN-"));
+        // the partner's Gainwell got the request unchanged at its Claim/$submit, and this server made no decision of its own
+        assertEquals(1, receiver.received.size());
+        assertTrue(receiver.received.get(0).path().endsWith("/Claim/$submit"));
+        assertEquals(request, receiver.received.get(0).body());
+        JsonNode assignment = json("/ode/payer/assignments").get(0);
+        assertEquals("tester-gainwell", assignment.get("assignedTo").asText());
+        assertEquals("assigned", assignment.get("outcome").asText());
+        assertTrue(assignment.get("recordId").isNull());
+        assertEquals(0, json("/ode/payer/prior-authorizations").size());
     }
 
     @Test

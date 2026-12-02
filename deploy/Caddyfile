@@ -61,7 +61,8 @@
 		path /payer/fhir/metadata /cds-services
 		method GET HEAD
 	}
-	@payer path /payer/fhir /payer/fhir/* /cds-services /cds-services/*
+	# /payer/benecare and /payer/gainwell are the two Connecticut parties of UC03 (BeneCare assigns, Gainwell approves).
+	@payer path /payer/fhir /payer/fhir/* /payer/benecare/* /payer/gainwell/* /cds-services /cds-services/*
 	@viewer path /viewer /viewer/*
 
 	# Oral claims-sharing EOBs (read and search) are served by the facade, not HAPI. Every method except OPTIONS goes

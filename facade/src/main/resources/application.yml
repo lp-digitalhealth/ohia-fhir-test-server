@@ -102,6 +102,8 @@ facade:
     data-ref: ${FACADE_PAYER_DATA_REF:eaa12c8fccff81cc95753f8e51d70bc75f9c892d}
     questionnaire: 2026-CMS-Connectathon/fhir-resources/durable/payer-rules/questionnaires/questionnaire-dentaquest-d3320-d2950-d2740-pa-dtr.json
     sample-bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/interaction-02-bundle.json
+    ctdhp-questionnaire: 2026-CMS-Connectathon/fhir-resources/durable/payer-rules/questionnaires/questionnaire-ctdhp-d4341-pa-dtr.json
+    ctdhp-sample-bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-03/interaction-03-bundle.json
     sample-payloads:
       arex-entry-pa-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-periapical.png
       arex-entry-pa-bitewing: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-02/arex-payloads/radiograph-pa-bitewing.png

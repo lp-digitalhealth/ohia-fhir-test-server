@@ -42,7 +42,20 @@ public class PriorAuthStore {
      */
     public record Record(String id, Instant receivedAt, String source, String requestId, String member, List<String> memberIds, String practice,
             String practiceNpi, List<String> codes, String outcome, String disposition, String preAuthRef, String validFrom, String validTo,
-            List<Document> documents, String state, List<String> notes) {
+            List<Document> documents, String state, List<String> notes, String plan, List<String> hops) {
+
+        /** A record written before a second plan existed: DentaQuest, one hop. */
+        public Record(String id, Instant receivedAt, String source, String requestId, String member, List<String> memberIds, String practice,
+                String practiceNpi, List<String> codes, String outcome, String disposition, String preAuthRef, String validFrom, String validTo,
+                List<Document> documents, String state, List<String> notes) {
+            this(id, receivedAt, source, requestId, member, memberIds, practice, practiceNpi, codes, outcome, disposition, preAuthRef, validFrom, validTo,
+                    documents, state, notes, null, null);
+        }
+
+        public Record {
+            plan = plan == null ? PlanRule.DENTAQUEST.id() : plan;
+            hops = hops == null ? PlanRule.DENTAQUEST.hops() : List.copyOf(hops);
+        }
     }
 
     private final Path root;
@@ -124,8 +137,23 @@ public class PriorAuthStore {
         write(root.resolve("questionnaire.ref"), ref.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    public void saveQuestionnaire(String plan, String ref, byte[] json) {
+        if (PlanRule.DENTAQUEST.id().equals(plan)) {
+            saveQuestionnaire(ref, json);
+        } else {
+            write(root.resolve("questionnaire-" + plan + ".json"), json);
+        }
+    }
+
+    public Optional<byte[]> questionnaire(String plan) {
+        return read(root.resolve(PlanRule.DENTAQUEST.id().equals(plan) ? "questionnaire.json" : "questionnaire-" + plan + ".json"));
+    }
+
     public Optional<byte[]> questionnaire() {
-        Path f = root.resolve("questionnaire.json");
+        return read(root.resolve("questionnaire.json"));
+    }
+
+    private Optional<byte[]> read(Path f) {
         try {
             return Files.isRegularFile(f) ? Optional.of(Files.readAllBytes(f)) : Optional.empty();
         } catch (IOException e) {
