@@ -71,6 +71,9 @@ Open Joe Castle in **Receiving practice**. **Eligibility & consent** shows the c
 ### Prior authorization in UC03
 Open Timothy Jones in **Receiving practice** (load "UC03 through Connie" first) and choose **Authorization**: the Connecticut stand-in answers that D4341 needs authorization and shows the two parties that handle a request. In **Dental plan**, press **Load the Connecticut sample**; the request is approved, and Timothy's Authorization tab then shows both steps done.
 
+### Documents a partner sent (PDFs and notes)
+Open a received referral in **Receiving practice**. Images are under **Imaging**, each with its real pixel size; anything else a partner attached, such as a PDF, is under **Documents** with an **Open** button. The Developer's **Received** tab lists every attachment with its kind.
+
 ### UC04a (teledentistry referral)
 In **Receiving practice**, under "Load a sample", press **UC04a**. Sarah Okonkwo opens with her two photos under Imaging. Her plan is Aetna, which this server does not play, so the Plan's record and Authorization tabs say "Not asked".
 
