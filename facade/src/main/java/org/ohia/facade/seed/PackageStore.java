@@ -47,11 +47,24 @@ public class PackageStore {
     }
 
     public void save(UseCase useCase, PackageIndex index, Map<String, byte[]> payloadsByEntryId) {
+        save(useCase, index, payloadsByEntryId, null);
+    }
+
+    /**
+     * @param bundle the package Bundle exactly as fetched. It is this server's OWN copy of the prepared referral: sends
+     *               and samples are built from it, never from what the shared HAPI store happens to hold. Use cases
+     *               share resource ids (UC07 and UC04a both have ServiceRequest/servicerequest-referral), and anything a
+     *               partner posts lands in the same store, so a resource read back from HAPI can be another use case's.
+     */
+    public void save(UseCase useCase, PackageIndex index, Map<String, byte[]> payloadsByEntryId, byte[] bundle) {
         try {
             Files.createDirectories(root.resolve("package"));
             Files.createDirectories(root.resolve("arex-payloads"));
             for (Map.Entry<String, byte[]> p : payloadsByEntryId.entrySet()) {
                 writeAtomic(payloadFile(p.getKey()), p.getValue());
+            }
+            if (bundle != null) {
+                writeAtomic(bundleFile(useCase), bundle);
             }
             writeAtomic(indexFile(useCase), mapper.writeValueAsBytes(index));
         } catch (IOException e) {
@@ -63,9 +76,13 @@ public class PackageStore {
         return load(UseCase.UC07);
     }
 
+    /**
+     * What was seeded. A package seeded by a build that kept no copy of the Bundle counts as NOT seeded, so it is
+     * fetched again rather than read back from HAPI.
+     */
     public Optional<PackageIndex> load(UseCase useCase) {
         Path f = indexFile(useCase);
-        if (!Files.isRegularFile(f)) {
+        if (!Files.isRegularFile(f) || !Files.isRegularFile(bundleFile(useCase))) {
             return Optional.empty();
         }
         try {
@@ -73,6 +90,20 @@ public class PackageStore {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** This server's own copy of the seeded package Bundle. */
+    public Optional<byte[]> bundle(UseCase useCase) {
+        try {
+            Path f = bundleFile(useCase);
+            return Files.isRegularFile(f) ? Optional.of(Files.readAllBytes(f)) : Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private Path bundleFile(UseCase useCase) {
+        return root.resolve("package").resolve(useCase.id() + "-i1-bundle.json");
     }
 
     public Optional<byte[]> payload(String entryId) {

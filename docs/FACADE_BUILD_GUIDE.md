@@ -3,7 +3,7 @@
 This guide shows how the Java facade in `facade/` was built, in the order it was built, so that others can repeat it or adapt it to another interaction. Each step says what to write, why, and how to check it. Everything stated as "checked" was actually run; what was not run is listed in section 7.
 
 **What you end up with:** a small Java 21 / Spring Boot service that runs beside HAPI and
-1. plays the **sender** of the UC07 referral (reads the seeded package back out of HAPI and POSTs a per-send copy to a registered tester), and
+1. plays the **sender** of the UC07 referral (takes its own stored copy of the seeded package, not a read-back from HAPI since 2026-12-02, and POSTs a per-send copy to a registered tester), and
 2. is a minimal **ARex content server** that serves the referral's images behind expiring, manifest-scoped tokens.
 
 Caddy routes only `/ode/*` and `/arex/*` to it. `/fhir` never passes through it.

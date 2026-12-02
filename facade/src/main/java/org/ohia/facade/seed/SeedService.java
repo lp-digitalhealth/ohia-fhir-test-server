@@ -130,7 +130,7 @@ public class SeedService {
         }
 
         hapi.postTransaction(new String(bundleBytes, StandardCharsets.UTF_8));
-        store.save(useCase, new PackageIndex(ref, manifestId, resources, payloadIndex), payloads);
+        store.save(useCase, new PackageIndex(ref, manifestId, resources, payloadIndex), payloads, bundleBytes);
         return new SeedResult(ref, manifestId, resources.size(), counts, payloadIndex.size());
     }
 

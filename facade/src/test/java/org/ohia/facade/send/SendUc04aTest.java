@@ -97,6 +97,32 @@ class SendUc04aTest {
         }
     }
 
+    /**
+     * The defect found on the live server on 2026-12-02: UC07 and UC04a share resource ids, so in one HAPI store the
+     * use case seeded last overwrites the other's referral. A sample or a send must still be its own use case's.
+     */
+    @Test
+    void twoUseCasesInOneStoreDoNotBleedIntoEachOther() throws Exception {
+        mvc.perform(post("/ode/admin/seed?useCase=uc07").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk());
+        mvc.perform(post("/ode/admin/seed?useCase=uc04a").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk());
+        // the shared store now holds UC04a's referral under the id both use cases use
+        assertTrue(UcStubs.hapiStore.get("ServiceRequest/servicerequest-referral").toString().contains("REF-2026-UC04A-001"));
+
+        String uc07 = mvc.perform(get("/ode/package/bundle?useCase=uc07").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(uc07.contains("REF-2026-UC07-001"));
+        assertFalse(uc07.contains("REF-2026-UC04A-001"));
+        String uc04a = mvc.perform(get("/ode/package/bundle?useCase=uc04a").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(uc04a.contains("REF-2026-UC04A-001"));
+        assertFalse(uc04a.contains("REF-2026-UC07-001"));
+
+        // the organizer's UC07 sample is Joe's referral, not Sarah's
+        String sample = mvc.perform(post("/ode/admin/load-sample?useCase=uc07").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertEquals("REF-2026-UC07-001", UcStubs.M.readTree(sample).get("referralId").asText());
+    }
+
     private static Path tempDir(String prefix) {
         try {
             return Files.createTempDirectory(prefix);

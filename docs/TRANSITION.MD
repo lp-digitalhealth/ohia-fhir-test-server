@@ -23,7 +23,7 @@ Work always happens on the branch `claude/happy-ptolemy-4egn1q` in each reposito
 
 ### What was verified, and where
 
-- **Sandbox only, 2026-12-02, with a stand-in HAPI and a stand-in partner:** 334 automated tests pass. Browser checks against the real jar from an empty data folder, with the data at commit `483377a`: `first_run_check.js` 13 of 13, `referring_check.js` 27 of 27, `suite_check.js` 13 of 13, `story_check.js` 6 of 6, `hie_check.js` 18 of 18, `uc04a_check.js` 13 of 13, `uc03_pa_check.js` 7 of 7, `attachments_check.js` 8 of 8.
+- **Sandbox only, 2026-12-02, with a stand-in HAPI and a stand-in partner:** 336 automated tests pass (after the overwrite fix; `first_run_check.js`, `uc04a_check.js` and `referring_check.js` were re-run after it, the other counts below are from just before it). Browser checks against the real jar from an empty data folder, with the data at commit `483377a`: `first_run_check.js` 13 of 13, `referring_check.js` 27 of 27, `suite_check.js` 13 of 13, `story_check.js` 6 of 6, `hie_check.js` 18 of 18, `uc04a_check.js` 13 of 13, `uc03_pa_check.js` 7 of 7, `attachments_check.js` 8 of 8.
 - **Not re-run since they were edited in Sprint 1:** `roles_check.js`, `ui_check.js`, `viewer_check.js`.
 - **On the live VM:** only the build as of pull request 50, plus what the owner's receipt list shows (a real partner succeeding with UC04a on 2026-11-23 and 2026-12-01).
 - **Never verified anywhere:** this build on the VM; the new proxy routes (`/hie`, `/payer/benecare`, `/payer/gainwell`, `/payer/fhir`, `/cds-services`); the server fetching data commit `483377a` from GitHub; real HAPI with the UC03 Bundles; a real partner as HIE, as receiver of a send, as Gainwell or as BeneCare; the HL7 validator on any new data file; a PDF opening in a real browser's viewer (the check confirms it is served as a PDF, but a headless browser has no viewer).
@@ -35,7 +35,7 @@ There is no Docker in the sandbox. Start a stand-in HAPI (any small server that 
 ### The next piece of work, in the order I would do it
 
 1. **Help the owner roll out and watch the first run.** It will be the first time most of this runs on real HAPI behind Caddy. Expect problems with proxy routes and with GitHub fetches before anything else. After rollout: reseed UC07 (`POST /ode/admin/seed?useCase=uc07`), then load the samples.
-2. **Fix the cross-use-case overwrite** (defect 2 in "Where things stand"). First confirm it on the VM by opening the 2026-11-30 UC07 sample in Receiving practice. Then stop the sample loader and the sender reading the referral back from the shared HAPI; build from each use case's own seeded files. Add a test that loads UC07 and UC04a into one store and checks neither changes the other.
+2. **Done 2026-12-02 (pull request 64):** the cross-use-case overwrite. Sends, samples and previews are built from the server's own stored copy of each package, not read back from HAPI. Still worth doing on the VM after rollout: load a fresh UC07 sample and check it is Joe's referral.
 3. **Finish attachment handling** on the Results returned screen and in the Dental plan's request documents.
 4. **Sample images:** have an owner read the DenPAR article's ethics statement; find a bitewing under a usable license or get the owner's decision on the periapical stand-in; find intraoral photos for UC04a.
 5. **Get the owner's answers** to the open questions listed in "Where things stand", above all what "BeneCare does the assignment" means.
