@@ -57,7 +57,9 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "API_TOKEN=$token"
             echo "SITE_ADDRESS=:80"
-            echo "PUBLIC_BASE_URL=http://localhost"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "PUBLIC_BASE_URL=http://localhost:8080"
           } > .env
           echo '{"clients":[]}' > ../facade/config/clients.json
       - name: Start the server
@@ -68,8 +70,8 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           for i in $(seq 1 100); do
-            a=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "http://localhost/fhir/Patient?_count=1" || true)
-            b=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "http://localhost/ode/health" || true)
+            a=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/fhir/Patient?_count=1" || true)
+            b=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/health" || true)
             [ "$a" = 200 ] && [ "$b" = 200 ] && exit 0
             sleep 3
           done
