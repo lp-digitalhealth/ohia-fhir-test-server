@@ -197,4 +197,55 @@ Dependencies that shape this order:
 - Nothing was run. Every statement about behaviour comes from the repositories' documents and a reading of the files named in section 2.
 - The SMART requirements listed under B1 are written from memory of the specification, not from a reading of it for this plan. Read the specification text before building or testing against that list.
 - The guide's real source repository was not available to read; what it contains is taken from the implementation plan in `ode-ig/docs/`.
-- No open issues or pull requests existed in the four repositories checked on 2026-12-09, so none of these tasks is tracked yet. Once the owner has chosen what to do, each task becomes an issue under [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+
+## 9. Issues
+
+Each task has an issue, filed 2026-12-09 in the repository where most of its work lands. Issues in this repository carry the milestone from section 4. An issue that waits on an owner decision says so.
+
+| Task | Issue |
+|---|---|
+| A1 | [ohia-fhir-test-server#70](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/70) |
+| A2 | [ohia-facade-tester#8](https://github.com/lp-digitalhealth/ohia-facade-tester/issues/8) |
+| A3 | [ohia-fhir-test-server#71](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/71) |
+| A4 | [ohia-fhir-test-server#72](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/72) |
+| A5 | [ohia-fhir-test-server#73](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/73) |
+| A6 | [ohia-fhir-test-server#74](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/74) |
+| B1 | [ohia-fhir-test-server#75](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/75) |
+| B1a | [ohia-fhir-test-server#76](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/76) |
+| B1b | [ohia-fhir-test-server#77](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/77) |
+| B1c | [ohia-fhir-test-server#78](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/78) |
+| B1d | [ohia-fhir-test-server#79](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/79) |
+| B2 | [ohia-fhir-test-server#80](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/80) |
+| B3 | [ohia-fhir-test-server#81](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/81) |
+| B4 | [ohia-fhir-test-server#82](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/82) |
+| B5 | [ohia-fhir-test-server#83](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/83) |
+| C1 | [ohia-fhir-test-server#84](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/84) |
+| C2 | [ohia-test-data#55](https://github.com/lp-digitalhealth/ohia-test-data/issues/55) |
+| C3 | [ohia-fhir-test-server#85](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/85) |
+| C4 | [ohia-fhir-test-server#86](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/86) |
+| D1 | [ode-ig#1](https://github.com/lp-digitalhealth/ode-ig/issues/1) |
+| D2 | [ode-ig#2](https://github.com/lp-digitalhealth/ode-ig/issues/2) |
+| D3 | [ohia-test-data#56](https://github.com/lp-digitalhealth/ohia-test-data/issues/56) |
+| D4 | [ode-ig#3](https://github.com/lp-digitalhealth/ode-ig/issues/3) |
+| D5 | [ohia-fhir-test-server#87](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/87) |
+| D6 | [ohia-fhir-test-server#88](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/88) |
+| E1 | [ohia-fhir-test-server#89](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/89) |
+| E2 | [ohia-fhir-test-server#90](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/90) |
+| E3 | [ohia-fhir-test-server#91](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/91) |
+| E4 | [ohia-fhir-test-server#92](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/92) |
+| E5 | [ohia-fhir-test-server#93](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/93) |
+| F1 | [ohia-fhir-test-server#94](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/94) |
+| F2 | [ohia-fhir-test-server#95](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/95) |
+| F3 | [ohia-fhir-test-server#96](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/96) |
+| F4 | [ohia-fhir-test-server#97](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/97) |
+| F5 | [ohia-fhir-test-server#98](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/98) |
+| F6 | [ohia-fhir-test-server#99](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/99) |
+| G1 | [ohia-facade-tester#9](https://github.com/lp-digitalhealth/ohia-facade-tester/issues/9) |
+| G2 | [ohia-fhir-test-server#100](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/100) |
+| G3 | [ohia-fhir-test-server#101](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/101) |
+| G4 | [ohia-facade-tester#10](https://github.com/lp-digitalhealth/ohia-facade-tester/issues/10) |
+| H1 | [ohia-fhir-test-server#102](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/102) |
+| H2 | [ohia-fhir-test-server#103](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/103) |
+| H3 | [ohia-fhir-test-server#104](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/104) |
+| H4 | [ohia-fhir-test-server#105](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/105) |
+| H5 | [ohia-fhir-test-server#106](https://github.com/lp-digitalhealth/ohia-fhir-test-server/issues/106) |
