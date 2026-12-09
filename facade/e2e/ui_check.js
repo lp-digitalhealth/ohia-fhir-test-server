@@ -155,7 +155,7 @@ const tester = http.createServer((req, res) => {
     await page.locator('#list tr').nth(twoAt + 1).getByRole('button', { name: 'Open' }).click();
     await page.waitForFunction(() => document.getElementById('detail').textContent.includes('Documents'));
     const heads = await page.locator('#detail th').allInnerTexts();
-    check('the table says which manifest each file came from', heads.includes('Manifest'), JSON.stringify(heads));
+    check('the table says which manifest each file came from', heads.map((h) => h.toLowerCase()).includes('manifest'), JSON.stringify(heads));
     const pdfButtons = page.locator('#detail button[data-attachment]');
     check('the two photos are shown and the PDF is listed as a document, not as an image', (await page.locator('#detail img').count()) === 2 && (await pdfButtons.count()) === 1 && (await pdfButtons.first().innerText()) === 'Open' && (await page.locator('#detail').innerText()).includes('PDF document'));
     // a headless browser has no PDF viewer, so only the server's answer is checked

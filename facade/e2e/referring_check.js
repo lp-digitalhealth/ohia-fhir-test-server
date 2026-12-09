@@ -72,8 +72,10 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   ok('the developer\'s test results open for that send', (await p.locator('#suite-sending').getAttribute('aria-pressed')) === 'true');
 
   // ---- a referral that came back (UC07 interaction 4)
-  await p.click('#role-referring'); await p.waitForSelector('#out-sample-result');
-  ok('before any result, the list says nobody has reported back', (await p.locator('#outbox').innerText()).includes('No treating practice has reported back yet'));
+  // The workspace redraws its list when it is opened; wait for that to finish, or the button found is the one about to be replaced.
+  await p.click('#role-referring'); await p.waitForLoadState('networkidle'); await p.waitForSelector('#out-sample-result');
+  const nobody = await p.waitForFunction(() => document.querySelector('#outbox').textContent.includes('No treating practice has reported back yet'), null, { timeout: 20000 }).then(() => true, () => false);
+  ok('before any result, the list says nobody has reported back', nobody);
   await p.click('#out-sample-result');
   await p.waitForSelector('#ret-summary', { timeout: 60000 });
   const back = await p.locator('#out').innerText();

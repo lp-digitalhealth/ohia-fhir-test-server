@@ -62,7 +62,8 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#role-practice');
   const labelled = await p.waitForFunction(() => document.querySelector('#inbox').textContent.includes('Medical records ahead of the visit'), null, { timeout: 20000 }).then(() => true, () => false);
   ok('the records sent ahead of the visit arrive at the dental practice, labelled as such', labelled, (await p.locator('#inbox').innerText()).replace(/\n/g, ' | ').slice(0, 900) + ' MSG ' + (await p.locator('#message').innerText()));
-  await p.click('#role-referring'); await p.waitForSelector('#outbox .work-row[data-out="uc03"]');
+  // The workspace redraws when it is opened; wait for that to finish, or the step chosen is on a form about to be replaced.
+  await p.click('#role-referring'); await p.waitForLoadState('networkidle'); await p.waitForSelector('#outbox .work-row[data-out="uc03"]');
   await p.selectOption('#out-step', '4');
   ok('the two summaries have two fixed recipients, so there is no receiver to choose', await p.locator('#out-to').isHidden());
   await p.click('#out-go');
