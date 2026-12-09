@@ -1,6 +1,7 @@
 name: PR policy
 
-# Every pull request must come from a meaningfully named branch and must link an existing issue.
+# Every pull request must come from a meaningfully named branch (or an assistant's session branch)
+# and must link an existing issue.
 # Mark the "PR policy" check as required in the branch rules for main (see CONTRIBUTING.md).
 
 on:
@@ -29,9 +30,11 @@ jobs:
           set -u
           fail=0
 
-          pattern='^(feat|fix|docs|test|refactor|chore|ci)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$'
+          # Either <type>/<issue-number>-<short-description>, or a coding assistant's session branch
+          # (claude/<name>), whose name the assistant's session assigns and cannot change.
+          pattern='^((feat|fix|docs|test|refactor|chore|ci)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*|claude/[a-z0-9]+(-[a-z0-9]+)*)$'
           if ! printf '%s' "$HEAD_REF" | grep -Eq "$pattern"; then
-            echo "::error::Branch '$HEAD_REF' does not match <type>/<issue-number>-<short-description> (types: feat, fix, docs, test, refactor, chore, ci). See CONTRIBUTING.md."
+            echo "::error::Branch '$HEAD_REF' does not match <type>/<issue-number>-<short-description> (types: feat, fix, docs, test, refactor, chore, ci) or claude/<session-name>. See CONTRIBUTING.md."
             fail=1
           fi
 
