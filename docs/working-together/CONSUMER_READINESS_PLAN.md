@@ -13,7 +13,7 @@ A consumer can do all of the following from the public documentation alone:
 | # | The consumer can | Today |
 |---|---|---|
 | E1 | Reach a server whose address, version and loaded data are stated and stable | One VM on a free hostname, running a build well behind `main`; no releases |
-| E2 | Get credentials of their own, without sharing a secret with every other tester | One shared token for everyone |
+| E2 | Get credentials of their own through sign-in that conforms to the SMART App Launch specification, so a standard SMART client works unchanged | One shared token for everyone; the ARex part issues SMART-style tokens with choices of its own |
 | E3 | Work without another tester's data changing theirs, and start again from clean | One shared store; use cases share resource ids |
 | E4 | Learn which version of the ODE guide the server implements, and fetch it | The guide repository holds only a starter template; the data cites profile addresses that are published nowhere we can point to |
 | E5 | Send something and be told whether it **conforms**, not only whether it has the right shape | All checks are structural |
@@ -66,9 +66,15 @@ Size is a rough guide: **S** a day or two, **M** about a week, **L** more than a
 
 ### B. Access a consumer can obtain alone (E2)
 
+**Owner decision, 2026-12-09: sign-in in this milestone conforms to the SMART specification.** It is not enough to resemble it. A consumer's off-the-shelf SMART client must work against the server with no server-specific code, and the server must pass an independent SMART test. The version to conform to is decision D6.
+
 | ID | Task | Repo | Size | Done when |
 |---|---|---|---|---|
-| B1 | Per-client credentials at the FHIR base and the facade routes: SMART Backend Services, already used by the ARex part (decision S2, planned for January 2027) | server | L | A client authenticates with its own key; the shared token is retired or organizer-only |
+| B1 | SMART Backend Services at the FHIR base, the read-only bases and the facade routes, to the specification: discovery at `/.well-known/smart-configuration` with the required fields; `client_credentials` with a signed `private_key_jwt` assertion (RS384 and ES384); client keys by `jwks_uri` as well as registered JWKS; assertion checks (`iss`, `sub`, `aud`, `exp` no more than five minutes ahead, `jti` not reused); `system/` scopes in the SMART v2 form, granted and enforced per resource type and action; the token response and the error responses as specified; short-lived tokens (decision S2) | server | L | A standard SMART backend client obtains a token and calls the server with no server-specific code; the shared token is retired or organizer-only |
+| B1a | Bring the ARex token endpoint into line with B1, or document each place it differs and why. Today its `authorization_details` type, opaque tokens and static registry are this server's own choices (`PLAN.md` S5) | server | M | One sign-in behaviour across the server, or a published list of the differences |
+| B1b | Declare it: the capability statements carry the SMART security service and the token address (today the FHIR base declares none, `PLAN.md` S12) | server | S | `GET /fhir/metadata` and the discovery document agree |
+| B1c | Prove it: run an independent SMART test (ONC's Inferno SMART tests) against the server in the automated build, and add SMART steps to the tester's `baseline` case, including the refusals (expired or replayed assertion, wrong audience, scope not granted) | server, tester | M | The independent test passes and its report is published with each release |
+| B1d | SMART standalone launch for the patient-access base (authorization code with PKCE, patient-scoped tokens, decision F9), if the owner puts it in this milestone (D6) | server | L | A SMART patient app signs in and reads only its member's data |
 | B2 | A real lock on organizer-only routes (seed, send, retract, client registry) | server | S | A participant's credential gets `403` on them |
 | B3 | Self-service registration: a consumer submits a client id, key, organization and endpoint, with organizer approval, and no file edit or restart | server | M | A new consumer is registered without anyone opening a shell on the VM |
 | B4 | Per-client audit: who called what, visible to that client | server | S | A consumer can list their own exchanges only |
@@ -145,7 +151,7 @@ Four milestones. Each leaves the server more useful to a consumer than the one b
 | Milestone | Contains | Result for a consumer |
 |---|---|---|
 | **M1. Current and trustworthy** | A1, A2, A3, A4, F1, E5, H1 | The public server matches the documentation; every claim says "shape" or "conformance"; the supported seats are listed |
-| **M2. Safe to share** | B1, B2, B3, B5, C1, C2, C3, C4, A5, A6 | Their own credentials, their own data, a reset, a stable address |
+| **M2. Safe to share** | B1, B1a, B1b, B1c, B2, B3, B5, C1, C2, C3, C4, A5, A6 | SMART-conformant sign-in with their own credentials, their own data, a reset, a stable address |
 | **M3. Conformance** | D1 to D6, E1 to E4, G3 | A result that says whether they follow a named version of the guide |
 | **M4. Complete and self-serve** | F2 to F5, G1, G2, G4, B4, H2, H3, H4, H5 | Every supported seat, unhappy paths, self-run suites, proven with outside teams |
 
@@ -153,6 +159,7 @@ Dependencies that shape this order:
 
 - **D before E.** Validation needs a published guide package. D1 and D2 are in another repository and can start now, alongside M1 and M2; they are the longest lead item in the plan.
 - **B1 before B3, B4 and C1.** Workspaces and audit need to know who is calling.
+- **A3 before B1c.** The independent SMART test runs in the automated build.
 - **C2 before C1 is finished**, unless the isolation model chosen makes shared ids harmless.
 - **A3 before everything in M2 onward**, so that later changes cannot silently break what a consumer relies on.
 
@@ -176,7 +183,7 @@ Dependencies that shape this order:
 | D3 | The isolation model | M2 (C1) | Workspace per client in one server (cheapest to run, most code); a store per use case (little code, does not separate clients); a private short-lived instance per consumer (cleanest, needs more hosting) |
 | D4 | Which guide version the first consumer release targets, and whether the guide's source moves into `ode-ig` now | M3 (D1) | Current draft as it stands; the revision in the guide's implementation plan (COW basing, claims submission, EOB removal) |
 | D5 | Whether claims submission (`$submit` in the guide's plan) and the 360X bridge belong on this server | M4 (F6) | In; out, with the boundary stated in the support matrix |
-| D6 | Whether per-client sign-in moves ahead of its January 2027 slot | M2 | Keep the date; start now |
+| D6 | SMART conformance is decided (2026-12-09). Still open: which SMART App Launch version (recommended: 2.0.0, the version US Core 6.1.0 builds on; to be confirmed against the specification text before building); whether patient standalone launch (B1d) is in M2 or later; and whether the work moves ahead of its January 2027 slot | M2 | Backend Services only in M2, standalone launch in M4; both in M2 |
 | D7 | Hosting beyond the single VM, and the custom domain | M2 (A6) | Stay and add a tried restore; move to paid hosting |
 
 ## 7. Not covered by this plan
@@ -188,5 +195,6 @@ Dependencies that shape this order:
 ## 8. Not verified
 
 - Nothing was run. Every statement about behaviour comes from the repositories' documents and a reading of the files named in section 2.
+- The SMART requirements listed under B1 are written from memory of the specification, not from a reading of it for this plan. Read the specification text before building or testing against that list.
 - The guide's real source repository was not available to read; what it contains is taken from the implementation plan in `ode-ig/docs/`.
 - No open issues or pull requests existed in the four repositories checked on 2026-12-09, so none of these tasks is tracked yet. Once the owner has chosen what to do, each task becomes an issue under [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
