@@ -309,7 +309,7 @@ The shared token is a stopgap until a real design (SMART backend services) repla
 
 - The Compose file refuses to start without `POSTGRES_PASSWORD` or `API_TOKEN`.
 - On x86_64, from a clean clone, all four containers start, `hapi-db` and `facade` reach `healthy`, and the token and routing checks in section 6 for `/fhir`, `/ode`, `/arex` and `/viewer` return the codes shown.
-- The facade image builds from source on arm64 (Oracle Ampere, Ubuntu) and on x86_64; certificates for a real hostname (Let's Encrypt, including `sslip.io`) were issued on a live host.
+- The facade image builds from source on arm64 (Ubuntu); the x86_64 build was only run with the jar built outside the container; certificates for a real hostname (Let's Encrypt, including `sslip.io`) were issued on a live host.
 - Substituting `MAVEN_IMAGE` and `JRE_IMAGE` gets the build past Docker Hub rate limits.
 
 ## Not yet verified
