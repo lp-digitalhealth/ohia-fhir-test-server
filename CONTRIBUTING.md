@@ -26,7 +26,7 @@ How we make decisions and report results is in [`docs/working-together/WORKING_A
    One pull request may do several related tasks, and may close more than one issue. Keep it to what a reviewer can read in one sitting; if the work grows past that, split it.
 3. **Commit** in small steps. Write the subject in the imperative and say why in the body when it is not obvious ("Refuse a write to the EOB path", not "changes"). Keep secrets, tokens, server addresses and real patient data out of every commit.
 4. **Open a pull request** against `main`, as a draft until it is ready. Fill in the template. The description must link at least one issue with `Closes #<n>`, or `Refs #<n>` when the issue stays open, as it does when the pull request ticks off part of a checklist. Say which checklist tasks it completes.
-5. **Pass the checks.** The `PR policy` check fails if the branch name matches neither the pattern above nor `claude/<session-name>`, or the description links no existing issue. Run the tests for what you changed (`cd facade && mvn test` for the Java service).
+5. **Pass the checks.** The `PR policy` check fails if the branch name matches neither the pattern above nor `claude/<session-name>`, or the description links no existing issue. The `Build and test` workflow then runs the Java tests, starts the whole server the way `deploy/` installs it and runs the route checks and the tester's cases against it, and runs every end-to-end and browser check against a real HAPI. Run the tests for what you changed yourself first (`cd facade && mvn test` for the Java service; `facade/e2e/run_all.sh` for the end-to-end checks).
 6. **A maintainer reviews and squash-merges.** The branch is deleted on merge. Do not reuse a merged branch: start a new one from `main`.
 
 ## Rules
@@ -51,7 +51,7 @@ How we make decisions and report results is in [`docs/working-together/WORKING_A
 Set these once under **Settings, Rules, Rulesets** (or **Branches, Branch protection rules**) for `main`:
 
 - Require a pull request before merging, with at least one approval; dismiss stale approvals when new commits are pushed.
-- Require the status check **`PR policy`** to pass (it appears in the list once it has run on a pull request).
+- Require the status checks **`PR policy`**, **`Unit tests`**, **`Whole server and tester cases`** and **`End-to-end and browser checks`** to pass (each appears in the list once it has run on a pull request).
 - Require branches to be up to date before merging; require conversation resolution.
 - Block force pushes and deletion; apply the rule to administrators too.
 - Allow squash merging only; turn on **Automatically delete head branches**.

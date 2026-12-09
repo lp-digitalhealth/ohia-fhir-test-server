@@ -63,7 +63,7 @@ function writeHostileReceipt() {
   page.on('request', (r) => {
     const u = new URL(r.url());
     if (u.protocol === 'blob:' || u.protocol === 'data:') { return; }
-    const ok = u.origin === origin && (u.pathname.startsWith('/viewer') || u.pathname.startsWith('/ode/receipts') || u.pathname === '/ode/clients');
+    const ok = u.origin === origin && (u.pathname.startsWith('/viewer') || u.pathname.startsWith('/ode/receipts') || u.pathname.startsWith('/ode/tests/') || u.pathname === '/ode/clients');
     if (!ok) { stray.push(r.url()); }
   });
   const consoleErrors = [];
@@ -126,7 +126,7 @@ function writeHostileReceipt() {
   // ---- 4. the browser really enforces the CSP, and nothing left the origin
   const inline = await page.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.__csp = 1'; document.head.appendChild(s); return window.__csp; });
   check('the browser blocks an injected inline script (CSP is enforced)', inline === undefined);
-  check('no request went anywhere except the page, the viewer files, /ode/receipts and /ode/clients', stray.length === 0, JSON.stringify(stray));
+  check('no request went anywhere except the page, the viewer files, /ode/receipts, /ode/tests and /ode/clients', stray.length === 0, JSON.stringify(stray));
 
   // ---- 5. forgetting the token
   await page.click('#forget');

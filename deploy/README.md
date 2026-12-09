@@ -154,7 +154,13 @@ TOKEN=$API_TOKEN
 code() { curl -s -o /dev/null -w '%{http_code}\n' "$@"; }
 ```
 
-Each line below is one check. The expected answer is on the right of the table.
+The script `check_routes.sh` runs every check in this section and says which failed:
+
+```bash
+BASE=$BASE TOKEN=$TOKEN ./check_routes.sh
+```
+
+The same checks by hand follow. Each line below is one check. The expected answer is on the right of the table.
 
 | Command | Expect |
 |---|---|
