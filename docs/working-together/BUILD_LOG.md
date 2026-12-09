@@ -2,6 +2,15 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Build and test on every pull request (`.github/`, `deploy/`, `facade/e2e/`; 2026-12-09)
+- **Why:** task A3 of the consumer readiness plan. Until now only the pull-request policy ran automatically; the end-to-end and page checks were run by hand in a sandbox against a stand-in HAPI.
+- **Workflow:** `Build and test` has three jobs. `Unit tests` runs `mvn verify`. `Whole server and tester cases` installs the stack from `deploy/` with a throwaway `.env`, runs `deploy/check_routes.sh` and four tester cases. `End-to-end and browser checks` runs `facade/e2e/run_all.sh`.
+- **New scripts:** `deploy/check_routes.sh` (section 6 of the install guide as one command); `facade/e2e/run_all.sh` (every check, each group on an empty facade and an empty HAPI); `hapi_docker.sh`; `accept_stub.py`.
+- **Checks corrected:** `run_e2e.py` (the UC07 package has 41 entries since Joe's asthma and medications were added, not 37); `viewer_check.js` (the page reads `/ode/tests` on load); `ui_check.js` (a PDF is listed under Documents with Open, not offered as a download; a heading shown in capitals); `attachments_check.js`, `referring_check.js`, `hie_check.js` (waited for nothing while the page was redrawing).
+- **VERIFIED in the build:** see "Automated build" in `CURRENT_STATE.md`.
+- **Found:** real HAPI refuses the UC07 interaction 4 and UC03 interaction 4 Bundles (`ohia-test-data` issue 59). Not fixed here.
+- **UNVERIFIED:** the page redraw that the three checks now wait for can also swallow a person's click made in the same instant; not investigated.
+
 ## Attachments are not all images (`facade/`; merged to `main` 2026-12-02, not deployed)
 - **Why:** the owner's receipt list showed a partner sending two photos and a PDF. The server and page had been built as if every collected file were an image.
 - **Server:** `receive/Attachments` decides what a collected file is **from its bytes**: image (JPEG, PNG), PDF (`%PDF-`), plain text (only when declared `text/plain` and really text), or other. Each receipt object now reports `kind`. For a receipt written before this change, a saved PDF or text file is named by its declared type, and the bytes are checked again when it is served. `GET /ode/receipts/{id}/attachments/{fileKey}` serves each kind as what it is: an image inline, a PDF as `application/pdf`, text as `text/plain`, anything else as a forced download (an HTML file is never served as a page). The old `/images/` address still works.

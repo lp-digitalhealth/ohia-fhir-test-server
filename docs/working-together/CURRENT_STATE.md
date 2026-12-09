@@ -4,6 +4,15 @@ What is built, what is deployed, and what is waiting on a decision. Written for 
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
+## Automated build (2026-12-09)
+
+Every pull request now runs the `Build and test` workflow (`.github/workflows/ci.yml`). What its first runs showed:
+
+- **VERIFIED in the build, on a real HAPI behind Caddy, installed from `deploy/` as the guide says:** all 25 route checks (`deploy/check_routes.sh`), including the proxy routes `/hie`, `/payer/fhir`, `/cds-services`, `/patient-access/fhir` and `/provider-access/fhir` that had never been run through Caddy; and the tester's `baseline` (15 of 15), `patient-access` (15 of 15), `payer-notice` (7 of 7) and `hie-referral` (7 of 7) cases. This is an x86 build machine, not the VM.
+- **VERIFIED in the build, real jar against a real HAPI:** 14 of the 16 groups in `facade/e2e/run_all.sh`, among them `roles_check.js`, `ui_check.js` and `viewer_check.js`, which had not been re-run since Sprint 1. Five checks had expectations older than the code and were corrected; three acted on the page while it was still redrawing and now wait.
+- **DEFECT, open:** two groups fail on a real HAPI: loading the UC07 closed-referral sample (`referring_check.js`) and sending the UC03 dentist's summaries (`hie_check.js`). HAPI refuses both Bundles (`HAPI-0931`): the closing summary's `ClinicalImpression.investigation.item` points at `Procedure` resources, which FHIR R4 does not allow there. The same pattern is in six use cases' data. The fix is in the data and needs the owner's decision: `ohia-test-data` issue 59. Until then the `End-to-end and browser checks` job fails, and those two features do not work on any real HAPI, the VM included.
+- **Not in the build:** the tester's `arex-callback` case (it needs a receiver the server can reach), anything on the VM or on arm64, and a pinned HAPI version (the build uses `latest`, as `deploy/` does).
+
 ## Where things stand (2026-12-02)
 
 **What is live on the VM:** only the build as of pull request 50 (early Sprint 1: Developer, Receiving practice, Dental plan notices, Physician and Family replay, Provider Access, the UC07 sample button). Everything in the sections from "Sprint 1, slice 3 (second part)" upward is merged to `main` but **has never run on the VM**.

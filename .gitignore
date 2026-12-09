@@ -34,3 +34,6 @@ facade/config/clients.json
 # Python bytecode (the example scripts are run and imported during testing)
 __pycache__/
 *.pyc
+
+# Tools installed for the end-to-end checks
+node_modules/
