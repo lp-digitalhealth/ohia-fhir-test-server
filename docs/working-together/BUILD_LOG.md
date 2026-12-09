@@ -1,32 +1,6 @@
-# CURRENT STATE
-This document is for coding assistants to put the current state of the repo
+# Build log
 
-**As of 2026-12-02.** Sections below are newest first; each says when it was written. Facts are labeled VERIFIED (run and observed) or UNVERIFIED. **Read "Where things stand" first.** A hand-over note for the next session is in `docs/TRANSITION.MD`.
-
-## Where things stand (2026-12-02)
-
-**What is live on the VM:** only the build as of pull request 50 (early Sprint 1: Developer, Receiving practice, Dental plan notices, Physician and Family replay, Provider Access, the UC07 sample button). Everything in the sections from "Sprint 1, slice 3 (second part)" upward is merged to `main` but **has never run on the VM**.
-
-**VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
-
-**Defects found from that list:**
-1. **Attachments were assumed to be images (FIXED in this build, not deployed).** The partner's PDF was stored but reported as a finding, counted under Imaging and offered only as a download. See "Attachments are not all images" below.
-2. **Use cases overwrote each other in the shared HAPI (FIXED 2026-12-02, merged, not deployed).** On the VM the UC07 sample receipt of 2026-11-30 carries referral id `REF-2026-UC04A-001`. Cause: UC07 and UC04a share resource ids (for example `ServiceRequest/servicerequest-referral`), everything a partner posts lands in the same HAPI, and the sample loader and the sender read each prepared referral **back out of HAPI**, so they could pick up another use case's resource. **Fix:** at seed time the server now keeps its own copy of the package Bundle on the data volume (`package/<use case>-i1-bundle.json`), and `seed/PackageReader` builds every send, sample and troubleshoot preview from that copy. HAPI is still loaded at seed time but is no longer read back. **This reverses the earlier rule "what is sent must come from HAPI, not from files"** (plan item S4, `FACADE_BUILD_GUIDE.md`); the control test that enforced it now enforces the opposite. **After rollout nothing needs doing by hand for this:** a package seeded by an older build has no stored Bundle, counts as not seeded, and is fetched again on first use. **The symptom itself was not confirmed on the VM**, and existing receipts there are not repaired: the 2026-11-30 sample keeps the wrong referral until a new sample is loaded. HAPI itself still holds one copy of each shared id, so reading those resources directly over `/fhir` can still return another use case's; the data repository's guide says scenarios need isolated servers.
-3. **The partner's and our own sample images were placeholders.** The partner's photos are 287 bytes; ours were 8 by 8 pixels. Ours are replaced for UC07 (see below); the partner has been told nothing by this project yet.
-
-**Sample images (2026-12-02, owner decision):** the UC07 radiographs are now real, de-identified radiographs from the DenPAR dataset (CC BY 4.0), watermarked "SAMPLE" (`ohia-test-data` pull request 54, merged as commit `483377a`). The server's UC07 seed, closed-referral sample, practice record and payer sample are pinned to that commit. **OPEN:** the dataset article's ethics and consent statement was not read; the "bitewing" is a periapical standing in (the only bitewing dataset found is non-commercial); the UC04a photos are still 8 by 8 placeholders.
-
-**Owner decisions since 2026-11-30, in one place:** D1110 stays on Joe's recall visits. UC07 sends the guardian no notifications. Joe has asthma (fluticasone, montelukast, albuterol rescue inhaler), carried on the referral. Eligibility in UC07 interaction 3 is kept as FHIR records with synthetic amounts and limits. BeneCare and Gainwell are separate parties: BeneCare assigns, Gainwell approves. De-identified, openly licensed research radiographs marked "SAMPLE" may be used.
-
-**Waiting on the owner:**
-- Roll out to the VM (steps in `docs/TRY_IT_ON_THE_SERVER.md`; recreate Caddy for `/hie`, `/payer/*` and the payer routes; reseed UC07 afterwards).
-- Confirm what "BeneCare does the assignment" means: assigning the request to Gainwell (built) or assigning the member to a dentist (not built).
-- Review the Story screen's "Without the exchange" column, written by the assistant.
-- UC03: where each summary's recipient should be recorded in the data; whether Connie should send each recipient only its own summary; where the two doctors' views should live.
-- Whether the periapical stand-in is acceptable as the bitewing, and whether to source UC04a photos the same way.
-- Someone at OHIA to read the DenPAR article's ethics statement.
-
-**Not built:** the tester sending UC03 records and summaries; later UC04a interactions as live exchanges; a stand-in plan for Aetna; separate signing identities per seat; profile validation (all checks are structural); SMART sign-in (deferred to January 2027); any action on the screens (they are read-only).
+The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
 ## Attachments are not all images (`facade/`; merged to `main` 2026-12-02, not deployed)
 - **Why:** the owner's receipt list showed a partner sending two photos and a PDF. The server and page had been built as if every collected file were an image.
@@ -148,24 +122,8 @@ This document is for coding assistants to put the current state of the repo
 - **UNVERIFIED:** `e2e/roles_check.js`, `ui_check.js` and `viewer_check.js` were edited to click the Received tab (it is no longer the first tab) but **not re-run**. Nothing here was run against real HAPI or a real partner. The image-pull tests of the sending suite have only been exercised with a token issued inside the test, not with a partner's signed request.
 - **Not built:** prior-authorization tests (CRD, DTR, PAS) as a third suite; profile validation.
 
-## Deployed server
-- **VERIFIED:** the generic stack in `deploy/` (HAPI FHIR JPA, PostgreSQL 16, Caddy) runs on an Oracle Cloud Arm VM (`VM.Standard.A2.Flex`, a paid shape, because Always Free A1 capacity was unavailable). OS Ubuntu 26.04.1 aarch64. Docker is Ubuntu's `docker.io` 29.1.3 with the Compose plugin 5.7.0.
-- **VERIFIED:** `GET /fhir/metadata` over HTTPS returned a `CapabilityStatement` (FHIR 4.0.1), through a free `sslip.io` hostname. The arm64 images pulled and started.
-- **VERIFIED:** the live server now **enforces the interim bearer token** (rolled out 2026-11-04, section "Authentication" below).
-- Before auth, the log showed internet scanners probing the server within minutes of going public.
-- The hostname and IP are deliberately not recorded here (public repo).
-- A custom domain is **on hold** (owner, 2026-11-04). Nothing depends on it.
-
-## Authentication (decision S1, open item S2)
-- **In the repo:** interim shared bearer token enforced by `deploy/Caddyfile`; `API_TOKEN` is passed by `deploy/docker-compose.yml`, documented in `deploy/.env.example` and `deploy/README.md` section 10.
-- **VERIFIED on the live server (real HAPI, rolled out 2026-11-04):** `GET /fhir/metadata` without a token returned 200; `GET /fhir/Patient` without a token returned 401; the same read with the token returned 200; `POST /fhir/Patient` without a token returned 401. From outside the VM, the no-token requests gave 200 (metadata), 401 (`/fhir/Patient`), 401 (the HAPI home page `/`) and 401 (the POST). HAPI and PostgreSQL did not restart; only Caddy was recreated.
-- **VERIFIED earlier on a stand-in upstream (not real HAPI):** a wrong, shortened or extended token gives 401; lowercase `bearer` gives 401 (the match is case-sensitive); `OPTIONS` is open; writes to `/fhir/metadata` need the token; path tricks such as `metadata/../Patient` are rejected; Compose refuses to start without `API_TOKEN`.
-- **UNVERIFIED:** browser CORS behavior against real HAPI, the case-sensitivity and wrong-token cases on the live server, and load.
-- **Operations:** the token lives only in the VM's `deploy/.env` (never in git) and with the owner. To roll out or rotate it, edit `API_TOKEN` in `.env` and run `docker compose up -d` (see `deploy/README.md` section 10).
-- **Revisit in January 2027:** replace the shared token with the real design (SMART backend services and standalone launch, F9 and M1). O1 is resolved (S3), so the facade exists and could take this over.
-
 ## Sprint 1, slice 1: UC07 interaction 1 for each seat (`facade/`, branch `claude/happy-ptolemy-4egn1q`; not merged, not deployed)
-Design: `docs/UX_PROPOSAL.md`. Owner's decisions (2026-11-29): UC07 leads; role views are read-only; the UI may replay fixtures for unbuilt steps if labelled (nothing is replayed in this slice: every screen below shows what was really received).
+Design: [`UX_PROPOSAL.md`](UX_PROPOSAL.md). Owner's decisions (2026-11-29): UC07 leads; role views are read-only; the UI may replay fixtures for unbuilt steps if labelled (nothing is replayed in this slice: every screen below shows what was really received).
 - **In the repo (server):** a received referral's payload is kept beside its receipt exactly as posted (`GET /ode/receipts/{id}/payload`). The provider-to-payer notice that arrives inside the referral Bundle (F17) is extracted when the Bundle is received and listed at `GET /ode/payer/notifications[?referralId=&limit=]`, newest first. **This server's own rule for what a notice is** (no IG defines it): a `Communication` that is `basedOn` a `ServiceRequest` and has an `Organization` recipient.
 - **In the repo (page):** a "View as" switch with three seats. **Developer:** the existing Received, Send and Sent tabs, a new "All exchanges" log (in and out together), and per-receipt checks for interaction 1 (8 for UC07, 7 for UC04a). **Receiving practice:** referral requests (patient, service, tooth, sender), then the request and, separately, the clinical data that came with it as it would sit in a chart (diagnoses, findings, procedures done, imaging reports, medications, allergies, alerts, notes, images), each marked with its source. **Dental plan:** the referral notices, with find-by-referral-id. Each view links to the same exchange in the developer view and back. The page has its own look; it copies no product (owner's rule, `UX_PROPOSAL.md` section 3).
 - **Redesigned after the owner's review (2026-11-29: "it has to be recognizable to a professional in the industry, something they would see value in"):** the practice view is now a worklist beside a patient record (header with responsible party, insurance and subscriber id; a medical-alerts bar; tabs for Referral, Clinical, Medications and allergies, Documents, Imaging). The Referral tab shows the requested treatment as a table of CDT code, description and tooth, the referral details and an insurance panel. The Clinical tab has a tooth chart in Universal numbering with the referred tooth marked. A line under the tabs says what arrived ready to file. The plan view is a notices table with a detail pane showing the referral a notice is about.
@@ -267,8 +225,3 @@ Asked for by the owner on 2026-11-29. The server cannot receive UC03 yet, so the
 - **Open:** the ODE IG still says only that the recipient "accepts referral transaction Bundles"; it should state this response.
 - **FOUND on the live server (2026-11-23):** on the Received tab, **Open** looked as if it did nothing. The receipt card is rendered below the whole list, so with more than a few receipts it is off screen (measured in a headless browser: card at 1067 px on an 800 px screen). Not a script error. **Fix:** Open now scrolls the card into view (card at 0 px, same receipts). Verified in a headless browser against the real jar with 14 receipts; `ViewerTest` (9) passes; the full suite was not re-run for this one-line script change.
 
-## For testers
-`docs/CONSUMER_GUIDE.md` explains how to connect. `docs/AREX_RETRIEVAL_GUIDE.md` (with the tested script `docs/examples/arex_fetch.py`) explains how to retrieve the referral's images. `docs/FACADE_BUILD_GUIDE.md` explains how the facade was built, step by step, for anyone who wants to reproduce or adapt it. `docs/ONBOARDING_GUIDE.md` is for the organizer: how to bring a new client onto the server, in both directions (they send to us and we call back with ARex, or we send to them), using the harness to check each step. Written from the code and not yet run with a real client.
-
-## Not built yet (see the plan, sections 7 and 8)
-Role base paths, CRD/DTR/PAS, the 360X receiver (not needed for UC07, see S4), ODE referral validation feedback, SMART/OAuth for `/fhir`, the milestone H spike, and UC07 interactions 2 and 4 (interaction 1 exists in the data repo and is what the facade sends).

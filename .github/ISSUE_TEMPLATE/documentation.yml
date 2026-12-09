@@ -1,0 +1,15 @@
+name: Documentation
+description: A guide is wrong, unclear, out of date or missing
+labels: [documentation]
+body:
+  - type: input
+    id: doc
+    attributes:
+      label: Which document
+      description: The file path, for example docs/using-the-reference-server/CONNECTING.md
+    validations: {required: true}
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+    validations: {required: true}

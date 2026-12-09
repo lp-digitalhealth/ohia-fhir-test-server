@@ -1,0 +1,21 @@
+name: Change
+description: New behaviour, or a change to existing behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who needs this and what they cannot do today. Name the use case (for example UC07 interaction 2) if there is one.
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: The change you propose. If it needs a design decision, list the options with trade-offs; the product owner decides.
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes:
+      label: How we will know it is done
+    validations: {required: true}

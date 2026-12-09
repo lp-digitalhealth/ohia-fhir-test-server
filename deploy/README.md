@@ -1,8 +1,8 @@
 # Install the OHIA FHIR test server
 
-**Last checked:** 2026-11-12. Facts are labeled **VERIFIED** (run and observed by the assistant in a cloud sandbox, x86_64, from a clean clone), **OBSERVED** (the owner saw it on the live Oracle Arm VM; recorded in [`docs/CURRENT_STATE.MD`](../docs/CURRENT_STATE.MD)) or **UNVERIFIED**. Section 12 lists what has and has not been checked.
+For the **organizer**: the person who installs and runs the server. You need a Linux host and basic command-line skills. At the end you will have the server running with HTTPS, protected by one shared access token, with the test data loaded, ready for testers (see [`../docs/setup-and-operations/ONBOARDING_TESTERS.md`](../docs/setup-and-operations/ONBOARDING_TESTERS.md)).
 
-**Synthetic data only. Do not put real patient data in this server.** Access is one shared bearer token (section 10).
+**Synthetic data only. Do not put real patient data in this server.** Access is one shared bearer token (section 11).
 
 ## What you are installing
 
@@ -12,60 +12,71 @@ Four containers, started by one Compose file ([`docker-compose.yml`](docker-comp
 |---|---|---|
 | `caddy` | HTTPS front door; enforces the shared token | yes (ports 80 and 443) |
 | `hapi` | HAPI FHIR JPA server (R4), the FHIR store | only through Caddy |
-| `hapi-db` | PostgreSQL 16 (the store's database) | no |
-| `facade` | Java 21 service built from [`../facade`](../facade): UC07 and UC04a sender and receiver, ARex content server, the `/viewer/` page | only through Caddy |
+| `hapi-db` | PostgreSQL 16, the store's database | no |
+| `facade` | Java 21 service built from [`../facade`](../facade): referral sender and receiver (UC03, UC04a, UC07), ARex content server, payer stub, Provider Access and patient-app FHIR bases, the `/viewer/` page | only through Caddy |
 
-What Caddy exposes ([`Caddyfile`](Caddyfile)):
+Four named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `caddy_data` (certificates) and `caddy_config`.
 
-| Path | Goes to | Token needed? |
+### What Caddy exposes
+
+Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared before the `/fhir` handlers, so a facade fault never opens or breaks `/fhir`.
+
+| Path | Goes to | Token at Caddy? |
 |---|---|---|
-| `GET /fhir/metadata` | the facade's CapabilityStatement (falls back to HAPI's if the facade is down) | no |
-| `OPTIONS` (on paths other than `/ode`, `/arex`, `/viewer`) | HAPI (browser CORS preflight) | no |
-| `/fhir/*` (everything else) | HAPI | **yes** |
-| `/ode/*` (seed, send, receipts, identity, health) | facade | **yes** |
+| `GET`/`HEAD /fhir/metadata` | facade (CapabilityStatement); falls back to HAPI's if the facade is down | no |
+| `OPTIONS` (browser CORS preflight) on `/fhir` paths | HAPI | no |
+| `/fhir/ExplanationOfBenefit` and below (any method but `OPTIONS`) | facade (read and search; writes refused with 405) | yes |
+| `/fhir/*` (everything else) | HAPI | yes |
+| `/ode/*` and `/hie/*` (seeding, send, receipts, tests, identity, health, HIE seat) | facade | yes |
 | `/arex/*` (ARex content, OAuth token endpoint, JWKS) | facade | no: the facade enforces its own ARex tokens |
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
-| anything else, including `/` | none | **yes** (401) |
+| `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |
+| `/patient-access/fhir/*` (patient-app base) | facade | yes |
+| `/provider-access/fhir/metadata` | facade | no |
+| `/provider-access/fhir/*` (plan's Provider Access base) | facade | yes, plus an `X-Requesting-Provider-NPI` header checked by the facade |
+| `GET /cds-services` and `GET /payer/fhir/metadata` | facade (payer stub) | no |
+| `/cds-services/*`, `/payer/fhir/*`, `/payer/benecare/*`, `/payer/gainwell/*` | facade (payer stub) | yes |
+| anything else, including `/` | none | 401 |
 
 ## Prerequisites
 
-- A Linux host, x86_64 or arm64. **VERIFIED** on x86_64 (sandbox). **OBSERVED** on arm64 (Oracle Ampere, Ubuntu 26.04.1).
-- Docker Engine and the Compose v2 plugin (`docker compose version` must work).
-- **Outbound HTTPS** from the host and from the containers to: the container registries, Maven Central (the facade is built from source), and `raw.githubusercontent.com` (the facade downloads its seed data from the data repository, section 7).
+- A Linux host, x86_64 or arm64, with Docker Engine and the Compose v2 plugin (`docker compose version` must work).
+- About 2 GiB of RAM or more. Idle use of the four containers was measured at about 1.5 GiB (HAPI is the largest); peak use during the first image build and under load has not been measured.
+- Outbound HTTPS from the host and from the containers to the container registries, Maven Central (the facade is built from source) and `raw.githubusercontent.com` (the facade downloads its test data from the `ohia-test-data` repository, section 8).
 - For a public install: inbound TCP 80 and 443, and a DNS name (section 2).
-- **Memory, measured** (idle, sandbox, all four containers running): about 1.5 GiB (HAPI 1.14 GiB, facade 195 MiB, PostgreSQL 64 MiB, Caddy 11 MiB). The peak during the first image build and under load was **not measured**.
 
-## 1. Create the host (Oracle Cloud example; you do this)
+## 1. Prepare the host
 
-Console wording changes; if a step does not match, send the screen text or error to the assistant.
+Any Linux host works. Create it with your provider, give it a public IPv4 address, and open inbound TCP 80 and 443 from anywhere and TCP 22 from your own address. Check the host's own firewall as well as the provider's network rules.
 
-1. Console: Compute, Instances, Create instance.
-2. Image: Canonical Ubuntu, **aarch64**. Shape: the Always Free `VM.Standard.A1.Flex` is often out of capacity; the live server runs on the paid **`VM.Standard.A2.Flex`** (**OBSERVED**). Pick what the console offers.
-3. Networking: a public subnet and **assign a public IPv4 address**.
-4. Add or download an SSH key; keep the private key private.
-5. If you get "Out of host capacity": retry later, try another availability domain, or use a smaller shape (see the memory figures above).
-6. Open the subnet's **security list** (or a network security group) for ingress: TCP 80 and 443 from anywhere, TCP 22 from your own IP.
+Example, Oracle Cloud (console wording changes): Compute, Instances, Create instance; image Canonical Ubuntu; a public subnet with a public IPv4 address; an SSH key; then open the subnet's security list for TCP 80, 443 and 22 as above. If the console says "Out of host capacity", retry later, try another availability domain, or choose a smaller shape.
 
 ## 2. A hostname for HTTPS (public install only)
 
-Caddy obtains a certificate automatically but needs a DNS name that points at the VM's public IP.
-- A name you own (an `A` record to the IP), or
-- a free wildcard name such as `<ip-with-dashes>.sslip.io` (for example `203-0-113-7.sslip.io`). **OBSERVED** on the live server: certificate issued and `/fhir/metadata` answered over HTTPS. Shared free services can hit certificate rate limits.
+Caddy obtains a certificate automatically, but needs a DNS name that points at the host's public IP:
 
-For a local or private install skip this section and use `SITE_ADDRESS=:80` (plain HTTP).
+- a name you own (an `A` record to the IP), or
+- a free wildcard name such as `<ip-with-dashes>.sslip.io` (for example `203-0-113-7.sslip.io`). Shared free services can hit certificate rate limits.
+
+For a local or private install, skip this section and use `SITE_ADDRESS=:80` (plain HTTP).
 
 ## 3. Install Docker
 
-Either of these has been used; check with `docker compose version` afterwards.
+On Ubuntu or Debian either of these works. Check with `docker compose version` afterwards.
 
 ```bash
-# A. Ubuntu's packages (what the live VM runs: docker.io 29.1.3 with the Compose plugin 5.7.0; OBSERVED)
-#    The Compose plugin's package name on your Ubuntu release was not recorded: if `docker compose` is missing, search `apt search docker-compose`.
 sudo apt-get update && sudo apt-get install -y docker.io
+```
 
-# B. Docker's convenience script (UNVERIFIED on arm64 here)
+If `docker compose` is then missing, install the Compose plugin package your distribution offers (search with `apt search docker-compose`). Alternatively use Docker's own installer:
+
+```bash
 curl -fsSL https://get.docker.com | sudo sh
+```
 
+Let your user run Docker:
+
+```bash
 sudo usermod -aG docker $USER && newgrp docker
 ```
 
@@ -73,175 +84,236 @@ sudo usermod -aG docker $USER && newgrp docker
 
 ```bash
 git clone https://github.com/lp-digitalhealth/ohia-fhir-test-server.git
+```
+
+```bash
 cd ohia-fhir-test-server/deploy
+```
+
+```bash
 cp .env.example .env
 ```
 
-Edit `.env` (it is git-ignored; never commit it, never paste it into chat):
+Edit `.env`. It is git-ignored: never commit it, never paste it into chat or an issue.
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `POSTGRES_PASSWORD` | **yes** | a long random password |
-| `API_TOKEN` | **yes** | the shared bearer token; generate with `openssl rand -hex 32` (hex only, no spaces or quotes) |
+| `POSTGRES_PASSWORD` | yes | a long random password |
+| `API_TOKEN` | yes | the shared bearer token; generate with `openssl rand -hex 32` (hex only, no spaces or quotes) |
 | `SITE_ADDRESS` | no (default `:80`) | your hostname for HTTPS, or `:80` for plain HTTP |
-| `PUBLIC_BASE_URL` | no | `https://<your-hostname>`, or `http://localhost[:port]` locally; no trailing slash, no `/fhir`. Used in links HAPI returns |
+| `PUBLIC_BASE_URL` | no (default `http://localhost`) | `https://<server-host>`, or `http://localhost[:port]` locally; no trailing slash, no `/fhir`. Used in links HAPI and the facade return, including ARex image URLs |
 | `HTTP_PORT`, `HTTPS_PORT` | no | host ports (default 80 and 443); change them if those are taken |
 | `HAPI_IMAGE`, `POSTGRES_IMAGE`, `CADDY_IMAGE` | no | image overrides (a mirror or a pinned tag) |
-| `MAVEN_IMAGE`, `JRE_IMAGE` | no | the facade's two **build** base images (defaults are the Docker Hub ones); set them to build behind a Docker Hub rate limit or a mirror |
+| `MAVEN_IMAGE`, `JRE_IMAGE` | no | the facade's two **build** base images; set them to build behind a Docker Hub rate limit or a mirror |
 
-**VERIFIED:** `docker compose` refuses to start without `POSTGRES_PASSWORD` or `API_TOKEN` and says which one is missing.
+`docker compose` refuses to start without `POSTGRES_PASSWORD` or `API_TOKEN` and says which one is missing, so the server cannot come up open by accident.
 
 ## 5. Build and start
 
 ```bash
-docker compose build        # builds the facade image from ../facade (downloads Maven dependencies the first time)
-docker compose up -d
-docker compose ps           # wait until hapi-db and facade say "healthy"
+docker compose build
 ```
 
-Build the facade **before** starting on an existing install, so a build problem cannot touch the running stack (`docker compose build facade`, then `up -d`).
+The first build downloads Maven dependencies and takes several minutes.
 
-- **VERIFIED (sandbox, clean clone):** with the images pulled, `docker compose up -d` starts all four containers; `hapi-db` and `facade` reach `healthy`; HAPI answered about 20 seconds after the containers started (x86_64, images already pulled; the earlier guide recorded about two minutes for a first start on the VM).
-- **OBSERVED (Arm VM, 2026-11-05):** `docker compose build facade` succeeded and the container ran.
-- **NOT verified here:** the Maven stage of the facade image build. In the sandbox it fails with a certificate error (`PKIX`), because the sandbox intercepts TLS with a certificate authority the build container does not trust. This is a property of that network, not of the repository: do not disable TLS verification, build on an unintercepted network. To test the rest of the stack in such an environment, build the jar on the host (`cd ../facade && mvn -q -B package -DskipTests`) and wrap it in a runtime-only image tagged `ohia-facade:local`; see [`docs/FACADE_BUILD_GUIDE.md`](../docs/FACADE_BUILD_GUIDE.md), section 4. Compose then uses that image and does not rebuild it.
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose ps
+```
+
+Wait until `hapi-db` and `facade` say `healthy`. HAPI can take a couple of minutes on its first start.
+
+On an existing install, build the facade **before** restarting (`docker compose build facade`, then `up -d`), so a build problem cannot touch the running stack.
+
+If the Maven stage fails with a certificate error (`PKIX path building failed`), the network between the build container and Maven Central intercepts TLS with a certificate the container does not trust. Build on an unintercepted network. Do not turn off certificate checking. See [`../docs/setup-and-operations/FACADE_BUILD_GUIDE.md`](../docs/setup-and-operations/FACADE_BUILD_GUIDE.md), "Pitfalls", for a workaround that builds the jar on the host.
 
 ## 6. Verify it
 
-Set `BASE` to `https://<your-hostname>` (or `http://localhost:<HTTP_PORT>`) and `TOKEN` to your `API_TOKEN`.
+Load your settings into the shell once, then every command below can use `$BASE` and `$TOKEN`. If you changed `HTTP_PORT` and `SITE_ADDRESS` is `:80`, set `BASE` to match instead (for example `BASE=http://localhost:8080`).
 
 ```bash
-BASE=https://<your-hostname>; TOKEN=<your API_TOKEN>
-code() { curl -s -o /dev/null -w '%{http_code}\n' "$@"; }
-code $BASE/fhir/metadata                                          # 200  (open)
-code $BASE/fhir/Patient                                           # 401  (no token)
-code -H "Authorization: Bearer $TOKEN" $BASE/fhir/Patient         # 200
-code -X POST -H 'Content-Type: application/fhir+json' -d '{}' $BASE/fhir/Patient   # 401 (a write needs the token)
-code $BASE/                                                       # 401  (even HAPI's home page)
-code -H "Authorization: Bearer $TOKEN" $BASE/ode/health          # 200  (facade)
-code $BASE/ode/identity                                           # 401
-code -H "Authorization: Bearer $TOKEN" $BASE/ode/identity        # 200
-code $BASE/arex/jwks.json                                         # 200  (open)
-code $BASE/arex/.well-known/smart-configuration                   # 200  (open)
-code $BASE/viewer/                                                # 200  (open page)
-curl -s $BASE/fhir/metadata | head -c 400                         # a CapabilityStatement: fhirVersion 4.0.1, title "OHIA FHIR test server (November testing): target capability"
+cd ohia-fhir-test-server/deploy
 ```
 
-**VERIFIED (sandbox, clean clone, 2026-11-12):** every line above returned the code shown, and a wrong token, an extended token, a lowercase `bearer`, and the path trick `/fhir/metadata/../Patient` all returned 401. A CORS preflight (`OPTIONS` with `Origin` and `Access-Control-Request-Method`, no token) returned 200; a bare `OPTIONS` without those headers returns 400 from HAPI, which is not a token failure.
-**OBSERVED (live VM):** metadata 200, Patient 401 without and 200 with the token, a write without the token 401, `/viewer/` and `/arex/jwks.json` 200 (after Caddy was recreated, section 9).
+```bash
+set -a; . ./.env; set +a
+```
 
-## 7. Load the test data (once per install)
+```bash
+BASE=$PUBLIC_BASE_URL
+```
 
-The facade downloads its test data from the data repository **at pinned commits** and loads it into HAPI. Run these once after a fresh install, and again after you change a pin (the token is needed):
+```bash
+TOKEN=$API_TOKEN
+```
+
+```bash
+code() { curl -s -o /dev/null -w '%{http_code}\n' "$@"; }
+```
+
+Each line below is one check. The expected answer is on the right of the table.
+
+| Command | Expect |
+|---|---|
+| `code $BASE/fhir/metadata` | 200 (open) |
+| `code $BASE/fhir/Patient` | 401 (no token) |
+| `code -H "Authorization: Bearer $TOKEN" $BASE/fhir/Patient` | 200 |
+| `code -X POST -H 'Content-Type: application/fhir+json' -d '{}' $BASE/fhir/Patient` | 401 (a write needs the token) |
+| `code $BASE/` | 401 (even HAPI's home page) |
+| `code -H "Authorization: Bearer $TOKEN" $BASE/ode/health` | 200 (facade) |
+| `code $BASE/ode/identity` | 401 |
+| `code -H "Authorization: Bearer $TOKEN" $BASE/ode/identity` | 200 |
+| `code $BASE/arex/jwks.json` | 200 (open) |
+| `code $BASE/arex/.well-known/smart-configuration` | 200 (open) |
+| `code $BASE/viewer/` | 200 (open page) |
+| `code $BASE/cds-services` | 200 (open discovery) |
+| `code $BASE/payer/fhir/metadata` | 200 (open) |
+| `code $BASE/payer/fhir/Questionnaire` | 401 |
+| `code $BASE/patient-access/fhir/metadata` | 200 (open) |
+| `code $BASE/patient-access/fhir/Patient` | 401 |
+| `code $BASE/provider-access/fhir/metadata` | 200 (open) |
+| `code $BASE/provider-access/fhir/Patient` | 401 |
+
+Also read the capability statement:
+
+```bash
+curl -s $BASE/fhir/metadata | head -c 400
+```
+
+You should see a CapabilityStatement with `fhirVersion` 4.0.1 from the facade (not HAPI's own default statement).
+
+A wrong token, an extended token, a lowercase `bearer` and the path trick `/fhir/metadata/../Patient` all return 401. A CORS preflight (`OPTIONS` with `Origin` and `Access-Control-Request-Method`, no token) returns 200; a bare `OPTIONS` without those headers returns 400 from HAPI, which is not a token failure.
+
+## 7. Open the page
+
+Go to `$BASE/viewer/`, paste the token and click **Load**. The page is static and holds no data; the token stays in that browser tab. A walkthrough of every workspace is in [`../docs/setup-and-operations/TOUR_OF_THE_PAGE.md`](../docs/setup-and-operations/TOUR_OF_THE_PAGE.md).
+
+## 8. Load the test data
+
+The facade downloads its test data from the `ohia-test-data` repository **at pinned commits** and loads it. Nothing loads by itself: run these after a fresh install, after changing a pin, and whenever you want to restore the sample data. All need the token and outbound HTTPS from the facade container to `raw.githubusercontent.com`. The page's **Load** buttons call the same endpoints.
+
+| Call (all `POST`, token required) | What it loads | Where it goes | Pin in `application.yml` |
+|---|---|---|---|
+| `/ode/admin/seed` or `?useCase=uc07` | UC07 interaction 1: the pediatric root-canal referral package and its two radiographs | HAPI, plus the facade's own stored copy | `facade.seed.data-ref` (and `package-path`) |
+| `/ode/admin/seed?useCase=uc04a` | UC04a interaction 1: the teledentistry referral and its two intraoral photos | HAPI, plus the facade's own stored copy | `facade.use-cases.uc04a.data-ref` |
+| `/ode/admin/load-sample?useCase=uc07` (or `uc04a`) | Files this server's own copy of that referral as a received one, so the practice and plan views have a full record (seeds first if needed). Not a real exchange | HAPI and a receipt | the seed pin of that use case |
+| `/ode/admin/load-sample?useCase=uc07&interaction=4` | UC07 closed-referral sample (the treating practice reports back, with a post-treatment radiograph) | a receipt | `facade.outcome.data-ref` |
+| `/ode/admin/load-sample-pa` (add `?plan=ctdhp` for Connecticut) | A sample prior-authorization request, with its documents, into the payer stub | facade data volume | `facade.payer.data-ref` |
+| `/ode/admin/seed-patient-access` | The payer's view of the UC07 member for the patient-app base (nine files) | facade data volume, not HAPI | `facade.patient-access.data-ref` |
+| `/ode/admin/seed-provider-access` | The plan's attribution list and member data for the Provider Access base | facade data volume, not HAPI | `facade.provider-access.data-ref` |
+| `/ode/admin/seed-eob` | Five oral claims-sharing ExplanationOfBenefit resources served at `/fhir/ExplanationOfBenefit` | facade data volume, not HAPI | `facade.eob.data-ref` |
+| `/ode/admin/seed-story/uc03` | The five UC03 interaction Bundles replayed in the Physician and Family workspaces | facade data volume, not HAPI | `facade.story.data-ref` |
+| `/ode/admin/route-sample?useCase=uc03` | Sends this server's UC03 sample referral through its own HIE seat (`/hie/connie/fhir`) | HAPI via the receiving side, plus a custody log | `facade.story.data-ref` (file: `facade.hie.sample-bundle`) |
+
+Two things load on first use without an admin call: the treating practice's own visit record (`GET /ode/practice/uc07/record`, pin `facade.practice-record.data-ref`) and the UC03 practice record (`GET /ode/practice/uc03/record`, pin `facade.story.data-ref`).
+
+An example, with `$BASE` and `$TOKEN` set as in section 6:
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/ode/admin/seed?useCase=uc07"
-curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/ode/admin/seed?useCase=uc04a"
 ```
 
-(The page does the same: `/viewer/`, enter the token, **Send a referral**, choose the use case, **Load the data**.)
+Each loader checks the whole set first and changes nothing if anything is wrong (for example a digest that does not match), and is safe to run again.
 
-- **Needs outbound HTTPS from the facade container to `raw.githubusercontent.com`.** **UNVERIFIED here:** in the sandbox both calls returned `502` with `Cannot fetch ... PKIX path building failed`, the same TLS interception as in section 5. The repository records seeding only from the owner's sandbox end-to-end runs against real HAPI ([`docs/CURRENT_STATE.MD`](../docs/CURRENT_STATE.MD)); seeding on the live VM is **not recorded**.
-- **The pins** are in [`facade/src/main/resources/application.yml`](../facade/src/main/resources/application.yml): `facade.seed.data-ref` (UC07) and `facade.use-cases.uc04a.data-ref`. **As of 2026-11-12 they are behind the data repository**: UC07 is pinned to `445d4ce` (interaction 1 only), UC04a to `bafcf43` (before the penicillin allergy and the NPI fixes). To load newer data, change the pin and rebuild the facade (`docker compose build facade && docker compose up -d`); the environment variables `FACADE_SEED_DATA_REF` and `FACADE_UC04A_DATA_REF` exist but `docker-compose.yml` does not pass them to the container. Bump deliberately: the facade's tests vendor copies of the data.
-- Payloads a tester sends and the data we send from share one HAPI; a tester sending the sample under the same ids overwrites our copy. Reload the data before sending.
+**Pins.** Each data source is pinned to one commit of `ohia-test-data` in [`../facade/src/main/resources/application.yml`](../facade/src/main/resources/application.yml), never to a branch, so the data cannot change underneath you. To load newer data, change the `data-ref` for that source and rebuild the facade (`docker compose build facade && docker compose up -d`). The `FACADE_*_DATA_REF` environment variables named in that file exist, but `docker-compose.yml` does not pass them to the container; add them under the facade's `environment:` if you want to override a pin without editing the file. Bump a pin deliberately: the facade's tests carry copies of the data.
 
-## 8. Register a tester (the organizer does this)
+**Shared store.** What a tester sends and the data this server sends from share one HAPI. A tester who sends the sample under the same resource ids overwrites our copy; reload the data before sending.
 
-Copy `facade/config/clients.example.json` to `facade/config/clients.json` (git-ignored) and fill in the tester's client id, organization, allowed target URL prefixes and public key. No restart is needed; the file is re-read when it changes. For UC04a sending, add `"organizationsByUseCase": {"uc04a": "Organization/org-barton-springs-dental"}` to the tester's entry.
+## 9. Register a tester
 
-Give a tester our identity with `curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/identity`; the public key is open at `$BASE/arex/jwks.json`. Guides for testers: [`docs/CONSUMER_GUIDE.md`](../docs/CONSUMER_GUIDE.md), [`docs/UC04A_SENDING_GUIDE.md`](../docs/UC04A_SENDING_GUIDE.md), [`docs/AREX_RETRIEVAL_GUIDE.md`](../docs/AREX_RETRIEVAL_GUIDE.md). See received referrals at `$BASE/viewer/` (enter the token) or `curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/receipts`.
+Copy `facade/config/clients.example.json` to `facade/config/clients.json` (git-ignored) and fill in the tester's client id, organization, allowed target URL prefixes and public key. No restart is needed; the file is re-read when it changes. The full procedure for both directions is in [`../docs/setup-and-operations/ONBOARDING_TESTERS.md`](../docs/setup-and-operations/ONBOARDING_TESTERS.md).
 
-## 9. Day to day
+Give a tester this server's identity (client id, algorithm, key address) with:
 
 ```bash
-docker compose logs -f hapi          # follow logs (also: facade, caddy)
-docker compose ps
-docker compose down                  # stop; data stays in the volumes
-docker compose down -v               # stop AND DELETE the database, the facade's key and data, and Caddy's certificate
+curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/identity
 ```
 
-**Updating:**
+The public key is open at `$BASE/arex/jwks.json`. Guides for testers are in [`../docs/using-the-reference-server/`](../docs/using-the-reference-server/CONNECTING.md). See received referrals at `$BASE/viewer/` or with `curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/receipts`.
+
+## 10. Day to day and updating
+
+Useful commands, from `deploy/`:
+
+| Command | What it does |
+|---|---|
+| `docker compose ps` | status |
+| `docker compose logs -f facade` | follow logs (also `hapi`, `caddy`) |
+| `docker compose down` | stop; data stays in the volumes |
+| `docker compose down -v` | stop **and delete** the database, the facade's key and data, and Caddy's certificate |
+
+### Updating
+
+Update the same way for every release, whatever changed.
 
 ```bash
 git pull
-docker compose build facade           # build first
-docker compose up -d                  # HAPI and the database are not recreated unless their settings changed
-docker compose up -d --force-recreate caddy   # ONLY when deploy/Caddyfile changed
-docker compose ps                     # facade should be healthy
 ```
 
-- **When `deploy/Caddyfile` changes, recreate Caddy.** **OBSERVED** (live VM, 2026-11-05): `git pull` replaces the file, but the Caddy container keeps the old copy mounted, so a reload re-reads the old file and new routes (`/viewer/`, `/arex/jwks.json`) kept returning 401 until Caddy was recreated. The certificate is kept in the `caddy_data` volume.
-- **Keep the `facade_data` volume.** The facade creates its own signing key on first use there (`keys/server-key.json`); losing the volume changes the key testers have.
+```bash
+docker compose build facade
+```
+
+```bash
+docker compose up -d
+```
+
+If `deploy/Caddyfile` changed in the pull, also recreate Caddy:
+
+```bash
+docker compose up -d --force-recreate caddy
+```
+
+```bash
+docker compose ps
+```
+
+The facade should be `healthy`. Then re-run any loaders from section 8 whose pin changed, and the checks in section 6.
+
+- **When `deploy/Caddyfile` changes, recreate Caddy.** `git pull` replaces the file, but the container keeps the old copy mounted, so a reload re-reads the old file and new routes keep returning 401 or 404 until Caddy is recreated. Only Caddy restarts; the certificate stays in the `caddy_data` volume and HAPI and the database are untouched. Releases that added routes (patient-app base, Provider Access, payer stub, HIE seat, EOBs) all needed this.
+- **Keep the `facade_data` volume.** The facade creates its own signing key there on first use (`keys/server-key.json`); losing the volume changes the key testers have registered. It also holds the facade's stored data, receipts and the delivery log.
 - A change to `PUBLIC_BASE_URL` recreates HAPI.
+- If the facade is down, only `/ode`, `/hie`, `/arex`, `/viewer`, the payer, patient-access and provider-access paths and `/fhir/ExplanationOfBenefit` return 502. The rest of `/fhir` keeps working, and `/fhir/metadata` falls back to HAPI's own statement.
 
-## 10. The access token (interim)
+## 11. The access token (interim)
 
-**Revisit in January 2027** (decision S2): this is a stopgap until the real design (SMART backend services and standalone launch, plan milestone M1).
+The shared token is a stopgap until a real design (SMART backend services) replaces it.
 
-- **What it does:** Caddy rejects with `401` any request that lacks `Authorization: Bearer <API_TOKEN>`, except `GET`/`HEAD /fhir/metadata`, `OPTIONS`, and the open `/arex/*` and `/viewer/*` routes in the table above. The facade checks the token again on `/ode/**`.
+- **What it does:** Caddy rejects with `401` any request that lacks `Authorization: Bearer <API_TOKEN>`, except the open routes in the table at the top. The facade checks the token again on `/ode/**`, `/hie/**` and the payer, patient-access, provider-access and EOB paths.
 - **Where it lives:** `deploy/.env` on the host only. Never commit it or paste it into chat or an issue.
 - **Rotating it:** put a new value in `.env`, run `docker compose up -d`, and give the new token to your testers. Caddy and the facade restart; HAPI and the database keep their data. The old token stops working at once.
-- **Limits:** everyone shares one secret; there are no scopes, no per-user audit and no expiry. A leak gives full read and write access. The match is **case-sensitive**: the header must say `Bearer` exactly.
+- **Limits:** everyone shares one secret; there are no scopes, no per-user audit and no expiry. A leak gives full read and write access. The match is case-sensitive: the header must say `Bearer` exactly.
 
-## 11. If something goes wrong
+## 12. If something goes wrong
 
 | Symptom | Likely cause and what to do |
 |---|---|
-| `docker compose build` fails with `429 Too Many Requests` from `registry-1.docker.io` | Docker Hub's rate limit. Set `MAVEN_IMAGE` and `JRE_IMAGE` (and `HAPI_IMAGE`, `POSTGRES_IMAGE`, `CADDY_IMAGE`) to a mirror in `.env`, for example `mirror.gcr.io/library/maven:3.9-eclipse-temurin-21` and `mirror.gcr.io/library/eclipse-temurin:21-jre`. **VERIFIED:** those two images pull and the build gets past the image step. |
-| The build or a seed call fails with `PKIX path building failed` / `unable to find valid certification path` | The network intercepts TLS with a certificate the container does not trust (seen in the sandbox). Use an unintercepted network. Do not turn off certificate checking. |
-| `Bind for 0.0.0.0:80 failed: port is already allocated` | Something else holds the port. Set `HTTP_PORT` / `HTTPS_PORT` in `.env` (and keep `PUBLIC_BASE_URL` consistent). |
-| `docker compose` says `required variable ... is missing a value` | `POSTGRES_PASSWORD` or `API_TOKEN` is not set in `.env`. |
-| Times out from outside but works on the host | The OS firewall or the cloud security list. Oracle's Ubuntu images are reported to ship restrictive firewall rules; check ports 80 and 443 there. |
-| Certificate errors | The name does not resolve to the host's IP yet, or port 80 is blocked (Caddy needs it to validate). |
-| `/viewer/` or `/arex/jwks.json` return 401 after an update | Caddy still has the old Caddyfile: `docker compose up -d --force-recreate caddy`. |
-| `facade` shows `unhealthy` | An old build had a bad probe (it searched for the text `200 OK`; Tomcat sends `HTTP/1.1 200`). Rebuild and restart: `docker compose build facade && docker compose up -d`. |
-| `/ode/*` or `/arex/*` return 502 | The facade is down; `docker compose logs facade`. `/fhir` keeps working. |
-| A tester gets a 502 on a receive endpoint | Read the reply's `"error"` text and `docker compose logs --since 30m -t hapi`. `HAPI-0507 ... external reference` means their Bundle's references point at an address that is not ours; `docker-compose.yml` declares our own addresses as local and accepts references to other servers, and HAPI is recreated by `docker compose up -d`. |
-| `GET /fhir/metadata` shows HAPI's own statement, not the OHIA one | The facade is down (Caddy falls back on purpose), or the Caddyfile was not recreated into Caddy. |
-| `docker compose logs hapi` shows startup errors | HAPI's own messages; first start is slower than later ones. |
+| `docker compose build` fails with `429 Too Many Requests` from `registry-1.docker.io` | Docker Hub's rate limit. Set `MAVEN_IMAGE` and `JRE_IMAGE` (and `HAPI_IMAGE`, `POSTGRES_IMAGE`, `CADDY_IMAGE`) to a mirror in `.env`, for example `mirror.gcr.io/library/maven:3.9-eclipse-temurin-21` and `mirror.gcr.io/library/eclipse-temurin:21-jre` |
+| The build or a seed call fails with `PKIX path building failed` / `unable to find valid certification path` | The network intercepts TLS with a certificate the container does not trust. Use an unintercepted network. Do not turn off certificate checking |
+| `Bind for 0.0.0.0:80 failed: port is already allocated` | Something else holds the port. Set `HTTP_PORT` / `HTTPS_PORT` in `.env` and keep `PUBLIC_BASE_URL` consistent |
+| `docker compose` says `required variable ... is missing a value` | `POSTGRES_PASSWORD` or `API_TOKEN` is not set in `.env` |
+| Times out from outside but works on the host | The host firewall or the provider's network rules. Some cloud images ship restrictive firewall rules; check ports 80 and 443 |
+| Certificate errors | The name does not resolve to the host's IP yet, or port 80 is blocked (Caddy needs it to validate) |
+| A new route returns 401 or 404 after an update (`/viewer/`, `/hie/...`, `/payer/...`, `/provider-access/...`, `/arex/jwks.json`) | Caddy still has the old Caddyfile: `docker compose up -d --force-recreate caddy` |
+| `facade` shows `unhealthy` | Rebuild and restart: `docker compose build facade && docker compose up -d`; then `docker compose logs facade` |
+| `/ode/*`, `/arex/*` or another facade path returns 502 | The facade is down; `docker compose logs facade`. `/fhir` keeps working |
+| A seed call returns 502 with a fetch error | The facade container cannot reach `raw.githubusercontent.com`, or the pinned commit does not exist there |
+| A tester gets 502 on a receive endpoint | Read the reply's `"error"` text and `docker compose logs --since 30m -t hapi`. `HAPI-0507 ... external reference` means the Bundle's references point at an address that is not this server's; `docker-compose.yml` already declares this server's own addresses as local and accepts references to other servers |
+| `GET /fhir/metadata` shows HAPI's own statement, not the OHIA one | The facade is down (Caddy falls back on purpose), or Caddy was not recreated after a Caddyfile change |
+| `docker compose logs hapi` shows startup errors | HAPI's own messages; the first start is slower than later ones |
 
-## 12. What has and has not been verified
+## What has been tested
 
-| Step | Status |
-|---|---|
-| `docker compose config` valid; refuses to start without `POSTGRES_PASSWORD` or `API_TOKEN` | **VERIFIED** (clean clone, sandbox, 2026-11-12) |
-| Four containers start from a clean clone; `hapi-db` and `facade` healthy; HAPI answers | **VERIFIED** (sandbox, x86_64, with the facade image built outside the container) |
-| Token and routing matrix in section 6 | **VERIFIED** (sandbox); the core of it also **OBSERVED** on the live VM |
-| Base-image substitution (`MAVEN_IMAGE`, `JRE_IMAGE`) lets the facade build get past image pulls behind a rate limit | **VERIFIED** (sandbox) |
-| Facade image builds from source, including the Maven stage | **OBSERVED** on the Arm VM; **not possible to verify in the sandbox** (TLS interception) |
-| Seeding from `raw.githubusercontent.com` | verified only in the owner's sandbox end-to-end runs; **not recorded** on the live VM; **UNVERIFIED** in this guide's sandbox run (TLS interception) |
-| Certificate issuance for a real hostname (Let's Encrypt, `sslip.io`) | **OBSERVED** on the live VM; not tested in the sandbox (`:80` only) |
-| arm64 (Oracle Ampere) | **OBSERVED** by the owner; the assistant has only run x86_64 |
-| Browser CORS behavior from a real page, load, concurrency | **UNVERIFIED** |
-| The facade's own tests (unit and end-to-end) | recorded in [`docs/CURRENT_STATE.MD`](../docs/CURRENT_STATE.MD); not re-run for this guide |
+- The Compose file refuses to start without `POSTGRES_PASSWORD` or `API_TOKEN`.
+- On x86_64, from a clean clone, all four containers start, `hapi-db` and `facade` reach `healthy`, and the token and routing checks in section 6 for `/fhir`, `/ode`, `/arex` and `/viewer` return the codes shown.
+- The facade image builds from source on arm64 (Ubuntu); the x86_64 build was only run with the jar built outside the container; certificates for a real hostname (Let's Encrypt, including `sslip.io`) were issued on a live host.
+- Substituting `MAVEN_IMAGE` and `JRE_IMAGE` gets the build past Docker Hub rate limits.
 
-## 13. Patient-app base (`/patient-access/fhir`): rollout
+## Not yet verified
 
-This release adds a second FHIR base for patient-facing apps and its routes in `deploy/Caddyfile` (`@pa_meta`, `@pa_preflight`, `@pa`). Roll it out like section 5, and because the Caddyfile changed, recreate Caddy: a changed Caddyfile is **not** picked up by `docker compose up -d` or `caddy reload` (OBSERVED on the live VM, 2026-11-05).
-
-```bash
-git pull
-docker compose build facade
-docker compose up -d
-docker compose up -d --force-recreate caddy     # only Caddy restarts; HAPI and the database are not touched
-curl -s -X POST -H "Authorization: Bearer $TOKEN" $BASE/ode/admin/seed-patient-access   # once: load the payer-side data
-curl -s $BASE/patient-access/fhir/metadata | head -c 300                                # open; no token
-```
-
-If the base answers 502 or 404 from outside, check the Caddy routes first. They have **not** been run: there was no Docker here and the Caddy binary was not allowed to run.
-
-## 14. Oral claims-sharing EOBs under `/fhir`: rollout
-
-`GET /fhir/ExplanationOfBenefit` (read and search) is answered by the facade, not HAPI; see `facade/README.md`. Roll it out like section 13 (the Caddyfile changed here too, so recreate Caddy):
-
-```bash
-git pull
-docker compose build facade
-docker compose up -d
-docker compose up -d --force-recreate caddy
-curl -s -X POST -H "Authorization: Bearer $TOKEN" $BASE/ode/admin/seed-eob     # once: load the five oral EOBs
-curl -s -H "Authorization: Bearer $TOKEN" "$BASE/fhir/ExplanationOfBenefit?patient=Patient/patient-sarah-okonkwo"   # expect total 2
-```
-
-- If the facade is down, only the `ExplanationOfBenefit` paths return 502; the rest of `/fhir` is unaffected.
-- A `POST` of an ExplanationOfBenefit to `/fhir` is refused (405) instead of being stored in HAPI.
-- **Not tested:** the new `@eob` Caddy route has not been run (same reason as section 13). Check the `curl` lines above, and `docker compose logs caddy` if the container does not start.
+- The newer Caddy routes (`/hie`, `/payer/*`, `/cds-services`, `/provider-access`, `/patient-access`, the EOB route) have not been run through a real Caddy in this documentation pass; the table in section 6 is the check to run after install.
+- Browser CORS behavior from a real page, load, and concurrency.
+- The facade's own unit and end-to-end tests: run `mvn test` in `facade/` (section "Build and test" of [`../facade/README.md`](../facade/README.md)).

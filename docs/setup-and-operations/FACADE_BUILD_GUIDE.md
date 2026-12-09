@@ -1,12 +1,12 @@
 # Building the OHIA facade, step by step
 
-This guide shows how the Java facade in `facade/` was built, in the order it was built, so that others can repeat it or adapt it to another interaction. Each step says what to write, why, and how to check it. Everything stated as "checked" was actually run; what was not run is listed in section 7.
+For developers who want to understand, repeat or extend the Java facade in `facade/`. It walks through how the core of the facade was built, in build order: the sender of the UC07 referral and the ARex content server (sections 1 to 7), then the receiver and the page (section 8). Each step says what to write, why, and how to check it. Later features (payer stub, Provider Access and patient-app bases, EOBs, HIE seat, test suites) are summarized in section 9 and documented in [`../../facade/README.md`](../../facade/README.md).
 
-**What you end up with:** a small Java 21 / Spring Boot service that runs beside HAPI and
-1. plays the **sender** of the UC07 referral (takes its own stored copy of the seeded package, not a read-back from HAPI since 2026-12-02, and POSTs a per-send copy to a registered tester), and
+**What you end up with after sections 1 to 7:** a small Java 21 / Spring Boot service that runs beside HAPI and
+1. plays the **sender** of the UC07 referral (takes its own stored copy of the seeded package and POSTs a per-send copy to a registered tester), and
 2. is a minimal **ARex content server** that serves the referral's images behind expiring, manifest-scoped tokens.
 
-Caddy routes only `/ode/*` and `/arex/*` to it. `/fhir` never passes through it.
+At that stage Caddy routes only `/ode/*` and `/arex/*` to it, and `/fhir` never passes through it. The current route table is in [`../../deploy/README.md`](../../deploy/README.md).
 
 Commands assume Linux or macOS (on Windows use WSL). Paths are relative to the repository root.
 
@@ -19,16 +19,16 @@ The facade exists because the connectathon testers were all playing the **receiv
 
 | Source | What it told us |
 |---|---|
-| `docs/OHIA_FHIR_Test_server_PLAN.md` | the decisions already made (F-, O- and S-series), the architecture, what is out of scope |
+| [`docs/working-together/PLAN.md`](../working-together/PLAN.md) | the decisions already made, the architecture, what is out of scope |
 | the data repo `ohia-test-data` (UC07 folder, `CLAUDE.md`) | the UC07 interaction-1 package already exists as one 37-entry transaction Bundle of idempotent `PUT`s, with real digests over two placeholder PNGs; no loader or validator is committed; logical ids are reused across scenarios |
 | the `ode-360x-adapter` repo | its sender is for **360X** (HL7 v2 / C-CDA over Direct), so it was **not** reusable for a straight ODE request |
 | the ODE implementation guide (draft 0.1.0) | the initiator and recipient CapabilityStatements, but **no UC07 page** and no exact Bundle shape |
 | the ARex specification (v0.2.0 draft, `http://fhir.onyxhealth.io/us/arex/`) | retrieval **requires** OAuth tokens that expire (see 1.2) |
 
-**Lesson:** read the specification before deciding. We first assumed ARex retrieval authorization was undecided; the owner pointed out the spec has an expiring-token requirement, and reading the Security page confirmed it. That changed the scope from "serve some images" to "build a small OAuth server".
+**Lesson:** read the specification before deciding. We first assumed ARex retrieval authorization was undecided; the spec has an expiring-token requirement, and reading its Security page confirmed it. That changed the scope from "serve some images" to "build a small OAuth server".
 
 ### 1.2 What the ARex spec requires (statement ids are the spec's own)
-Read through a summarizing fetch tool, and the security page came back partly garbled, so **re-check the exact wording** before relying on it.
+This list was compiled from a summarized copy of the spec page, so **re-check the exact wording** against the spec before relying on it.
 
 - **arex-19:** SMART Backend Services, `client_credentials`, asymmetric JWT client authentication.
 - **arex-57:** manifest retrieval needs an OAuth token; anonymous retrieval is never allowed.
@@ -42,13 +42,13 @@ Read through a summarizing fetch tool, and the security page came back partly ga
 The spec does **not** give a token lifetime, a header name, a registration mechanism, or a value for the `authorization_details` type. Those are our choices (below).
 
 ### 1.3 Decisions (write them down first)
-These were made by the owner or made explicit and approved before coding.
+These were made explicit and agreed before coding.
 
 | Decision | Choice | Why |
 |---|---|---|
-| Language | Java 21, Spring Boot 3.5 | owner (closes open item O1) |
+| Language | Java 21, Spring Boot 3.5 | project decision |
 | Placement | **beside HAPI**; Caddy routes only `/ode/*` and `/arex/*` | a facade bug cannot break or open the live `/fhir` API |
-| Source of the referral | seed the package into HAPI, then **read it back from HAPI** | matches "read from the local FHIR repo" and exercises the real server |
+| Source of the referral | seed the package into HAPI **and keep the facade's own stored copy**; sends and samples are built from that copy | HAPI is shared with everything partners post, and use cases share resource ids, so a read-back from HAPI can return another use case's resource |
 | Wire format | one transaction Bundle POSTed to the tester's FHIR base URL | inferred from the ODE IG initiator capability statement (not spelled out there) |
 | 360X | not used | UC07 is a straight ODE request |
 | Image access | ARex-style expiring, manifest-scoped tokens | the spec requires it |
@@ -60,7 +60,7 @@ These were made by the owner or made explicit and approved before coding.
 - JDK 21 and Maven 3.9 (`java -version`, `mvn -v`).
 - Docker, for the routing test and the end-to-end run.
 - Python 3 with `PyJWT` and `cryptography` (only for the end-to-end tester and the retrieval examples).
-- A checkout of this repository on the branch you were given. Do not commit to `main`.
+- A checkout of this repository.
 
 ---
 
@@ -69,7 +69,7 @@ These were made by the owner or made explicit and approved before coding.
 ### Step 1: project skeleton and the token lock
 **Goal:** a service that starts, answers a health check, and refuses every `/ode/**` request without the shared token.
 
-Create `facade/pom.xml` (Spring Boot parent 3.5.16, `java.version` 21, `spring-boot-starter-web`, `spring-boot-starter-test` for tests). Then:
+Create `facade/pom.xml` (Spring Boot parent 3.5.x, `java.version` 21, `spring-boot-starter-web`, `spring-boot-starter-test` for tests). Then:
 
 - `FacadeApplication` with `@SpringBootApplication` and `@ConfigurationPropertiesScan`.
 - `config/FacadeProperties`: a record bound to the `facade.*` settings in `src/main/resources/application.yml`, each with an environment-variable override (`FACADE_HAPI_BASE_URL`, `FACADE_PUBLIC_BASE_URL`, `API_TOKEN`, `FACADE_DATA_DIR`, ...).
@@ -80,18 +80,18 @@ Create `facade/pom.xml` (Spring Boot parent 3.5.16, `java.version` 21, `spring-b
 ```bash
 cd facade && mvn -q test
 ```
-8 tests pass (6 for the token lock, 2 for fail-closed). The fail-closed test is the control: with a blank configured token even `Bearer ` must be refused.
+The token-lock tests (`OdeTokenFilterTest`, `OdeTokenFilterFailClosedTest`) pass. The fail-closed test is the control: with a blank configured token even `Bearer ` must be refused.
 
 ### Step 2: container, compose and Caddy routes
 **Goal:** run the facade next to HAPI and route to it without touching `/fhir`.
 
 - `facade/Dockerfile`: multi-stage (Maven + Temurin 21 to build, `eclipse-temurin:21-jre` to run), non-root user, `/data` volume, a `HEALTHCHECK` on `/internal/health`.
 - `deploy/docker-compose.yml`: add a `facade` service with **no published ports**, the `facade_data` volume, `../facade/config:/config:ro` (the tester registry folder), and `API_TOKEN: ${API_TOKEN:?...}` so it will not start without the token. **Caddy does not `depends_on` it**, so a facade failure cannot stop `/fhir`.
-- `deploy/Caddyfile`: add the two facade routes **before** the existing `@authed` handler. The order is the whole point: `@authed` matches any path with the token, so if it came first, `/ode/*` would be sent to HAPI.
+- `deploy/Caddyfile`: add the facade routes **before** the existing `@authed` handler. The order is the whole point: `@authed` matches any path with the token, so if it came first, `/ode/*` would be sent to HAPI.
 
 ```caddy
 @arex path /arex /arex/*
-@ode path /ode /ode/*
+@ode path /ode /ode/*          # the current Caddyfile also lists /hie /hie/*
 
 handle @arex {                    # ARex uses its own tokens, not the shared one
     reverse_proxy facade:8080
@@ -108,7 +108,7 @@ handle @ode {                     # organizer endpoints: shared token here, and 
 # ... the existing /fhir handlers follow, unchanged
 ```
 
-**Check (routing, in a throwaway Docker network):** run three containers on one network: a stand-in HAPI (a second Caddy answering `STUB-HAPI <method> <path>`), the facade, and Caddy with your Caddyfile. Then confirm:
+**Check (routing, in a throwaway Docker network):** run three containers on one network: a stand-in HAPI (a second Caddy answering `STUB-HAPI <method> <path>`), the facade, and Caddy with your Caddyfile. Then confirm the following (shown for the first two facade routes; the current Caddyfile has more, listed in the install guide):
 
 | Request | Expected |
 |---|---|
@@ -119,7 +119,7 @@ handle @ode {                     # organizer endpoints: shared token here, and 
 | `/arex/.well-known/smart-configuration`, no token | 200 (facade) |
 | `/arex/List/x` with the **shared** token | 401 (the shared token does not open ARex) |
 
-Also run `caddy validate` on the Caddyfile and `docker compose config -q` (with `POSTGRES_PASSWORD` and `API_TOKEN` set) on the compose file. Both passed.
+Also run `caddy validate` on the Caddyfile and `docker compose config -q` (with `POSTGRES_PASSWORD` and `API_TOKEN` set) on the compose file.
 
 ### Step 3: seed the package into HAPI
 **Goal:** `POST /ode/admin/seed` loads the UC07 interaction-1 package into HAPI from the data repository, safely.
@@ -137,31 +137,31 @@ Why verify first: a tampered or stale source must change nothing.
 
 **Check:** `SeedAndReadBackTest` runs the real code against two in-JVM stand-ins (a data host and a HAPI). Control: with one PNG altered by one bit, the seed returns 422 and **nothing** reaches HAPI or the disk.
 
-### Step 4: read the package back out of HAPI
-**Goal:** the sender must send what HAPI holds, not what was seeded from files.
+### Step 4: build the referral from the stored copy
+**Goal:** the sender must send exactly what was seeded, for the right use case.
 
-`seed/PackageReader` walks the package index, reads each `Type/id` from HAPI, drops the `versionId` and `lastUpdated` that HAPI adds, and assembles a transaction Bundle. A resource missing from HAPI is an error (502), never a partial referral; an unseeded package is 409.
+At seed time the facade stores its own copy of the authored Bundle and an index of what it contains (`seed/PackageStore`, `seed/PackageIndex`). `seed/PackageReader.readBundle(useCase)` builds the transaction Bundle from that copy. It does **not** read the resources back out of HAPI: HAPI is shared with everything partners post, and use cases reuse resource ids (UC07 and UC04a both have a `ServiceRequest/servicerequest-referral`), so a read-back could return another use case's resource. An unseeded package is 409 (`NotSeededException`).
 
-**Check:** the tests include a control that deletes one resource from the HAPI stand-in and expects a failure that names it. Against **real** HAPI 8.12.0 the read-back of all 37 resources had 0 differences from the authored bundle.
+**Check:** `SeedAndReadBackTest` covers the stored copy against the authored Bundle, and the send and sample tests assert that what leaves the server is the use case's own package.
 
 ### Step 5: the per-send copy
 **Goal:** every send is a separate referral that a tester can receive, and re-receive, without colliding with an earlier one.
 
-`send/PerSendCopier` takes the read-back Bundle and returns a modified deep copy:
+`send/PerSendCopier` takes the package Bundle and returns a modified deep copy:
 - **Ids:** the 22 interaction-scoped resources (types `Encounter, Condition, Observation, Procedure, ImagingStudy, DiagnosticReport, DocumentReference, ServiceRequest, Task, Communication, Provenance, List`) get `-<send id>` appended. The 15 stable ones (organizations, practitioners, locations, endpoints, patient, coverage, related person, roles) keep their authored ids.
 - **References:** every `reference` that points at a renamed resource is rewritten; every `request.url` is updated; renamed entries get a new `urn:uuid` fullUrl.
 - **Referral id:** every occurrence of the authored referral id (identifiers and text) becomes `REF-2026-UC07-001-<send id>`.
 - **ARex:** content URLs become `<public base>/arex/Binary/<random opaque id>` (no referral id in the URL); the manifest gets a fresh `arex-expires` (30 days; the authored one was already in the past), a new manifest identifier, and the registered tester's organization as `requestingOrganization`.
 - **Refusal:** if that organization is not an `Organization` in the package, the copy is refused, because the sent manifest would point at nothing.
 
-**Check:** `PerSendCopierTest` (8 tests) asserts exactly 22 renamed and 15 kept, no dangling references, no bare original referral id left, the input unchanged, and the refusal.
+**Check:** `PerSendCopierTest` asserts exactly 22 renamed and 15 kept, no dangling references, no bare original referral id left, the input unchanged, and the refusal.
 
 ### Step 6: the tester registry
 **Goal:** know who may receive, where, and with which key.
 
 `clients/ClientRegistry` reads a JSON file (`facade.clients-file`, default `/config/clients.json`, git-ignored; the format is in `facade/config/clients.example.json`). Per tester: `clientId`, `requestingOrganization`, `allowedTargetPrefixes` and a public JWK set. It re-reads the file when its modification time changes, so adding a tester needs no restart. A missing file means nobody is registered; a malformed file is refused **as a whole**, never half applied. `http://` prefixes are accepted only when the test-only `allow-http` flag is on.
 
-**Check:** `ClientRegistryTest` (5 tests), including reload-on-change and refusal of bad files.
+**Check:** `ClientRegistryTest`, including reload-on-change and refusal of bad files.
 
 ### Step 7: the SSRF guard
 **Goal:** the sender must not be usable to reach the server's own network.
@@ -172,14 +172,14 @@ A second control comes first: the target must be on the tester's own allow-list 
 
 Known limit: the address is checked and the connection happens afterwards, so DNS rebinding is not closed. The allow-list is the stronger control.
 
-**Check:** `SsrfGuardTest` runs 28 cases (each blocked range, wrong schemes, credentials, malformed URLs, the public addresses it must allow, and the test-only flags). `SendRefusalsTest` runs with the **production defaults** and shows that even an allow-listed `https://localhost` is refused.
+**Check:** `SsrfGuardTest` covers each blocked range, wrong schemes, credentials, malformed URLs, the public addresses it must allow, and the test-only flags). `SendRefusalsTest` runs with the **production defaults** and shows that even an allow-listed `https://localhost` is refused.
 
 ### Step 8: the sender
 **Goal:** `POST /ode/send` delivers the referral to a registered tester and records the result.
 
 `send/SendService` does these in order, so that every refusal happens before anything is written:
 1. require `clientId` and `targetBaseUrl`; look up the client; check the target against its allow-list; run the SSRF guard;
-2. read the package from HAPI (step 4);
+2. build the package Bundle from the stored copy (step 4);
 3. make the per-send copy (step 5);
 4. **save the manifest record first** (`send/ManifestStore`: manifest, tester, organization, expiry, entries) so a tester who fetches an image the instant the referral arrives is already covered;
 5. POST the Bundle (`send/OutboundClient`: no redirects, 5 s connect and 60 s read timeouts, 1 MB response cap, optional tester bearer token used once);
@@ -187,7 +187,7 @@ Known limit: the address is checked and the connection happens afterwards, so DN
 
 The tester's own bearer token is never stored or logged.
 
-**Check:** `SendEndToEndTest` (11 tests) against a receiver stand-in: the receiver gets exactly one POST with its token; the Bundle has 37 entries and no authored example.org URLs; two sends differ; what is sent comes from HAPI (a marker added to HAPI's copy shows up); unknown client, wrong prefix, unseeded package, bad organization and missing token are all refused with the receiver hearing nothing; and the data directory is scanned to prove the tester's token is nowhere on disk.
+**Check:** `SendEndToEndTest` against a receiver stand-in: the receiver gets exactly one POST with its token; the Bundle has the package's 37 entries and no authored example.org URLs; two sends differ; unknown client, wrong prefix, unseeded package, bad organization and missing token are all refused with the receiver hearing nothing; and the data directory is scanned to prove the tester's token is nowhere on disk.
 
 ### Step 9: the ARex token endpoint
 **Goal:** SMART Backend Services for retrieval: prove who the tester is, then issue a token for one manifest.
@@ -221,7 +221,7 @@ Shared test helpers (all in `facade/src/test`):
 - `ReceiverStub`: a tester's endpoint that records requests and answers a configurable status.
 - `ArexTest.MutableClock`: a clock the test can move, so expiry rules are tested exactly (for example: a valid 5-minute token, a 60-second manifest, advance 61 seconds, expect 404).
 
-Test classes and counts: `ArexTest` 24, `SsrfGuardTest` 28, `SendEndToEndTest` 11, `PerSendCopierTest` 8, `SeedAndReadBackTest` 7, `OdeTokenFilterTest` 6, `ClientRegistryTest` 5, `SendRefusalsTest` 3, `OdeTokenFilterFailClosedTest` 2: **94 in total**.
+Test classes for this part: `ArexTest`, `SsrfGuardTest`, `SendEndToEndTest`, `PerSendCopierTest`, `SeedAndReadBackTest`, `OdeTokenFilterTest`, `ClientRegistryTest`, `SendRefusalsTest`, `OdeTokenFilterFailClosedTest`. Run them all with `mvn test`.
 
 **Mutation check (do this for every security rule):** break the rule in the source, run the one test class, and confirm a test fails; then restore the source.
 ```bash
@@ -231,92 +231,95 @@ mvn -q -Dtest=ArexTest test        # must FAIL
 cp /tmp/ArexAccess.bak src/main/java/org/ohia/facade/arex/ArexAccess.java
 mvn -q -Dtest=ArexTest test        # must pass again
 ```
-We did this for three rules: ignoring manifest expiry (2 tests failed), allowing assertion replay (1 failed) and letting a token open any manifest (1 failed). Passing on the first run proves little until you have seen the test fail.
+Do this for each security rule: ignoring manifest expiry, allowing assertion replay and letting a token open any manifest are good first candidates. Passing on the first run proves little until you have seen the test fail.
 
 ### Step 13: the end-to-end run against the real thing
-Stand-ins prove your code, not your assumptions. Run the whole flow against a **real HAPI** and the **real data repository at the pinned commit**, with a stand-in tester written independently (Python and PyJWT, a different JWT library than the facade's Nimbus). The commands are in `facade/e2e/README.md`; the checker is `facade/e2e/run_e2e.py`. It makes 21 checks, from "seed loads 37 resources into real HAPI" through "token issued", "replay refused", "images match their digests", "retraction ends access" to "the delivery log never contains the tester's token". All 21 passed.
+Stand-ins prove your code, not your assumptions. Run the whole flow against a **real HAPI** and the **real data repository at the pinned commit**, with a stand-in tester written independently (Python and PyJWT, a different JWT library than the facade's Nimbus). The commands are in [`facade/e2e/README.md`](../../facade/e2e/README.md); the checker is `facade/e2e/run_e2e.py`, which prints PASS or FAIL per check, from "seed loads the package into real HAPI" through "token issued", "replay refused", "images match their digests", "retraction ends access" to "the delivery log never contains the tester's token".
 
 ### Step 14: deploy
-Follow `deploy/README.md` sections 5, 7 and 8: `git pull`, `docker compose build facade`, `docker compose up -d`, register a tester in `facade/config/clients.json`, seed, send. **Build before starting**, so a build problem cannot interrupt the running stack.
+Follow [`deploy/README.md`](../../deploy/README.md) sections 5, 8 and 9: `git pull`, `docker compose build facade`, `docker compose up -d`, register a tester in `facade/config/clients.json`, seed, send. **Build before starting**, so a build problem cannot interrupt the running stack.
 
 ---
 
 ## 3. How a tester retrieves the documents
-That is a separate guide: `docs/AREX_RETRIEVAL_GUIDE.md` (with a tested script, `docs/examples/arex_fetch.py`). The short tester instructions are also in `docs/CONSUMER_GUIDE.md`.
+That is a separate guide: [`AREX_RETRIEVAL_GUIDE.md`](../using-the-reference-server/AREX_RETRIEVAL_GUIDE.md), with a script at [`examples/arex_fetch.py`](../using-the-reference-server/examples/arex_fetch.py). The short tester instructions are in [`CONNECTING.md`](../using-the-reference-server/CONNECTING.md).
 
 ---
 
-## 4. Pitfalls we hit (so you do not)
+## 4. Pitfalls (so you do not hit them)
 
 | What happened (or the trap) | Cause | Fix |
 |---|---|---|
-| `POST /ode/admin/seed` returned 404 in the first end-to-end run | the running jar was built **before** the seed code existed; `mvn test` does not rebuild the jar | run `mvn -q package -DskipTests` before running the jar. Note `mvn clean` **deletes** the jar. |
-| `docker build` of the facade failed with a PKIX certificate error in the sandbox | the sandbox's TLS-intercepting proxy is not trusted by Maven inside the build container | do **not** disable TLS. Build the jar on the host and package it into a runtime-only image to test everything else. The real multi-stage `Dockerfile` could therefore not be built in the sandbox; the owner built it on the Arm VM (no proxy) and it worked. |
-| the container showed `Up ... (unhealthy)` on the VM although the app was fine | the `HEALTHCHECK` grepped for the text `200 OK`, but Tomcat sends `HTTP/1.1 200` with no reason phrase, so the probe failed every time. It was never run before shipping because the sandbox test image had no health check | match the status code (`^HTTP/1\.[01] 200`). **Run the probe before you ship it:** `docker run --health-cmd '<the exact command>' ...` shows Docker's verdict without a build. Also test that it **fails** for a 404 and for a closed port. |
-| every image request would have been refused | the authored manifest's `arex-expires` was **already in the past** (2026-07-22) | the per-send copy sets a fresh expiry |
+| `POST /ode/admin/seed` returned 404 in an end-to-end run | the running jar was built **before** the seed code existed; `mvn test` does not rebuild the jar | run `mvn -q package -DskipTests` before running the jar. Note `mvn clean` **deletes** the jar |
+| `docker build` of the facade fails with a PKIX certificate error | the network intercepts TLS with a certificate authority the Maven build container does not trust | do **not** disable TLS. Build on an unintercepted network, or build the jar on the host (`mvn -q -B package -DskipTests`) and wrap it in a runtime-only image tagged `ohia-facade:local`; Compose then uses that image |
+| the container shows `Up ... (unhealthy)` although the app is fine | an early `HEALTHCHECK` grepped for the text `200 OK`, but Tomcat sends `HTTP/1.1 200` with no reason phrase | the current `Dockerfile` matches the status code (`^HTTP/1\.[01] 200`). **Run a probe before you ship it:** `docker run --health-cmd '<the exact command>' ...` shows Docker's verdict without a build. Also test that it **fails** for a 404 and for a closed port |
+| every image request would have been refused | the authored manifest's `arex-expires` was **already in the past** | the per-send copy sets a fresh expiry |
 | a unit test showed a dangling `Organization/...` reference | the registered tester's organization was not an organization in the package | refuse the send up front (step 5) and test the refusal |
 | a refusal test got the wrong error message | the allow-list prefix `https://localhost` does not cover `https://localhost:9`, so the allow-list refused first | add the exact prefixes, so the address check is what refuses |
-| a trap we avoided by design (not hit): `/ode/*` requests would have gone to HAPI | `@authed` matches any path, so it must come **after** the facade routes in the Caddyfile | order the handlers as in step 2, and keep the routing test |
+| a trap avoided by design: `/ode/*` requests would have gone to HAPI | `@authed` matches any path, so it must come **after** the facade routes in the Caddyfile | order the handlers as in step 2, and keep the routing test |
 | a log search returned "binary file matches" and hid a result | a stray control character in Maven output | use `grep -a` on build output |
 | a snippet crashed with `KeyError: 'meta'` | some `DocumentReference`s (the notes) have no `meta` | always use `.get("meta", {})` when testing for a profile |
-| the ARex security page read through a summarizer was partly garbled | the summarizer, not the spec | re-check the numbered statements against the spec source before depending on them |
-| two parallel chats both numbered a decision "F30" | the plan's decision table is edited from more than one place | decisions about setup, hosting and auth use their own **S-series** (S1 to S5); business decisions stay F/O. Prefix S, not A, because `A1`/`A2` already name the Oracle Arm VM shapes. |
+| a Tomcat request with a literal `|` in the query (a FHIR token search `system|value`) got a bare 400 and never reached the facade | Tomcat refuses `|` unless told otherwise | `server.tomcat.relaxed-query-chars: "|"` in `application.yml` |
+| the first time real HAPI saw the authored UC04a Bundle it refused the Subscription (HAPI-0011) | no stand-in HAPI reproduces this | run the end-to-end checks against real HAPI; the receiver reports `SUBSCRIPTION_NOT_STORED` for the authored payload |
+| a read-back from HAPI returned another use case's resource | UC07 and UC04a share resource ids and HAPI holds everything partners post | build sends and samples from the facade's own stored copy (step 4) |
 
 ---
 
 ## 5. Adapting this to something else
-- **Send a different interaction (for example the post-treatment report):** seed that interaction's package (a second index file), decide which resource types are interaction-scoped for it (`PerSendCopier.INTERACTION_TYPES`), and decide who plays which side. The facade currently sends interaction 1 only.
-- **Different data:** change `facade.seed.data-ref` (a commit), `facade.seed.package-path`, and re-copy the fixtures from that commit into `src/test/resources/uc07-i1/` (the tests assert 37 resources, 22 and 15, and two images).
+
+- **Send a different interaction (for example the post-treatment report):** seed that interaction's package (a second index file), decide which resource types are interaction-scoped for it (`PerSendCopier.INTERACTION_TYPES`), and decide who plays which side. Use cases are declared in `common/UseCase`; UC07 and UC04a interaction 1 can be seeded and sent, UC03 only travels through the HIE seat.
+- **Different data:** change the matching `data-ref` and `package-path` in `application.yml` (a commit, never a branch), and re-copy the fixtures from that commit into the test resources (for UC07 `src/test/resources/uc07-i1/`; the tests assert the resource counts and the images).
 - **Another tester:** add an entry to `facade/config/clients.json`; no restart.
 - **Another wire format:** change only `SendService` and `OutboundClient`; the copy, the guards and ARex are independent of it.
-- **Real `/fhir` OAuth later (plan item S2):** the ARex token pieces (`ClientAssertionVerifier`, `AccessTokenStore`, discovery) are the starting point for a general token issuer.
+- **Real OAuth for `/fhir` later:** the ARex token pieces (`ClientAssertionVerifier`, `AccessTokenStore`, discovery) are the starting point for a general token issuer.
 
 ---
 
 ## 6. File map
 
-| Path | Role |
-|---|---|
-| `facade/pom.xml`, `facade/Dockerfile`, `facade/.dockerignore` | build and image |
-| `facade/src/main/resources/application.yml` | settings and defaults |
-| `config/` (`FacadeProperties`, `ClockConfig`) | settings record, clock bean |
-| `web/` (`OdeTokenFilter`, `HealthController`, `OdeController`, `SendController`, `ManifestAdminController`, `ApiExceptionHandler`) | organizer endpoints, errors |
-| `seed/` (`SeedService`, `RemoteFetcher`, `PackageStore`, `PackageIndex`, `PackageReader`) | seed and read-back |
-| `hapi/HapiClient` | the facade's own HAPI access |
-| `send/` (`PerSendCopier`, `SsrfGuard`, `OutboundClient`, `SendService`, `ManifestStore`, `ManifestRecord`, `DeliveryLog`, `SendRecord`) | sender |
-| `clients/` (`ClientRegistry`, `ClientEntry`) | tester registry |
-| `arex/` (`ClientAssertionVerifier`, `ArexTokenService`, `AccessTokenStore`, `ArexAccess`, `ArexController`, `OAuthException`) | ARex auth and content |
-| `common/` | exceptions |
-| `facade/config/clients.example.json` | registry format |
-| `facade/e2e/` | end-to-end run |
-| `docs/examples/arex_fetch.py` | tester-side retrieval script |
-| `deploy/Caddyfile`, `deploy/docker-compose.yml` | routing and the service |
+Source paths are under `facade/src/main/java/org/ohia/facade/`, listed by package.
 
-(The source paths under `facade/src/main/java/org/ohia/facade/` are listed by package.)
+| Package | Role |
+|---|---|
+| `config/` | settings records (`FacadeProperties` and one per feature), clock bean |
+| `web/` | controllers and token filters: organizer endpoints, receive, send, test suites, payer stub, patient-access, provider-access, EOB, HIE seat, the `/viewer/` page, error handling |
+| `seed/` | seed from the data repository, stored package, package reader |
+| `hapi/` | the facade's own HAPI client |
+| `send/` | per-send copy, SSRF guard, outbound client, send service, manifest store, delivery log |
+| `clients/` | tester registry |
+| `arex/` | ARex token endpoint, assertion verifier, access tokens, entitlement check, content endpoints |
+| `keys/` | this server's own signing key and assertion signer |
+| `arexclient/` | the facade as an ARex client (pulls images from a sender) |
+| `receive/` | receiving referrals, receipts, attachments, sample loader, payer notifications |
+| `suite/` | the developer test suites |
+| `payer/`, `provideraccess/`, `patientaccess/`, `eob/`, `story/`, `hie/` | the later features (section 9) |
+| `common/` | exceptions and the `UseCase` enum |
+
+Other files: `facade/pom.xml`, `facade/Dockerfile` (build and image), `src/main/resources/application.yml` (settings and defaults), `src/main/resources/capability/` (CapabilityStatements served as data), `src/main/resources/static/viewer/` (the page), `facade/config/clients.example.json` (registry format), `facade/e2e/` (end-to-end runs), `docs/using-the-reference-server/examples/arex_fetch.py` (tester-side retrieval script), `deploy/Caddyfile` and `deploy/docker-compose.yml` (routing and the service).
 
 ---
 
-## 7. What is and is not verified
+## 7. What has been tested
 
-**Verified (run, 2026-11-05):**
-- 94 automated tests pass; three security rules were mutation-checked.
-- A 21-check end-to-end run passed against real HAPI 8.12.0 and the real data repository at the pinned commit, from the repository copy of the checker.
-- Caddy routing in front of the facade (13 checks with the Phase 1 build, 11 with the final build); `/fhir` behaved exactly as on the live server.
-- The retrieval script and the curl flow in `docs/AREX_RETRIEVAL_GUIDE.md`, including a tampered digest, a refused key, a retracted manifest and the token-expiry retry.
+- Automated tests cover each step above: run `mvn test` in `facade/` (no network or Docker needed).
+- Security rules were mutation-checked as described in step 12.
+- An end-to-end run against real HAPI and the real data repository at the pinned commit, with a stand-in tester using a different JWT library, is described in [`facade/e2e/README.md`](../../facade/e2e/README.md).
+- Caddy routing in front of the facade was checked with a stand-in HAPI (step 2).
+- The tester retrieval script and the curl flow in the retrieval guide were run, including a tampered digest, a refused key, a retracted manifest and the token-expiry retry.
 
-**Not verified:**
-- The **fixed** `facade/Dockerfile` health probe on the VM (the original multi-stage build did build and run there; the probe bug is described in section 4; the fix was tested with the equivalent run-time probe in the sandbox, not through a build, because Docker Hub rate-limited the sandbox).
-- The facade behind the live Caddy and certificate, and any real tester's receiver.
-- The Bundle shape. It is an inference from the draft ODE IG, which has no UC07 page.
-- ARex conformance beyond the statements listed in 1.2, and the exact spec wording (see 1.2).
-- ODE profile conformance (the profiles are unbuilt).
+### Not yet verified
+
+- The facade behind a live Caddy and certificate with a real tester's receiver.
+- The Bundle shape sent for UC07: it is an inference from the draft ODE implementation guide, which has no UC07 page.
+- ARex conformance beyond the statements listed in 1.2, and the exact spec wording.
+- ODE profile conformance (nothing here validates ODE profiles).
 - DNS rebinding, load, and browser CORS behavior.
 
 ---
 
 ## 8. Extension: receiving UC04a and pulling its images (the facade as an ARex client)
 
-This extends the build so the server also plays the **receiver**. Decisions are plan items S6 and S7; the tester-facing guide is `docs/UC04A_SENDING_GUIDE.md`. Build it in this order, testing each step before the next:
+This extends the build so the server also plays the **receiver**. The tester-facing guide is [`UC04A_SENDING_GUIDE.md`](../using-the-reference-server/UC04A_SENDING_GUIDE.md). Build it in this order, testing each step before the next:
 
 1. **Identity (`keys/`).** `ServerKeyStore` creates an RSA 2048 key on first use (kid `ohia-server-1`, written atomically, owner-only) and refuses a bad key file rather than replacing it. `ClientAssertionSigner` signs RS384 assertions. Publish the public half at `GET /arex/jwks.json`. Test: sign with the signer, verify with the facade's own verifier.
 2. **The client (`arexclient/`).** `ArexClient.pull` does discovery, token, published-manifest check, then downloads. Treat every URL from the payload as hostile: SSRF guard, same origin as the sender's ARex base, no redirects, size caps, save only digest-verified bytes. Build a stand-in sender first with a switch for each failure (tampered bytes, retracted manifest, refused token, expired token).
@@ -324,6 +327,22 @@ This extends the build so the server also plays the **receiver**. Decisions are 
 4. **Viewer (`static/viewer/`, `ViewerSecurityFilter`).** A static page; `textContent` only; strict CSP; images from `blob:` URLs and only if the bytes sniff as JPEG or PNG. Add an open Caddy route for `/viewer/*` **before** the token handler.
 5. **Verify independently.** `facade/e2e/run_uc04a_e2e.py` uses a Python sender that verifies our assertion with PyJWT and the key it fetches from our JWKS; `facade/e2e/viewer_check.js` drives real Chromium, including a hostile receipt.
 
-Lessons from this build, worth repeating: (a) real HAPI refused the authored Subscription (HAPI-0011), which no stand-in HAPI would have shown; (b) a stale pooled connection made 1 in 8 end-to-end runs fail on the second token request, found only by running the real flow repeatedly (fixed with one retry using a fresh assertion; 20 of 20 runs then passed); (c) a browser check that picked its row by text opened the wrong receipt, so it now picks by API data.
+Lessons from this build, worth repeating: (a) real HAPI refused the authored Subscription (HAPI-0011), which no stand-in HAPI would have shown; (b) a stale pooled connection made some end-to-end runs fail on the second token request, found only by running the real flow repeatedly (fixed with one retry using a fresh assertion); (c) a browser check that picked its row by text opened the wrong receipt, so it now picks by API data.
 
-**Verified (sandbox, 2026-11-05):** 161 tests; the end-to-end run (21 checks, three payload variants); the viewer check (18 checks). **Not verified:** the live VM, `/viewer/` and `/arex/jwks.json` through the live Caddy, any real tester's ARex server. **Not implemented:** manifest signature verification, download resume.
+**Not implemented:** manifest signature verification, download resume.
+
+---
+
+## 9. What was added later
+
+Each of these follows the same pattern as the steps above (a settings record under `facade.*`, a pinned data source where it loads data, a controller under `web/`, a token filter where its path is not under `/ode`, tests, and a Caddy route). They are described endpoint by endpoint in [`../../facade/README.md`](../../facade/README.md).
+
+| Feature | Package | Summary |
+|---|---|---|
+| Payer stub (UC07 interaction 2, UC03) | `payer/` | CDS Hooks (CRD), DTR Questionnaire package, PAS `Claim/$submit`; a fixed-answer plan |
+| Provider Access base | `provideraccess/` | read-only plan record for a practice's attributed members |
+| Patient-app base | `patientaccess/` | read-only payer view of a member (CARIN Blue Button 2.2.0) |
+| Oral claims-sharing EOBs | `eob/` | read and search under `/fhir/ExplanationOfBenefit`, served by the facade |
+| HIE seat (UC03) | `hie/` | accepts a referral Bundle, records custody, passes it on |
+| UC03 replay | `story/` | the five cumulative UC03 Bundles for the Physician and Family workspaces |
+| Developer test suites | `suite/` | structural checks of what partners send and what we send |
