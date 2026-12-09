@@ -1,0 +1,54 @@
+name: PR policy
+
+# Every pull request must come from a meaningfully named branch and must link an existing issue.
+# Mark the "PR policy" check as required in the branch rules for main (see CONTRIBUTING.md).
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  policy:
+    name: PR policy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name and linked issue
+        env:
+          # Passed through the environment, never interpolated into the script, so a branch name
+          # or description cannot inject commands.
+          HEAD_REF: ${{ github.head_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          fail=0
+
+          pattern='^(feat|fix|docs|test|refactor|chore|ci)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$'
+          if ! printf '%s' "$HEAD_REF" | grep -Eq "$pattern"; then
+            echo "::error::Branch '$HEAD_REF' does not match <type>/<issue-number>-<short-description> (types: feat, fix, docs, test, refactor, chore, ci). See CONTRIBUTING.md."
+            fail=1
+          fi
+
+          # "Closes #12", "Fixes #12", "Resolves #12", "Refs #12", "Part of #12", or the full issue URL.
+          issue=$(printf '%s' "${PR_BODY:-}" \
+            | grep -Eio '(close[sd]?|fix(es|ed)?|resolve[sd]?|refs?|part of)[: ]+(https://github\.com/[^/ ]+/[^/ ]+/issues/|#)[0-9]+' \
+            | grep -Eo '[0-9]+$' | head -n 1 || true)
+
+          if [ -z "$issue" ]; then
+            echo "::error::The description must link an issue, for example 'Closes #12'. See CONTRIBUTING.md."
+            fail=1
+          else
+            kind=$(gh api "repos/$REPO/issues/$issue" --jq 'if .pull_request then "pull_request" else "issue" end' 2>/dev/null || echo missing)
+            if [ "$kind" != "issue" ]; then
+              echo "::error::#$issue is not an existing issue in $REPO (found: $kind)."
+              fail=1
+            fi
+          fi
+
+          exit "$fail"

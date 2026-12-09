@@ -1,10 +1,10 @@
 # UX Proposal — one page for developers and for business users
 
-**Status:** PROPOSAL, 2026-11-29. Nothing here is built. Every design item is **OPEN** until the owner decides (see the plan, section 2). Labels follow `OHIA_FHIR_Test_server_PLAN.md`.
+**Status:** design record, written 2026-11-29 as a proposal. Most of sections 4 to 6 were built in Sprints 1 and 2 (see [`CURRENT_STATE.md`](CURRENT_STATE.md) and [`BUILD_LOG.md`](BUILD_LOG.md)); the "Server today" column in section 2 describes the server **at the time of writing**, not now. Decisions follow the labels in [`PLAN.md`](PLAN.md).
 
 **Purpose:** today's page (`facade/src/main/resources/static/viewer/`) shows what was received and sent, for testers. This proposal makes the same page useful to developers and shows dentists, office staff, payers and patients why the exchange matters.
 
-**Sources read:** the use cases, companion guides and stakeholder matrix in `ohia-test-data` (`2026-CMS-Connectathon/` and `2026-usrealm-testdata/use-cases/README.md`), and this repo's `docs/CURRENT_STATE.MD`.
+**Sources read:** the use cases, companion guides and stakeholder matrix in `ohia-test-data` (`2026-CMS-Connectathon/` and `2026-usrealm-testdata/use-cases/README.md`), and this repo's `CURRENT_STATE` document.
 
 ## 1. What the use cases enable
 
@@ -137,9 +137,9 @@ UC03 is a medical-to-dental referral routed through Connecticut's HIE. It adds s
 | The HIE | The sender and the receiver |
 | The dental receiver | The sender and Connie |
 
-**Built 2026-11-30 for the referral (interaction 1): all three rows above work; see `CURRENT_STATE.MD`.** Earlier note, kept for the record: **OPEN (proposed split):** the tester plays the medical sender; this server plays Connie and the dental receiver. The server then plays two parties at once, so it needs a separate address and identity for each (the role base paths listed as not built).
+**Built 2026-11-30 for the referral (interaction 1): all three rows above work; see [`CURRENT_STATE.md`](CURRENT_STATE.md).** Earlier note, kept for the record: **OPEN (proposed split):** the tester plays the medical sender; this server plays Connie and the dental receiver. The server then plays two parties at once, so it needs a separate address and identity for each (the role base paths listed as not built).
 
-## 7. Decisions for the owner
+## 7. Decisions
 
 | # | Question | Proposed |
 |---|---|---|

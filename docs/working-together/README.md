@@ -1,0 +1,15 @@
+# Working together
+
+For the people and coding assistants who build and maintain the server. If you only want to use the server, go to [`../using-the-reference-server/`](../using-the-reference-server/README.md); to run one, go to [`../setup-and-operations/`](../setup-and-operations/README.md).
+
+| Document | What it is | Read it |
+|---|---|---|
+| [`WORKING_AGREEMENT.md`](WORKING_AGREEMENT.md) | How we make decisions and report results | First |
+| [`CURRENT_STATE.md`](CURRENT_STATE.md) | What is built, deployed and waiting on a decision | Second |
+| [`TRANSITION.md`](TRANSITION.md) | Hand-over notes: where to start, what is easy to get wrong | Second |
+| [`PLAN.md`](PLAN.md) | The decision log: what was decided, what is open | Before changing design |
+| [`UX_PROPOSAL.md`](UX_PROPOSAL.md) | Who each screen of the page is for | Before changing the page |
+| [`BUILD_LOG.md`](BUILD_LOG.md) | Slice-by-slice record of what was built and checked | When you need the detail |
+| [`PLAN_ARCHIVE.md`](PLAN_ARCHIVE.md) | Superseded plan sections, kept for history | Rarely |
+
+Branches, issues and pull requests: [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md).

@@ -1,15 +1,14 @@
 # TRANSITION
 
-Hand-over notes for whoever picks this work up next, newest first. Each note is written at the end of a working session. `CURRENT_STATE.MD` has the detail; this file says where to start.
+Hand-over notes for whoever picks this work up next, newest first. Each note is written at the end of a working session. [`CURRENT_STATE.md`](CURRENT_STATE.md) has the detail; this file says where to start.
 
 ## 2026-12-02: end of the UX build (Sprint 1, Sprint 2, UC03 interaction 3, attachments, sample images)
 
 ### Start here
 
-1. Read "Where things stand" at the top of `CURRENT_STATE.MD`. It lists what is live, what is merged but not deployed, the open defect, the owner's decisions and what is waiting on the owner.
-2. Read `UX_PROPOSAL.md` for who each screen is for, and `TRY_IT_ON_THE_SERVER.md` for how the owner rolls out and tries things.
-3. The owner is a product owner, not a developer. Explain before acting, say plainly what was and was not verified, and give VM commands one per block, using `$PUBLIC_BASE_URL` and `$API_TOKEN` loaded from `deploy/.env`, never typed values. Commands that pipe output into a one-line program did not work for the owner; prefer the page, or a single plain command.
-4. Never write the VM's address, the token, or the owner's contact details into any file, commit or pull request.
+1. Read [`WORKING_AGREEMENT.md`](WORKING_AGREEMENT.md): how we work, and the branch, issue and pull request rules in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md).
+2. Read "Where things stand" at the top of [`CURRENT_STATE.md`](CURRENT_STATE.md). It lists what is live, what is merged but not deployed, the open defect, the owner's decisions and what is waiting on the owner.
+3. Read [`UX_PROPOSAL.md`](UX_PROPOSAL.md) for who each screen is for, and [`../setup-and-operations/TOUR_OF_THE_PAGE.md`](../setup-and-operations/TOUR_OF_THE_PAGE.md) for how to roll out and try things.
 
 ### State of the repositories at hand-over
 
@@ -19,7 +18,7 @@ Hand-over notes for whoever picks this work up next, newest first. Each note is 
 | `ohia-test-data` | UC07 interactions 3 and 5, Joe's asthma and medications on the referral, sample radiographs from DenPAR (pull requests 53 and 54) | none |
 | `ohia-facade-tester` | `payer-notice` and `hie-referral` cases (pull requests 6 and 7) | none |
 
-Work always happens on the branch `claude/happy-ptolemy-4egn1q` in each repository, restarted from `main` after each merge. Never force-push. **Merging on the owner's behalf was authorized per session; ask again in a new session.**
+Each change gets its own issue and branch (see [`CONTRIBUTING.md`](../../CONTRIBUTING.md)). Never force-push a shared branch. **Merging on the owner's behalf was authorized per session; ask again in a new session.**
 
 ### What was verified, and where
 
@@ -50,7 +49,3 @@ There is no Docker in the sandbox. Start a stand-in HAPI (any small server that 
 - A data pin (`*_DATA_REF` in `application.yml`) is a commit of `ohia-test-data`. Changing the data does nothing on the server until the pin moves, and a server that already seeded keeps its old copy until reseeded.
 - Sample radiographs are **CC BY 4.0, not Apache 2.0**, and are real radiographs marked "SAMPLE". Keep `fhir-resources/sample-images/ATTRIBUTION.md` with them.
 - CDT codes are used under ADA permission for OHIA connectathon testing. Do not add new CDT codes without the owner's approval.
-
-## 2026-11-04
-
-This is where transition prompts will be written.

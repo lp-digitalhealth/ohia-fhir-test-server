@@ -1,0 +1,20 @@
+name: Bug
+description: Something does not work as the documentation says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got. Include the request path and status code. Never include a token or the server's address.
+    validations: {required: true}
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: The route, page or document, and the date and time (with time zone) if it was on the live server.
+  - type: textarea
+    id: done
+    attributes:
+      label: How we will know it is fixed
+    validations: {required: true}
