@@ -8,6 +8,7 @@ For the people and coding assistants who build and maintain the server. If you o
 | [`CURRENT_STATE.md`](CURRENT_STATE.md) | What is built, deployed and waiting on a decision | Second |
 | [`TRANSITION.md`](TRANSITION.md) | Hand-over notes: where to start, what is easy to get wrong | Second |
 | [`PLAN.md`](PLAN.md) | The decision log: what was decided, what is open | Before changing design |
+| [`CONSUMER_READINESS_PLAN.md`](CONSUMER_READINESS_PLAN.md) | Proposal: the work needed before outside teams can build against the server unaided | Before planning new work |
 | [`UX_PROPOSAL.md`](UX_PROPOSAL.md) | Who each screen of the page is for | Before changing the page |
 | [`BUILD_LOG.md`](BUILD_LOG.md) | Slice-by-slice record of what was built and checked | When you need the detail |
 | [`PLAN_ARCHIVE.md`](PLAN_ARCHIVE.md) | Superseded plan sections, kept for history | Rarely |
