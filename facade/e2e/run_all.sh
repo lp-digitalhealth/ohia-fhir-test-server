@@ -7,7 +7,8 @@
 # Playwright and Chromium, and outbound HTTPS to the data repository.
 # Env: HAPI, WORK (a scratch folder, default a new temporary one), API_TOKEN (default a random one),
 # HAPI_RESET_CMD (optional: a command that replaces HAPI with an empty one; run before each group of
-# checks so that one group's stored data cannot change another's result).
+# checks so that one group's stored data cannot change another's result), HAPI_LOG_CMD (optional: a
+# command that prints HAPI's log; saved as hapi.log beside each group's facade.log).
 # Exit code 0 = every check passed. Logs and screenshots are left under $WORK.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -59,7 +60,11 @@ start() {   # start <run name>: the facade on a new, empty data folder (and an e
   echo "The facade did not start for run '$1'. Last lines of its log:"; tail -n 30 "$RUN/facade.log"
   return 1
 }
-stop() { [ -n "$FPID" ] && kill "$FPID" 2>/dev/null && wait "$FPID" 2>/dev/null; FPID=""; }
+stop() {
+  [ -n "$FPID" ] && kill "$FPID" 2>/dev/null && wait "$FPID" 2>/dev/null; FPID=""
+  # keep what HAPI said during this group, before the next group replaces it
+  if [ -n "${HAPI_LOG_CMD:-}" ] && [ -n "${RUN:-}" ]; then bash -c "$HAPI_LOG_CMD" > "$RUN/hapi.log" 2>&1 || true; fi
+}
 stub_on()  { python3 "$HERE/accept_stub.py" 9300 & SPID=$!; sleep 1; }
 stub_off() { [ -n "$SPID" ] && kill "$SPID" 2>/dev/null && wait "$SPID" 2>/dev/null; SPID=""; }
 trap 'stop; stub_off' EXIT

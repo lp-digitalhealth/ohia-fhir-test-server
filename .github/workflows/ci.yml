@@ -135,7 +135,7 @@ jobs:
       - name: Run every end-to-end check
         run: |
           facade/e2e/hapi_docker.sh
-          WORK="$RUNNER_TEMP/e2e" HAPI_RESET_CMD="$PWD/facade/e2e/hapi_docker.sh" facade/e2e/run_all.sh
+          WORK="$RUNNER_TEMP/e2e" HAPI_RESET_CMD="$PWD/facade/e2e/hapi_docker.sh" HAPI_LOG_CMD="docker logs e2e-hapi" facade/e2e/run_all.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

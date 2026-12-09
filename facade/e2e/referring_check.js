@@ -77,7 +77,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const nobody = await p.waitForFunction(() => document.querySelector('#outbox').textContent.includes('No treating practice has reported back yet'), null, { timeout: 20000 }).then(() => true, () => false);
   ok('before any result, the list says nobody has reported back', nobody);
   await p.click('#out-sample-result');
-  await p.waitForSelector('#ret-summary', { timeout: 60000 });
+  await p.waitForSelector('#ret-summary', { timeout: 60000 }).catch(async (e) => { console.log('FAIL the page did not get there; it says: ' + (await p.locator('#message').innerText())); throw e; });
   const back = await p.locator('#out').innerText();
   ok('the result opens as a closed referral with the summary and what was done',
     back.includes('completed without complication') && back.includes('D3320') && back.includes('D2950') && back.includes('D2740') && back.includes('Monitor for post-restorative sensitivity')
