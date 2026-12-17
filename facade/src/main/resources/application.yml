@@ -79,7 +79,7 @@ facade:
     # Two synthetic US Core 6.1.0 patient charts served read-only at /patient-data/fhir. Loaded by
     # POST /ode/admin/seed-patient-data from a PINNED commit of the data repository (g10-patient-api), never a moving branch.
     data-base-url: ${FACADE_PATIENT_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_PATIENT_DATA_REF:a6feb3f9217476e301fd2ae6f50c011bfc27700d}
+    data-ref: ${FACADE_PATIENT_DATA_REF:0b493d36847c555b03034e5a78e64fe743b538f0}
     files:
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/joe-castle/joe-castle-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/sarah-okonkwo/sarah-okonkwo-bundle.json

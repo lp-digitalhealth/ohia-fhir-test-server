@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * A stand-in for the data host that serves the two real chart Bundles (copied into src/test/resources/patient-data from
- * ohia-test-data commit a6feb3f, g10-patient-api). A test can replace or hide a file to prove each refusal rule.
+ * ohia-test-data commit 0b493d3, g10-patient-api). A test can replace or hide a file to prove each refusal rule.
  */
 final class PatientDataFixtures {
 
