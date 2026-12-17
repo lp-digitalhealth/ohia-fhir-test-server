@@ -68,3 +68,10 @@ Every pull request now runs the `Build and test` workflow (`.github/workflows/ci
 - **BUILT, unit-tested (351 tests, 0 failures):** `/patient-data/fhir`, a read-only US Core 6.1.0 base serving two synthetic charts (Joe Castle, Sarah Okonkwo) from `g10-patient-api` in the data repository (pinned commit). 25 resource types, the (g)(10) search parameters, `_include` for medication, `_revinclude` of Provenance, paging with `next`. Loaded by `POST /ode/admin/seed-patient-data`.
 - **NOT built:** SMART App Launch / OAuth (the shared test token is used), `$everything`, bulk export, write.
 - **NOT verified:** the Caddy routes for this base and the new CI step ran only after this was pushed (see the pull request checks); no Inferno (g)(10) run; the data was checked with the HL7 validator against US Core 6.1.0 (Joe 0 errors, Sarah 2 from existing source data), not the served resources.
+
+## The ClinicalImpression data defect is fixed in the data (2026-12-17)
+
+- The closing-summary `ClinicalImpression.investigation.item` pointed at `Procedure`, which HAPI rejects (HAPI-0931). The data repository's branch now moves those links to `supportingInfo` (ohia-test-data, 18 files). This server's pins for the UC07 outcome sample, the UC07 practice record, the UC03 story and the patient charts now point at that commit, and the two test copies of the UC07 bundles carry the same repair.
+- **VERIFIED on a real, empty HAPI:** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles now load (66, 72, 78 and 79 entries).
+- **NOT fixed (other defects found in the data, not loaded by this server):** the UC04a and UC02b interaction 4 Bundles are rejected for `Observation.derivedFrom` pointing at a `DiagnosticReport`; the UC02a interaction 4 Bundle holds a duplicate `urn:uuid` id; the UC01 interaction 3 Bundle has an `extension` that is not an array.
+
