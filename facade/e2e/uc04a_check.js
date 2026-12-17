@@ -53,6 +53,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   // ---- developer tests
   await p.click('#out-open-tests');
   await p.waitForFunction(() => document.querySelectorAll('#suite-main details.test').length >= 14);
+  await p.waitForFunction(() => { const o = document.querySelector('#suite-run option'); return o && o.textContent.includes('UC04a'); }, null, { timeout: 20000 }).catch(() => {}); // the run list fills a moment after the tests open
   ok('the receiving tests judge a UC04a referral with no failure', (await p.locator('#suite-main .result-fail').count()) === 0 && (await p.locator('#suite-run option').first().textContent()).includes('UC04a'),
     (await p.locator('#suite-main .result-fail').count()) + ' failing: ' + (await p.locator('#suite-main details.test-fail summary').allInnerTexts()).join(' ; ').replace(/\n/g, ' '));
   ok('no script errors', errs.length === 0, errs.join(' ; '));

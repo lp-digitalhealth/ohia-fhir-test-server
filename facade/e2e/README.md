@@ -8,7 +8,10 @@ They are not part of `mvn test` because they need Docker, the network and Python
 
 | Script | What it checks |
 |---|---|
+| `run_all.sh` | runs everything below, in order (see "Run them all") |
 | `gen_registry.py` | writes a throwaway tester key and the registry entry for it |
+| `hapi_docker.sh` | starts an empty HAPI in Docker, replacing the previous one |
+| `accept_stub.py` | a stand-in partner on port 9300 that accepts whatever the page sends |
 | `run_e2e.py` | UC07 send: seed into real HAPI, send to a stand-in tester, the tester fetches images with ARex (token, replay refused, digests, retraction, delivery log) |
 | `run_uc04a_e2e.py` | the facade receives a UC04a payload and pulls its images from `uc04a_sender_stub.py` (independent sender) |
 | `run_uc04a_two_manifests_e2e.py` | one UC04a payload with two ARex manifests, each served by its own stand-in sender |
@@ -19,6 +22,30 @@ They are not part of `mvn test` because they need Docker, the network and Python
 | `attachments_check.js`, `first_run_check.js` | non-image attachments; one-click first run from an empty server |
 
 Each script's opening comment says which environment variables it reads and what state it needs.
+
+## Run them all
+
+`run_all.sh` runs every check in this folder in the order and state each needs: it starts the facade on a new, empty data folder for each group, writes the tester registry, starts the stand-in partner the page checks send to, and prints which checks passed. The automated build (`.github/workflows/ci.yml`, job "End-to-end and browser checks") runs exactly this against a real HAPI.
+
+```bash
+cd facade
+```
+
+```bash
+mvn -q package -DskipTests
+```
+
+```bash
+e2e/hapi_docker.sh
+```
+
+```bash
+HAPI_RESET_CMD=$PWD/e2e/hapi_docker.sh e2e/run_all.sh
+```
+
+`hapi_docker.sh` starts an empty HAPI in Docker on port 8090, replacing the one it started before. With `HAPI_RESET_CMD` set, each group of checks gets an empty HAPI, so one group's stored data cannot change another's result; without it they share one HAPI and some page checks will fail.
+
+Exit code 0 means every check passed. Logs and screenshots are left in the folder the last line names. The sections below run the checks one at a time.
 
 ## UC07 send
 

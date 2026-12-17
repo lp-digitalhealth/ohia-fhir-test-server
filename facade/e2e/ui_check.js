@@ -128,7 +128,8 @@ const tester = http.createServer((req, res) => {
   // ---- Received tab, UC07
   await page.click('#tab-received');
   await page.selectOption('#filter-usecase', 'uc07');
-  await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Loaded'));
+  // the page still shows the earlier "Loaded" message while the filtered list loads: wait for the list itself to change
+  await page.waitForFunction(() => { const c = [...document.querySelectorAll('#list tr td:nth-child(2)')].map((e) => e.textContent); return c.length >= 1 && c.every((t) => t === 'UC07'); }, null, { timeout: 20000 }).catch(() => {});
   const rows = await page.locator('#list tr td:nth-child(2)').allInnerTexts();
   check('filtering to UC07 shows only UC07 referrals', rows.length >= 1 && rows.every((t) => t === 'UC07'), JSON.stringify(rows));
   await page.locator('#list tr').nth(1).getByRole('button', { name: 'Open' }).click();
@@ -153,13 +154,15 @@ const tester = http.createServer((req, res) => {
   check('a receipt with two manifests exists to open', twoAt >= 0, 'position ' + twoAt);
   if (twoAt >= 0) {
     await page.locator('#list tr').nth(twoAt + 1).getByRole('button', { name: 'Open' }).click();
-    await page.waitForFunction(() => document.getElementById('detail').textContent.includes('Other files'));
+    await page.waitForFunction(() => document.getElementById('detail').textContent.includes('Documents'));
     const heads = await page.locator('#detail th').allInnerTexts();
-    check('the table says which manifest each file came from', heads.includes('Manifest'), JSON.stringify(heads));
-    check('the two photos are shown and the PDF is listed as a separate file, not as an image', (await page.locator('#detail img').count()) === 2 && (await page.locator('#detail').innerText()).includes('Download arex-entry-doc-1'));
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download arex-entry-doc-1/ }).click()]);
-    const saved = fs.readFileSync(await download.path());
-    check('the PDF downloads intact with a .pdf name', download.suggestedFilename().endsWith('.pdf') && saved.toString('latin1').startsWith('%PDF-1.4') && saved.length > 20, download.suggestedFilename() + ' ' + saved.length + ' bytes');
+    check('the table says which manifest each file came from', heads.map((h) => h.toLowerCase()).includes('manifest'), JSON.stringify(heads));
+    const pdfButtons = page.locator('#detail button[data-attachment]');
+    check('the two photos are shown and the PDF is listed as a document, not as an image', (await page.locator('#detail img').count()) === 2 && (await pdfButtons.count()) === 1 && (await pdfButtons.first().innerText()) === 'Open' && (await page.locator('#detail').innerText()).includes('PDF document'));
+    // a headless browser has no PDF viewer, so only the server's answer is checked
+    const [answer] = await Promise.all([page.waitForResponse((r) => r.url().includes('/attachments/')), pdfButtons.first().click()]);
+    const served = await answer.body();
+    check('Open asks the server for the PDF and it is served intact as a PDF', answer.status() === 200 && (answer.headers()['content-type'] || '').startsWith('application/pdf') && served.toString('latin1').startsWith('%PDF-1.4') && served.length > 20, answer.headers()['content-type'] + ' ' + served.length + ' bytes');
     await page.screenshot({ path: path.join(SHOTS, 'ui-7-two-manifests.png'), fullPage: true });
   }
 

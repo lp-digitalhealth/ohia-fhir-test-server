@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Protects the patient-app FHIR base {@code /patient-access/fhir/**} with the shared bearer token, the interim rule of this
+ * Protects the patient-app FHIR bases {@code /patient-access/fhir/**} and {@code /patient-data/fhir/**} with the shared bearer token, the interim rule of this
  * server until a SMART authorization server exists. Caddy already checks it; this is a second lock so the facade stays
  * closed if it is ever reached without Caddy. If no token is configured, everything but the capability statement is refused
  * (fail closed). Two things stay open on purpose: {@code GET/HEAD .../metadata} (a client must be able to discover the server
@@ -23,7 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class PatientAccessTokenFilter extends OncePerRequestFilter {
 
-    private static final String BASE = "/patient-access/fhir";
+    private static final java.util.List<String> BASES = java.util.List.of("/patient-access/fhir", "/patient-data/fhir");
     private static final String PREFIX = "Bearer ";
     private final byte[] expected;
 
@@ -35,11 +35,12 @@ public class PatientAccessTokenFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        if (!(path.equals(BASE) || path.startsWith(BASE + "/"))) {
+        String base = BASES.stream().filter(b -> path.equals(b) || path.startsWith(b + "/")).findFirst().orElse(null);
+        if (base == null) {
             return true;
         }
         String method = request.getMethod();
-        boolean metadataRead = path.equals(BASE + "/metadata") && (method.equals("GET") || method.equals("HEAD"));
+        boolean metadataRead = path.equals(base + "/metadata") && (method.equals("GET") || method.equals("HEAD"));
         return metadataRead || method.equals("OPTIONS");
     }
 

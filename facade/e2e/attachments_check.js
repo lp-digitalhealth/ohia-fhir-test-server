@@ -38,7 +38,8 @@ if (!TOKEN || !DATA) { console.error('API_TOKEN and FACADE_DATA_DIR are required
 
   await p.click('#refresh-inbox'); await p.waitForSelector('#inbox .work-row'); await p.click('#inbox .work-row');
   await p.waitForSelector('#rec-tab-docs');
-  // the sample already carries one document inline; the PDF and the note make three
+  // the sample already carries one document inline; the PDF and the note make three (the count arrives with the record)
+  await p.waitForFunction(() => document.querySelector('#rec-tab-docs').textContent.includes('3'), null, { timeout: 15000 }).catch(() => {});
   ok('the PDF and the note are counted as documents, not as images', (await flat('#rec-tab-docs')).includes('3') && (await flat('#rec-tab-images')).includes('2') && !(await flat('#rec-tab-images')).includes('4'),
     (await flat('#rec-tab-docs')) + ' / ' + (await flat('#rec-tab-images')));
   ok('the record says three documents and two images arrived', (await flat('#chart')).includes('3 document(s) and 2 image(s)'));

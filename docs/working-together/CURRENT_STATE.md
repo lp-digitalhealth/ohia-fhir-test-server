@@ -4,6 +4,15 @@ What is built, what is deployed, and what is waiting on a decision. Written for 
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
+## Automated build (2026-12-09)
+
+Every pull request now runs the `Build and test` workflow (`.github/workflows/ci.yml`). What its first runs showed:
+
+- **VERIFIED in the build, on a real HAPI behind Caddy, installed from `deploy/` as the guide says:** all 25 route checks (`deploy/check_routes.sh`), including the proxy routes `/hie`, `/payer/fhir`, `/cds-services`, `/patient-access/fhir` and `/provider-access/fhir` that had never been run through Caddy; and the tester's `baseline` (15 of 15), `patient-access` (15 of 15), `payer-notice` (7 of 7) and `hie-referral` (7 of 7) cases. This is an x86 build machine, not the VM.
+- **VERIFIED in the build, real jar against a real HAPI:** 14 of the 16 groups in `facade/e2e/run_all.sh`, among them `roles_check.js`, `ui_check.js` and `viewer_check.js`, which had not been re-run since Sprint 1. Five checks had expectations older than the code and were corrected; three acted on the page while it was still redrawing and now wait.
+- **DEFECT, open:** two groups fail on a real HAPI: loading the UC07 closed-referral sample (`referring_check.js`) and sending the UC03 dentist's summaries (`hie_check.js`). HAPI refuses both Bundles (`HAPI-0931`): the closing summary's `ClinicalImpression.investigation.item` points at `Procedure` resources, which FHIR R4 does not allow there. The same pattern is in six use cases' data. The fix is in the data and needs the owner's decision: `ohia-test-data` issue 59. Until then the `End-to-end and browser checks` job fails, and those two features do not work on any real HAPI, the VM included.
+- **Not in the build:** the tester's `arex-callback` case (it needs a receiver the server can reach), anything on the VM or on arm64, and a pinned HAPI version (the build uses `latest`, as `deploy/` does).
+
 ## Where things stand (2026-12-02)
 
 **What is live on the VM:** only the build as of pull request 50 (early Sprint 1: Developer, Receiving practice, Dental plan notices, Physician and Family replay, Provider Access, the UC07 sample button). Everything in the sections from "Sprint 1, slice 3 (second part)" upward is merged to `main` but **has never run on the VM**.
@@ -53,3 +62,16 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 | To install, run or update the server, or onboard a tester | [`../../deploy/README.md`](../../deploy/README.md), [`../setup-and-operations/`](../setup-and-operations/README.md) |
 | The decisions behind the design | [`PLAN.md`](PLAN.md) |
 | What each slice of work changed | [`BUILD_LOG.md`](BUILD_LOG.md) |
+
+## Read-only patient-data base (2026-12-17)
+
+- **BUILT, unit-tested (351 tests, 0 failures):** `/patient-data/fhir`, a read-only US Core 6.1.0 base serving two synthetic charts (Joe Castle, Sarah Okonkwo) from `g10-patient-api` in the data repository (pinned commit). 25 resource types, the (g)(10) search parameters, `_include` for medication, `_revinclude` of Provenance, paging with `next`. Loaded by `POST /ode/admin/seed-patient-data`.
+- **NOT built:** SMART App Launch / OAuth (the shared test token is used), `$everything`, bulk export, write.
+- **NOT verified:** the Caddy routes for this base and the new CI step ran only after this was pushed (see the pull request checks); no Inferno (g)(10) run; the data was checked with the HL7 validator against US Core 6.1.0 (Joe 0 errors, Sarah 2 from existing source data), not the served resources.
+
+## The ClinicalImpression data defect is fixed in the data (2026-12-17)
+
+- The closing-summary `ClinicalImpression.investigation.item` pointed at `Procedure`, which HAPI rejects (HAPI-0931). The data repository's branch now moves those links to `supportingInfo` (ohia-test-data, 18 files). This server's pins for the UC07 outcome sample, the UC07 practice record, the UC03 story and the patient charts now point at that commit, and the two test copies of the UC07 bundles carry the same repair.
+- **VERIFIED on a real, empty HAPI:** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles now load (66, 72, 78 and 79 entries).
+- **Other data defects, since fixed (data commit c3ecef1):** telecom `extension`, `Observation.derivedFrom` to DiagnosticReport/Procedure, duplicate UC02a Task entries, and UC05 `SupplyDelivery`/`Claim` reference-type errors. All 40 data Bundles (excluding the g10 charts) were loaded into an empty HAPI R4 server and all succeeded. The server's pins stay at e7218b9 because none of the files it loads changed after that. Not run: the HL7 validator on these files, Inferno.
+

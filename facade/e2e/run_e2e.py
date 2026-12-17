@@ -41,7 +41,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 h1 = {"Authorization": "Bearer " + S1}
 # ---- 2. organizer: seed (real GitHub at the pinned commit, real HAPI) and send
 st, _, b = call("POST", FACADE + "/ode/admin/seed", h1)
-seed = json.loads(b); check("seed from pinned GitHub commit into real HAPI", st == 200 and seed["resources"] == 37 and seed["payloadsVerified"] == 2, seed.get("ref"))
+seed = json.loads(b); check("seed from pinned GitHub commit into real HAPI", st == 200 and seed["resources"] == 41 and seed["payloadsVerified"] == 2, seed.get("ref"))
 st, _, b = call("POST", FACADE + "/ode/send", {**h1, "Content-Type": "application/json"},
                 json.dumps({"clientId": "tester-e2e", "targetBaseUrl": "http://127.0.0.1:%d/fhir" % RECEIVER_PORT, "targetBearerToken": "tester-own-token"}).encode())
 rec = json.loads(b)
@@ -49,7 +49,7 @@ check("send: tester's receiver answered 2xx", st == 200 and rec["outcome"] == "d
 check("receiver got exactly one POST to /fhir with its own bearer token", len(received) == 1 and received[0]["path"] == "/fhir" and received[0]["auth"] == "Bearer tester-own-token")
 bundle = json.loads(received[0]["body"])
 entries = [e["resource"] for e in bundle["entry"]]
-check("bundle is a 37-entry transaction", bundle["type"] == "transaction" and len(entries) == 37, len(entries))
+check("bundle is a 41-entry transaction", bundle["type"] == "transaction" and len(entries) == 41, len(entries))
 sr = next(r for r in entries if r["resourceType"] == "ServiceRequest")
 task = next(r for r in entries if r["resourceType"] == "Task")
 check("referral is a new, unique referral (suffixed id), not the authored one", rec["referralId"].startswith("REF-2026-UC07-001-") and rec["referralId"] in json.dumps(sr) and '"REF-2026-UC07-001"' not in json.dumps(bundle), rec["referralId"])

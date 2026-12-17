@@ -15,5 +15,7 @@ public class PatientAccessCorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/patient-access/fhir/**").allowedOriginPatterns("*").allowedMethods("GET", "HEAD", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "Accept").maxAge(600);
+        registry.addMapping("/patient-data/fhir/**").allowedOriginPatterns("*").allowedMethods("GET", "HEAD", "OPTIONS")
+                .allowedHeaders("Authorization", "Content-Type", "Accept").maxAge(600);
     }
 }
