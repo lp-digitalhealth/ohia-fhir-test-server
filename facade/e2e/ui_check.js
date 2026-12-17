@@ -128,7 +128,8 @@ const tester = http.createServer((req, res) => {
   // ---- Received tab, UC07
   await page.click('#tab-received');
   await page.selectOption('#filter-usecase', 'uc07');
-  await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Loaded'));
+  // the page still shows the earlier "Loaded" message while the filtered list loads: wait for the list itself to change
+  await page.waitForFunction(() => { const c = [...document.querySelectorAll('#list tr td:nth-child(2)')].map((e) => e.textContent); return c.length >= 1 && c.every((t) => t === 'UC07'); }, null, { timeout: 20000 }).catch(() => {});
   const rows = await page.locator('#list tr td:nth-child(2)').allInnerTexts();
   check('filtering to UC07 shows only UC07 referrals', rows.length >= 1 && rows.every((t) => t === 'UC07'), JSON.stringify(rows));
   await page.locator('#list tr').nth(1).getByRole('button', { name: 'Open' }).click();
