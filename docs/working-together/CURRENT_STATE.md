@@ -62,3 +62,9 @@ Every pull request now runs the `Build and test` workflow (`.github/workflows/ci
 | To install, run or update the server, or onboard a tester | [`../../deploy/README.md`](../../deploy/README.md), [`../setup-and-operations/`](../setup-and-operations/README.md) |
 | The decisions behind the design | [`PLAN.md`](PLAN.md) |
 | What each slice of work changed | [`BUILD_LOG.md`](BUILD_LOG.md) |
+
+## Read-only patient-data base (2026-12-17)
+
+- **BUILT, unit-tested (351 tests, 0 failures):** `/patient-data/fhir`, a read-only US Core 6.1.0 base serving two synthetic charts (Joe Castle, Sarah Okonkwo) from `g10-patient-api` in the data repository (pinned commit). 25 resource types, the (g)(10) search parameters, `_include` for medication, `_revinclude` of Provenance, paging with `next`. Loaded by `POST /ode/admin/seed-patient-data`.
+- **NOT built:** SMART App Launch / OAuth (the shared test token is used), `$everything`, bulk export, write.
+- **NOT verified:** the Caddy routes for this base and the new CI step ran only after this was pushed (see the pull request checks); no Inferno (g)(10) run; the data was checked with the HL7 validator against US Core 6.1.0 (Joe 0 errors, Sarah 2 from existing source data), not the served resources.

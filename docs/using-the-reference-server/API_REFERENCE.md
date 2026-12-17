@@ -20,7 +20,7 @@ export OHIA_TOKEN="<token from the organizer>"
 | Auth | What you send | Used by |
 |---|---|---|
 | **Open** | nothing | discovery documents, capability statements, ARex discovery and public key, the static viewer page |
-| **Shared token** | `Authorization: Bearer <token>` (capital `B`, one value shared by all testers) | `/fhir`, `/ode/*`, `/hie/*`, `/payer/*`, `/cds-services/*`, `/provider-access/fhir`, `/patient-access/fhir` |
+| **Shared token** | `Authorization: Bearer <token>` (capital `B`, one value shared by all testers) | `/fhir`, `/ode/*`, `/hie/*`, `/payer/*`, `/cds-services/*`, `/provider-access/fhir`, `/patient-access/fhir`, `/patient-data/fhir` |
 | **ARex token** | `Authorization: Bearer <access token>` obtained from `/arex/auth/token` with a signed client assertion | `/arex/List`, `/arex/Binary` only |
 | **Organizer only** | the shared token, but **not for participants** | `/ode/admin/*`, `/ode/send*`, `/ode/sends*`, `/ode/manifests*`, `/ode/clients`, `/ode/package*` and the other organizer rows marked below |
 
@@ -32,7 +32,7 @@ export OHIA_TOKEN="<token from the organizer>"
 |---|---|---|
 | `401` | No token, a wrong token, or `bearer` in lowercase. Response has `WWW-Authenticate: Bearer`. | `OperationOutcome` on FHIR paths; plain text on `/ode/*` and `/hie/*` |
 | `404` | Not found. On `/arex`, `/provider-access/fhir` also "exists but not yours" (by design). | `OperationOutcome` (FHIR/ARex paths) |
-| `405` | A write to a read-only base (`/patient-access/fhir`, `/provider-access/fhir`, `/fhir/ExplanationOfBenefit`). | |
+| `405` | A write to a read-only base (`/patient-access/fhir`, `/patient-data/fhir`, `/provider-access/fhir`, `/fhir/ExplanationOfBenefit`). | |
 | `413` | Body over the limit on receive and HIE routes (10 MB). Payer routes cap bodies at 5 MB and answer `400` instead. | `OperationOutcome` |
 | `415` | Wrong `Content-Type` (receive and HIE need `application/json` or `application/fhir+json`; the ARex token endpoint needs `application/x-www-form-urlencoded`). | |
 | `422` | The facade understood the request but the payload is unusable (not a transaction Bundle, unknown use case...). | `OperationOutcome` or `{"error": "..."}` |
@@ -278,6 +278,30 @@ curl -s -H "Authorization: Bearer $OHIA_TOKEN" \
 ```
 
 Then read `Coverage?beneficiary=Patient/<id>` and `ExplanationOfBenefit?patient=<id>`. If a search says the data is not loaded, ask the organizer.
+
+---
+
+## 7a. Patient data: `/patient-data/fhir`
+
+Two complete **US Core 6.1.0** patient charts, Joe Castle and Sarah Okonkwo, for building and testing an application that reads a patient's chart (the data side of the ONC (g)(10) criterion). Read and search only. **SMART App Launch and OAuth are not built yet**; the shared token is used instead, so this is for data testing, not for passing an authorization test. All data is synthetic; what is in each chart is described in plain English in the data repository (`documentation/g10-patient-record-what-we-added.md`).
+
+| Method and path | Auth | What it does |
+|---|---|---|
+| `GET /patient-data/fhir/metadata` | **Open** | CapabilityStatement, generated from the same table the search uses. |
+| `GET /patient-data/fhir/{Type}/{id}` | Shared token | Read. |
+| `GET /patient-data/fhir/{Type}?...` | Shared token | Search. `_count` (0 to 100, default 50) and `_offset`, with a `next` link. |
+| `OPTIONS /patient-data/fhir/...` | Open | CORS preflight. |
+
+Types: Patient, AllergyIntolerance, CarePlan, CareTeam, Condition, Coverage, Device, DiagnosticReport, DocumentReference, Encounter, Goal, Immunization, Location, Medication, MedicationDispense, MedicationRequest, Observation, Organization, Practitioner, PractitionerRole, Procedure, Provenance, RelatedPerson, ServiceRequest, Specimen. The capability statement lists the search parameters of each (for example Observation: `patient`, `category`, `code`, `date`, `status`, `encounter`). Also supported: `_include=MedicationRequest:medication`, `_include=MedicationDispense:medication`, `_revinclude=Provenance:target`, and the string modifiers `:exact` and `:contains`. A search parameter or modifier the server does not support is refused with `400`, never answered as "no results".
+
+`Goal`, `CareTeam` and `Device` are deliberately empty for both patients: an empty search Bundle there is the right answer. Ids carry a patient prefix, for example `joe-patient-joe-castle` and `sarah-patient-sarah-okonkwo`.
+
+```bash
+curl -s -H "Authorization: Bearer $OHIA_TOKEN" \
+  "$OHIA_BASE/patient-data/fhir/Observation?patient=joe-patient-joe-castle&category=vital-signs"
+```
+
+Not built: `Patient/$everything`, bulk export, history, chained or composite search, and any write (`405`). If a read says the data is not loaded, ask the organizer.
 
 ---
 

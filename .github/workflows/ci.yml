@@ -81,6 +81,18 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           BASE=$PUBLIC_BASE_URL TOKEN=$API_TOKEN ./check_routes.sh
+      - name: Patient-data base answers searches (real pinned data)
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/seed-patient-data"
+          echo
+          get() { curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/patient-data/fhir/$1"; }
+          check() { echo "$2" | grep -q "$3" && echo "PASS $1" || { echo "FAIL $1: $2" | head -c 600; exit 1; }; }
+          check "Patient by name" "$(get 'Patient?name=okon')" '"total":1'
+          check "Vital signs for Joe" "$(get 'Observation?patient=joe-patient-joe-castle&category=vital-signs')" '"total":9'
+          check "Sarah penicillin allergy" "$(get 'AllergyIntolerance?patient=sarah-patient-sarah-okonkwo')" 'sarah-allergy-penicillin'
+          check "Empty Goal is a real answer" "$(get 'Goal?patient=joe-patient-joe-castle')" '"total":0'
       - name: Tester cases against the running server
         working-directory: tester-repo
         run: |

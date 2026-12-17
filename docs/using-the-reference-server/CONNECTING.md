@@ -17,6 +17,7 @@ It is one address with several parts behind it:
 | Payer stub (`/cds-services`, `/payer/fhir`) | Prior authorization with CRD (CDS Hooks), DTR (Questionnaire) and PAS (`Claim/$submit`); fixed answers | [API_REFERENCE.md, section 5](API_REFERENCE.md#5-payer-stub-prior-authorization) |
 | Provider Access (`/provider-access/fhir`) | The plan's record of one practice's attributed members, read-only | [API_REFERENCE.md, section 6](API_REFERENCE.md#6-provider-access-provider-accessfhir) |
 | Patient access (`/patient-access/fhir`) | The payer's CARIN Blue Button view of the test member, read-only | [API_REFERENCE.md, section 7](API_REFERENCE.md#7-patient-access-patient-accessfhir) |
+| Patient data (`/patient-data/fhir`) | Two synthetic US Core 6.1.0 patient charts (Joe Castle, Sarah Okonkwo), read-only; no SMART yet | [API_REFERENCE.md, section 7a](API_REFERENCE.md#7a-patient-data-patient-datafhir) |
 
 **Not built yet:** OAuth or SMART login for `/fhir` and the read-only bases (one shared bearer token is used instead), ODE profile validation feedback, ARex manifest signature verification, CDS Hooks JWT checking, and denials or pends from the payer stub. Where a feature is a draft or a stand-in, its guide says so.
 

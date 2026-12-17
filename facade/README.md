@@ -5,7 +5,7 @@ A Java service that runs **beside** HAPI in the OHIA FHIR test server. HAPI stor
 For developers working on the service. To install and run the whole server, see [`../deploy/README.md`](../deploy/README.md). To see what it does from a browser, see [`../docs/setup-and-operations/TOUR_OF_THE_PAGE.md`](../docs/setup-and-operations/TOUR_OF_THE_PAGE.md).
 
 - Java 21, Spring Boot 3.5, Jackson for JSON, Nimbus for JWTs.
-- Caddy routes `/ode/*`, `/hie/*`, `/arex/*`, `/viewer/*`, `/payer/*`, `/cds-services*`, `/patient-access/fhir*`, `/provider-access/fhir*` and `/fhir/ExplanationOfBenefit*` here. The rest of `/fhir` never passes through it, so a facade problem cannot break or open the FHIR API (the full route table is in the install guide).
+- Caddy routes `/ode/*`, `/hie/*`, `/arex/*`, `/viewer/*`, `/payer/*`, `/cds-services*`, `/patient-access/fhir*`, `/patient-data/fhir*`, `/provider-access/fhir*` and `/fhir/ExplanationOfBenefit*` here. The rest of `/fhir` never passes through it, so a facade problem cannot break or open the FHIR API (the full route table is in the install guide).
 - Data stores are plain files on the `facade_data` volume (`FACADE_DATA_DIR`). Nothing is stored in a database of its own.
 - How the core was built, step by step: [`../docs/setup-and-operations/FACADE_BUILD_GUIDE.md`](../docs/setup-and-operations/FACADE_BUILD_GUIDE.md). How a tester retrieves images: [`../docs/using-the-reference-server/AREX_RETRIEVAL_GUIDE.md`](../docs/using-the-reference-server/AREX_RETRIEVAL_GUIDE.md). End-to-end runs against real HAPI: [`e2e/README.md`](e2e/README.md).
 
@@ -58,6 +58,7 @@ Each source of test data is read from the `ohia-test-data` repository at a pinne
 | `facade.use-cases.uc04a.data-ref` | UC04a interaction-1 package (`seed?useCase=uc04a`) |
 | `facade.eob.data-ref` | the five oral EOBs |
 | `facade.patient-access.data-ref` | the patient-app base data |
+| `facade.patient-data.data-ref` | the commit of the two US Core patient charts (`FACADE_PATIENT_DATA_REF`) |
 | `facade.provider-access.data-ref` | the Provider Access base data |
 | `facade.story.data-ref` | UC03 replay, UC03 HIE sample, UC03 practice record |
 | `facade.payer.data-ref` | DTR questionnaires, prior-authorization samples and their documents |
@@ -97,6 +98,7 @@ All `POST`, token. Each checks the whole set first and changes nothing if anythi
 | `/ode/admin/seed[?useCase=uc07\|uc04a]` | the pinned interaction-1 package into HAPI and the facade's own stored copy; verifies each ARex image digest first (UC07 is the default) |
 | `/ode/admin/seed-eob` | the five oral claims-sharing EOBs |
 | `/ode/admin/seed-patient-access` | the patient-app base data (nine files) |
+| `/ode/admin/seed-patient-data` | the two US Core patient charts (two Bundles) |
 | `/ode/admin/seed-provider-access` | the Provider Access Bundle |
 | `/ode/admin/seed-story/uc03` | the five cumulative UC03 Bundles |
 | `/ode/admin/load-sample?useCase=uc07\|uc04a` | files this server's own copy of the referral as a received one (seeds first if needed); `&interaction=4` (UC07 only) files the closed-referral sample |
@@ -182,6 +184,10 @@ Find a member with `Group?identifier=http://hl7.org/fhir/sid/us-npi|<NPI>`, then
 - Find the member: `Patient?identifier=<system>|<value>` (payer member ID or Medicaid beneficiary ID), then `Coverage?beneficiary=`, `ExplanationOfBenefit?patient=`.
 - Search parameters: the Blue Button set (EOB: `_id, patient, _lastUpdated, type, identifier, service-date, service-start-date, billable-period-start`; other types `_id, _lastUpdated`) plus `identifier` on all five types, `status`, and Coverage `beneficiary`/`patient`. Dates take `eq, gt, ge, lt, le`. A comma is OR, a repeat is AND. `_count` is 0 to 100; `_format` accepts JSON only. Anything else is a 400 `OperationOutcome`, never a silent empty result.
 - Until the data is loaded, a read is 404 and a search is an empty Bundle that says nothing is loaded.
+
+### Patient-data base
+
+`/patient-data/fhir`: two complete US Core 6.1.0 patient charts (Joe Castle, Sarah Okonkwo) for the data side of (g)(10) testing. Read and search only; the same shared token as the other bases (SMART is not built). Code: `patientdata/` (store, seed, search table) and `web/PatientDataController`; the capability statement is generated from the search table, so it cannot list a parameter that is not honoured. The charts come from `g10-patient-api` in the data repository at a pinned commit, loaded by `POST /ode/admin/seed-patient-data`. The seed refuses a set with a duplicate id, a dangling reference, a type that is not served or a resource that names no profile, and leaves the previous set in place. API: `docs/using-the-reference-server/API_REFERENCE.md`, section 7a.
 
 ### Oral claims-sharing EOBs
 
