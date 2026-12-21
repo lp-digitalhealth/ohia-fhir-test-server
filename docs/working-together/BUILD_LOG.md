@@ -2,12 +2,29 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The ClinicalImpression data defect, fixed in the data (`ohia-test-data`, data pins; 2026-12-17)
+- **Defect:** the closing-summary `ClinicalImpression.investigation.item` pointed at `Procedure`, which FHIR R4 does not allow there and HAPI rejects (`HAPI-0931`; `ohia-test-data` issue 59). It stopped the UC07 closed-referral sample and the UC03 dentist's summaries on any real HAPI, and failed two groups of the `End-to-end and browser checks` job.
+- **Fix:** the data repository moved those links to `supportingInfo` (18 files). This server's pins for the UC07 outcome sample, the UC07 practice record, the UC03 story and the patient charts moved to that commit (`e7218b9`), and the two test copies of the UC07 Bundles carry the same repair.
+- **VERIFIED on a real, empty HAPI:** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load (66, 72, 78 and 79 entries).
+- **Other data defects fixed afterwards (data commit `c3ecef1`):** telecom `extension`, `Observation.derivedFrom` to DiagnosticReport/Procedure, duplicate UC02a Task entries, and UC05 `SupplyDelivery`/`Claim` reference-type errors. All 40 data Bundles (excluding the g10 charts) were loaded into an empty HAPI R4 server and all succeeded. The server's pins stay at `e7218b9` because none of the files it loads changed after that.
+- **Not run:** the HL7 validator on these files; Inferno.
+
+## Read-only patient-data base (`facade/`, `deploy/`; 2026-12-17)
+- **Built:** `/patient-data/fhir`, a read-only US Core 6.1.0 base serving two synthetic charts (Joe Castle, Sarah Okonkwo) from `g10-patient-api` in the data repository at a pinned commit, loaded by `POST /ode/admin/seed-patient-data`. 25 resource types, the (g)(10) search parameters, `_include` for medication, `_revinclude` of Provenance, paging with `next`.
+- **VERIFIED at the time:** 351 unit tests, 0 failures. The Caddy routes and the new build step ran only after the change was pushed; the run on `main` of 2026-12-17 succeeded.
+- **Not verified:** an Inferno (g)(10) run; the served resources against US Core (the source files were checked with the HL7 validator: Joe 0 errors, Sarah 2 from existing source data).
+
+## The first automated builds (2026-12-09)
+- **VERIFIED in the build, on a real HAPI behind Caddy, installed from `deploy/` as the guide says:** all 25 route checks (`deploy/check_routes.sh`), including the proxy routes `/hie`, `/payer/fhir`, `/cds-services`, `/patient-access/fhir` and `/provider-access/fhir` that had never been run through Caddy; and the tester's `baseline` (15 of 15), `patient-access` (15 of 15), `payer-notice` (7 of 7) and `hie-referral` (7 of 7) cases.
+- **VERIFIED in the build, real jar against a real HAPI:** 14 of the 16 groups in `facade/e2e/run_all.sh`, among them `roles_check.js`, `ui_check.js` and `viewer_check.js`, which had not been re-run since Sprint 1. Five checks had expectations older than the code and were corrected; three acted on the page while it was still redrawing and now wait.
+- **Failed then:** `referring_check.js` and `hie_check.js`, on the `ClinicalImpression` defect above.
+
 ## Build and test on every pull request (`.github/`, `deploy/`, `facade/e2e/`; 2026-12-09)
 - **Why:** task A3 of the consumer readiness plan. Until now only the pull-request policy ran automatically; the end-to-end and page checks were run by hand in a sandbox against a stand-in HAPI.
 - **Workflow:** `Build and test` has three jobs. `Unit tests` runs `mvn verify`. `Whole server and tester cases` installs the stack from `deploy/` with a throwaway `.env`, runs `deploy/check_routes.sh` and four tester cases. `End-to-end and browser checks` runs `facade/e2e/run_all.sh`.
 - **New scripts:** `deploy/check_routes.sh` (section 6 of the install guide as one command); `facade/e2e/run_all.sh` (every check, each group on an empty facade and an empty HAPI); `hapi_docker.sh`; `accept_stub.py`.
 - **Checks corrected:** `run_e2e.py` (the UC07 package has 41 entries since Joe's asthma and medications were added, not 37); `viewer_check.js` (the page reads `/ode/tests` on load); `ui_check.js` (a PDF is listed under Documents with Open, not offered as a download; a heading shown in capitals); `attachments_check.js`, `referring_check.js`, `hie_check.js` (waited for nothing while the page was redrawing).
-- **VERIFIED in the build:** see "Automated build" in `CURRENT_STATE.md`.
+- **VERIFIED in the build:** see "The first automated builds" above.
 - **Found:** real HAPI refuses the UC07 interaction 4 and UC03 interaction 4 Bundles (`ohia-test-data` issue 59). Not fixed here.
 - **UNVERIFIED:** the page redraw that the three checks now wait for can also swallow a person's click made in the same instant; not investigated.
 

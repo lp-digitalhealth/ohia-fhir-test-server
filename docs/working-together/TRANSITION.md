@@ -2,6 +2,44 @@
 
 Hand-over notes for whoever picks this work up next, newest first. Each note is written at the end of a working session. [`CURRENT_STATE.md`](CURRENT_STATE.md) has the detail; this file says where to start.
 
+## 2026-12-21: documentation brought in line with the code
+
+### Start here
+
+1. Read [`WORKING_AGREEMENT.md`](WORKING_AGREEMENT.md) and [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md).
+2. Read "Where things stand" and "Automated build" in [`CURRENT_STATE.md`](CURRENT_STATE.md). It was rewritten on 2026-12-21 as one current statement; the dated history it used to carry is in [`BUILD_LOG.md`](BUILD_LOG.md).
+3. The note of 2026-12-02 below still holds for how to run the checks in a sandbox and for "Things that are easy to get wrong". Its "State of the repositories" table and its "never verified" list are superseded by this note.
+
+### What changed since 2026-12-02
+
+| Date | Change | Where recorded |
+|---|---|---|
+| 2026-12-09 | Documents reorganised by audience; contribution rules, issue templates and the pull-request policy check; the consumer readiness plan and its eight work-stream issues (107 to 114) | [`CONSUMER_READINESS_PLAN.md`](CONSUMER_READINESS_PLAN.md) |
+| 2026-12-09 | `Build and test` runs on every pull request and on `main` | `BUILD_LOG.md`, "Build and test on every pull request" |
+| 2026-12-17 | Read-only patient-data base, `/patient-data/fhir` | `BUILD_LOG.md`; `API_REFERENCE.md` section 7a |
+| 2026-12-17 | The `ClinicalImpression` data defect fixed in the data, and the pins moved | `BUILD_LOG.md`; `ohia-test-data` issue 59 (closed) |
+
+### State of the repositories (read 2026-12-21)
+
+| Repository | Open pull requests | Open issues |
+|---|---|---|
+| `ohia-fhir-test-server` | none before this documentation change | 107 to 114 (consumer readiness streams), 117 (documentation) |
+| `ohia-test-data` | none | 61 (ICD-10 on dental findings), 64 (documentation) |
+| `ohia-facade-tester` | 11, draft (run the unit tests on every pull request) | 12 (documentation) |
+| `ode-ig` | 5, draft (the referral interface as this server realizes it) | 4, 6 (documentation) |
+| `ode-360x-adapter` | none | 4 (documentation) |
+
+### What was verified, and where
+
+- **In the automated build:** the run on `main` at commit `0ca858f` (2026-12-17) succeeded in all three jobs. The proxy routes, the server fetching pinned data from GitHub, and real HAPI with the UC03 and UC07 closing Bundles, all listed as never verified on 2026-12-02, are now exercised there on every pull request.
+- **For this documentation change:** every route declared in the facade's controllers was compared with `API_REFERENCE.md` and `deploy/check_routes.sh` by a script reading the source. One route was missing from the reference (`POST /ode/admin/seed-patient-data`) and has been added. Nothing was run against a server; no test was re-run.
+- **Still never verified anywhere:** anything after pull request 50 on the VM; arm64; a real partner as HIE, as receiver of a send, as Gainwell or as BeneCare; the HL7 validator on the newer data files; any profile conformance.
+
+### The next piece of work
+
+1. **Rollout to the VM is still the first thing**, and is the owner's to do (task A1 of the readiness plan). The 2026-12-02 list below, items 3 to 6, is otherwise unchanged.
+2. Open work is tracked in the issues above. UC08 (kidney transplant dental clearance) has data for interaction 2 in `ohia-test-data` and nothing in this server.
+
 ## 2026-12-02: end of the UX build (Sprint 1, Sprint 2, UC03 interaction 3, attachments, sample images)
 
 ### Start here

@@ -21,7 +21,7 @@ When a decision changes, update this file in the same change.
 
 | Decision | Amendment |
 |---|---|
-| F2 (connectathon scope: only UC07 and UC04a) | Widened. The server now also plays the UC03 seats (medical sender, HIE "Connie", dental receiver), Provider Access, and the plan's prior-authorization side. See [`CURRENT_STATE.md`](CURRENT_STATE.md). |
+| F2 (connectathon scope: only UC07 and UC04a) | Widened. The server now also plays the UC03 seats (medical sender, HIE "Connie", dental receiver), Provider Access, the plan's prior-authorization side, and a read-only US Core 6.1.0 patient-data base (`/patient-data/fhir`, 2026-12-17). See [`CURRENT_STATE.md`](CURRENT_STATE.md). |
 | F21 (the "Connie" relay is out) | The HIE seat is built (`/hie/connie/fhir`). |
 | Meaning of "the harness" | "The harness" means this server and `ohia-facade-tester` together; the aim is that a participant can bring any one seat and the harness plays the others. |
 | Repository rules (old section 3) | Replaced by [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md): every change has an issue, a meaningfully named branch and a pull request; nothing is committed to `main` directly. |
