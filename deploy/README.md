@@ -32,6 +32,8 @@ Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
 | `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |
 | `/patient-access/fhir/*` (patient-app base) | facade | yes |
+| `/patient-data/fhir/metadata` and `OPTIONS` below `/patient-data/fhir` | facade | no |
+| `/patient-data/fhir/*` (two US Core patient charts, read-only) | facade | yes |
 | `/provider-access/fhir/metadata` | facade | no |
 | `/provider-access/fhir/*` (plan's Provider Access base) | facade | yes, plus an `X-Requesting-Provider-NPI` header checked by the facade |
 | `GET /cds-services` and `GET /payer/fhir/metadata` | facade (payer stub) | no |
@@ -210,6 +212,7 @@ The facade downloads its test data from the `ohia-test-data` repository **at pin
 | `/ode/admin/load-sample-pa` (add `?plan=ctdhp` for Connecticut) | A sample prior-authorization request, with its documents, into the payer stub | facade data volume | `facade.payer.data-ref` |
 | `/ode/admin/seed-patient-access` | The payer's view of the UC07 member for the patient-app base (nine files) | facade data volume, not HAPI | `facade.patient-access.data-ref` |
 | `/ode/admin/seed-provider-access` | The plan's attribution list and member data for the Provider Access base | facade data volume, not HAPI | `facade.provider-access.data-ref` |
+| `/ode/admin/seed-patient-data` | The two US Core patient charts (Joe Castle, Sarah Okonkwo) served at `/patient-data/fhir` | facade data volume, not HAPI | `facade.patient-data.data-ref` |
 | `/ode/admin/seed-eob` | Five oral claims-sharing ExplanationOfBenefit resources served at `/fhir/ExplanationOfBenefit` | facade data volume, not HAPI | `facade.eob.data-ref` |
 | `/ode/admin/seed-story/uc03` | The five UC03 interaction Bundles replayed in the Physician and Family workspaces | facade data volume, not HAPI | `facade.story.data-ref` |
 | `/ode/admin/route-sample?useCase=uc03` | Sends this server's UC03 sample referral through its own HIE seat (`/hie/connie/fhir`) | HAPI via the receiving side, plus a custody log | `facade.story.data-ref` (file: `facade.hie.sample-bundle`) |

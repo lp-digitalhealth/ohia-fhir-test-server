@@ -11,7 +11,7 @@ A running FHIR R4 test server for the **Oral Health Interoperability Alliance (O
 | **UC07** Medicaid referral with prior authorization | Referring or receiving dental practice; the dental plan (CDS Hooks CRD, DTR questionnaires, PAS `Claim/$submit`, Provider Access, patient-app claims data); ARex content server |
 | **UC04a** teledentistry referral | The in-office practice system that receives the referral and pulls the images from the sender |
 | **UC03** medical-to-dental referral through an HIE | The medical sender, the HIE ("Connie"), or the dental receiver, and the Connecticut plan parties |
-| **Any** | A plain, token-protected FHIR R4 store at `/fhir`, and a web page at `/viewer/` that shows what was received and sent, with test suites and CSV export |
+| **Any** | A plain, token-protected FHIR R4 store at `/fhir`, two read-only US Core 6.1.0 patient charts at `/patient-data/fhir`, and a web page at `/viewer/` that shows what was received and sent, with test suites and CSV export |
 
 ## Which part do you need?
 

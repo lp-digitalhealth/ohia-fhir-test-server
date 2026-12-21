@@ -23,7 +23,7 @@ A consumer can do all of the following from the public documentation alone:
 
 ## 2. Where things stand
 
-Taken from [`CURRENT_STATE.md`](CURRENT_STATE.md) (as of 2026-12-02), [`TRANSITION.md`](TRANSITION.md), the guides in [`../using-the-reference-server/`](../using-the-reference-server/README.md), and a reading of the five repositories on 2026-12-09. Nothing was run for this plan.
+Taken from [`CURRENT_STATE.md`](CURRENT_STATE.md) (as it stood on 2026-12-02; rows changed since are dated), [`TRANSITION.md`](TRANSITION.md), the guides in [`../using-the-reference-server/`](../using-the-reference-server/README.md), and a reading of the five repositories on 2026-12-09. Nothing was run for this plan.
 
 **Already in place**
 
@@ -45,8 +45,8 @@ Taken from [`CURRENT_STATE.md`](CURRENT_STATE.md) (as of 2026-12-02), [`TRANSITI
 | The server's wire formats for sending are "the server's reading of the draft guide" | `CONNECTING.md` section 7; `PLAN.md` S4 |
 | The plan stand-ins approve every well-formed request. No denial, pend or request for more information | `README.md`; `TRANSITION.md` |
 | ARex manifest signatures are not verified; the server identifies as one organization whichever seat it plays | `PLAN.md` S6; `TRANSITION.md` |
-| No automated build or test on pull requests (only the policy check); no release tags; the HAPI image is `latest` | `.github/workflows/`; `deploy/docker-compose.yml` |
-| The tester's `arex-callback`, `payer-notice` and `hie-referral` cases have not been run against the live server; its public receiver, teaching site and automation are not built | `ohia-facade-tester/README.md` |
+| No release tags; the HAPI image is `latest`. (Updated 2026-12-21: the build and test on every pull request, task A3, exists since 2026-12-09; whether it is a required check on `main` is a repository setting and was not checked) | `git tag`; `deploy/docker-compose.yml`; `.github/workflows/ci.yml` |
+| The tester's `arex-callback`, `payer-notice` and `hie-referral` cases have not been run against the live server (updated 2026-12-21: `payer-notice` and `hie-referral` run in this repository's build, against a server installed from `deploy/`, not the live one); its public receiver, teaching site and automation are not built | `ohia-facade-tester/README.md` |
 | Open questions on licences for wider access: CDT (O8), the radiograph dataset's ethics statement, the UC04a placeholder photos | `PLAN.md` O8; `CURRENT_STATE.md` |
 
 ## 3. Work streams and tasks
