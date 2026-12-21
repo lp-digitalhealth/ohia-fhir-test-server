@@ -121,7 +121,7 @@ facade:
     # referring practice), loaded from a PINNED commit of the data repository. The Bundle is cumulative, so it points at
     # the images of interactions 1 and 2 as well as its own post-treatment radiograph.
     data-base-url: ${FACADE_OUTCOME_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_OUTCOME_DATA_REF:e7218b9192d217e97aba78963f8e7cd8524cb208}
+    data-ref: ${FACADE_OUTCOME_DATA_REF:64c816168b0c3729c0af5d5955d7ea74e806da0a}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/interaction-04-bundle.json
     payloads:
       arex-entry-postop-periapical: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-04/arex-payloads/radiograph-postop.png

@@ -80,6 +80,9 @@ public class ReceivingSuite {
     static final Def COURTESY = new Def("RCV-5.5", "A courtesy note is kept apart from the clinical record",
             "A note from one clinician to another (a Communication addressed to a person) is not listed as a result of the referral or as part of the summary, so the receiving system does not file it as clinical documentation.", "");
 
+    static final Def UNCHANGED = new Def("RCV-5.6", "The referral itself is left as the referring practice sent it",
+            "The ServiceRequest in the Bundle is still active. The treating practice reports the end of the referral on the Task; only the referring practice, which created the referral, marks it completed or revoked (HL7 Clinical Order Workflows: a request is modified only by the party that created it).", "");
+
     static final Def VIA_HIE = new Def("RCV-6.1", "It came through the HIE",
             "This server's HIE seat took the Bundle from the sender and passed it on unchanged. The custody record says when.", "");
     static final Def HIE_PARTIES = new Def("RCV-6.2", "The HIE could tell who sent it and who it was for",
@@ -111,7 +114,7 @@ public class ReceivingSuite {
                 group("RCV-2", G2, List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE)),
                 group("RCV-3", G3, List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS)),
                 group("RCV-4", G4, List.of(NOTICE)),
-                group("RCV-5", G5, List.of(CLOSED, SUMMARY, DONE, OUTPUTS, COURTESY)),
+                group("RCV-5", G5, List.of(CLOSED, SUMMARY, DONE, OUTPUTS, COURTESY, UNCHANGED)),
                 group("RCV-6", G6, List.of(VIA_HIE, HIE_PARTIES)));
     }
 
@@ -296,7 +299,7 @@ public class ReceivingSuite {
         return tail(task.path("focus").path("reference").asText("")).split("/")[0];
     }
 
-    private static List<Test> closing(List<JsonNode> resources) {
+    static List<Test> closing(List<JsonNode> resources) {
         JsonNode sr = first(resources, "ServiceRequest");
         JsonNode task = referralTask(resources, sr);
         String referral = "ServiceRequest/" + sr.path("id").asText("");
@@ -357,6 +360,11 @@ public class ReceivingSuite {
             out.add(test(COURTESY, mixed.isEmpty() ? PASS : FAIL, mixed.isEmpty() ? notes.size() + " note(s), none listed as a result or in the summary"
                     : "Listed among the clinical results: " + String.join(", ", mixed), notes));
         }
+        String referralStatus = sr.path("status").asText("");
+        out.add(test(UNCHANGED, "active".equals(referralStatus) ? PASS : FAIL, "active".equals(referralStatus)
+                ? referral + " is still active: the treating practice has not changed it."
+                : referral + " arrived with status " + (referralStatus.isBlank() ? "(none)" : referralStatus)
+                        + ". The treating practice reports on the Task and leaves the referral as it received it; the referring practice completes its own referral."));
         return out;
     }
 
