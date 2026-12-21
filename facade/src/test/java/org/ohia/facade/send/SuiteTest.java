@@ -267,7 +267,7 @@ class SuiteTest {
             assertEquals("saved", o.get("status").asText(), o.toString());
         }
         JsonNode run = json("/ode/tests/receiving/" + receipt.get("id").asText());
-        for (String pass : new String[] {"RCV-1.4", "RCV-5.1", "RCV-5.2", "RCV-5.3", "RCV-5.4", "RCV-5.5"}) {
+        for (String pass : new String[] {"RCV-1.4", "RCV-5.1", "RCV-5.2", "RCV-5.3", "RCV-5.4", "RCV-5.5", "RCV-5.6"}) {
             assertEquals("pass", result(run, pass), pass);
         }
         assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());

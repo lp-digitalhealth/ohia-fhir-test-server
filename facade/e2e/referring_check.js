@@ -109,7 +109,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.screenshot({ path: out + '/practice-billing.png', fullPage: true });
   await p.click('#role-developer'); await p.click('#tab-tests'); await p.click('#suite-receiving');
   await p.waitForFunction(() => document.querySelector('#suite-rail').textContent.includes('RCV-5'));
-  ok('the developer\'s tests judge it on closing the loop', (await p.locator('#suite-rail').innerText()).includes('5/5'));
+  ok('the developer\'s tests judge it on closing the loop', (await p.locator('#suite-rail').innerText()).includes('6/6'));
   await p.click('#forget');
   ok('"Forget token" empties the workspace', (await p.locator('#outbox').innerText()).trim() === '' && (await p.locator('#out').innerText()).trim() === '');
   ok('no script errors', errs.length === 0, errs.join(' ; '));
