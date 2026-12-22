@@ -1,6 +1,8 @@
 name: Build and test
 
-# Runs on every pull request and on main. Three jobs:
+# Runs on every pull request and on main. A first job, "changes", looks at which files changed.
+# When only documentation changed (Markdown files, docs/, LICENSE) the three jobs below are skipped;
+# a skipped job counts as passed for a required-checks rule. Anything else runs all three:
 #   unit   the Java service's own tests (no network needed)
 #   stack  the whole server as deploy/ installs it (Caddy, HAPI, PostgreSQL, facade), then the
 #          route checks and the tester repository's cases against it
@@ -20,8 +22,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is anything other than documentation changed?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -u
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(git diff --name-only "$BASE_SHA...HEAD") || files=UNKNOWN
+          else
+            files=$(git diff --name-only "$BEFORE" HEAD) || files=UNKNOWN
+          fi
+          echo "$files"
+          # Documentation: any Markdown file, anything under docs/, the licence.
+          other=$(printf '%s\n' "$files" | grep -Ev '^$|\.md$|^docs/|^LICENSE$' || true)
+          if [ -n "$other" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "Files other than documentation changed: running the full suite."
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Only documentation changed: skipping the full suite."
+          fi
+
   unit:
     name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,6 +75,8 @@ jobs:
 
   stack:
     name: Whole server and tester cases
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -120,6 +160,8 @@ jobs:
 
   e2e:
     name: End-to-end and browser checks
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
