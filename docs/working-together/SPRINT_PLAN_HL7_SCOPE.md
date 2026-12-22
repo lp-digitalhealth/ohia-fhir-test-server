@@ -1,7 +1,6 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
-Written 2026-12-22. Status: **sprint 1 done on branches, waiting to be merged (2026-12-22); sprints 2 to 4 not
-started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
+Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprints 2 to 4 not started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
