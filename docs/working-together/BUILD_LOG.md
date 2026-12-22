@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## All data pins on current data; the old tooth extension gone (`facade/`; 2026-12-22)
+- **Pins:** every `*_DATA_REF` now names `ohia-test-data` commit `e7b7764` (that repository's issues 69 and 61).
+- **Test copies:** the facade's copies of the UC04a and UC07 Bundles carry the same text-only findings; the two dental EOB copies and Sarah's chart are the current files (the chart no longer uses `ode-tooth`). The copies keep their own small placeholder images.
+- **Changed behaviour:** a UC07 referral no longer carries ICD-10 codes, so the authorization tab shows the diagnosis in words where the plan's form asks for ICD-10. Two checks in `facade/e2e/` expect that.
+- **Checked:** `mvn test`, 354 tests, 0 failures. `facade/e2e/run_all.sh` against a real HAPI.
+
 ## The referral is pushed as a copy; the treating practice leaves it unchanged (`facade/`, data pin; 2026-12-21)
 - **Rule (owner decision 2026-12-21):** a referral is pushed as a copy with its coordination Task. The receiving practice never changes the `ServiceRequest`; it reports on the `Task`. Only the referring practice completes or revokes its own referral. This is HL7 Clinical Order Workflows' rule that a request is modified only by the party that created it. A dental practice system cannot realistically read the referral from the referrer's server, and Clinical Order Workflows requires that only where FHIR servers are prevalent and discoverable.
 - **Test:** the receiving suite's group `RCV-5` "Closing the loop" gains `RCV-5.6` (6 tests now): a closing Bundle whose `ServiceRequest` is anything but `active` fails, with a message saying who completes the referral.

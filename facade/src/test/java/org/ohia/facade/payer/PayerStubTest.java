@@ -34,7 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * The payer stub for prior authorization (UC07 interaction 2), with the real Questionnaire, request Bundle and
- * supporting documents of the data repository (copied into src/test/resources/payer from ohia-test-data commit eaa12c8).
+ * supporting documents of the data repository (copied into src/test/resources/payer from ohia-test-data commit e7b7764).
  */
 @SpringBootTest
 @AutoConfigureMockMvc

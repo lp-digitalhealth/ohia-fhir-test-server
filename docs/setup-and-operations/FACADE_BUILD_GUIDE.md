@@ -54,7 +54,7 @@ These were made explicit and agreed before coding.
 | Image access | ARex-style expiring, manifest-scoped tokens | the spec requires it |
 | Our own choices | access token life 300 s; manifest life 30 days; `authorization_details` type `arex-manifest`; opaque in-memory tokens; static tester registry file | the spec leaves these open |
 | JSON handling | plain Jackson, not the full HAPI model library | lighter; add HAPI later if validation is needed |
-| IDs per send | rename only the 22 interaction resources; keep the 15 stable ones | each send is a separate referral, but we do not duplicate organizations or the patient on the tester's side |
+| IDs per send | rename only the interaction resources; keep the stable ones | each send is a separate referral, but we do not duplicate organizations or the patient on the tester's side |
 
 ### 1.4 Prerequisites
 - JDK 21 and Maven 3.9 (`java -version`, `mvn -v`).
@@ -148,13 +148,13 @@ At seed time the facade stores its own copy of the authored Bundle and an index 
 **Goal:** every send is a separate referral that a tester can receive, and re-receive, without colliding with an earlier one.
 
 `send/PerSendCopier` takes the package Bundle and returns a modified deep copy:
-- **Ids:** the 22 interaction-scoped resources (types `Encounter, Condition, Observation, Procedure, ImagingStudy, DiagnosticReport, DocumentReference, ServiceRequest, Task, Communication, Provenance, List`) get `-<send id>` appended. The 15 stable ones (organizations, practitioners, locations, endpoints, patient, coverage, related person, roles) keep their authored ids.
+- **Ids:** the interaction-scoped resources (types `Encounter, Condition, Observation, Procedure, ImagingStudy, DiagnosticReport, DocumentReference, ServiceRequest, Task, Communication, Provenance, List`) get `-<send id>` appended. The stable ones (organizations, practitioners, locations, endpoints, patient, coverage, related person, roles, medication statements) keep their authored ids.
 - **References:** every `reference` that points at a renamed resource is rewritten; every `request.url` is updated; renamed entries get a new `urn:uuid` fullUrl.
 - **Referral id:** every occurrence of the authored referral id (identifiers and text) becomes `REF-2026-UC07-001-<send id>`.
 - **ARex:** content URLs become `<public base>/arex/Binary/<random opaque id>` (no referral id in the URL); the manifest gets a fresh `arex-expires` (30 days; the authored one was already in the past), a new manifest identifier, and the registered tester's organization as `requestingOrganization`.
 - **Refusal:** if that organization is not an `Organization` in the package, the copy is refused, because the sent manifest would point at nothing.
 
-**Check:** `PerSendCopierTest` asserts exactly 22 renamed and 15 kept, no dangling references, no bare original referral id left, the input unchanged, and the refusal.
+**Check:** `PerSendCopierTest` asserts exactly 22 renamed and 15 kept (the counts of the test fixture), no dangling references, no bare original referral id left, the input unchanged, and the refusal.
 
 ### Step 6: the tester registry
 **Goal:** know who may receive, where, and with which key.
@@ -187,7 +187,7 @@ Known limit: the address is checked and the connection happens afterwards, so DN
 
 The tester's own bearer token is never stored or logged.
 
-**Check:** `SendEndToEndTest` against a receiver stand-in: the receiver gets exactly one POST with its token; the Bundle has the package's 37 entries and no authored example.org URLs; two sends differ; unknown client, wrong prefix, unseeded package, bad organization and missing token are all refused with the receiver hearing nothing; and the data directory is scanned to prove the tester's token is nowhere on disk.
+**Check:** `SendEndToEndTest` against a receiver stand-in: the receiver gets exactly one POST with its token; the Bundle has the test fixture's 37 entries and no authored example.org URLs; two sends differ; unknown client, wrong prefix, unseeded package, bad organization and missing token are all refused with the receiver hearing nothing; and the data directory is scanned to prove the tester's token is nowhere on disk.
 
 ### Step 9: the ARex token endpoint
 **Goal:** SMART Backend Services for retrieval: prove who the tester is, then issue a token for one manifest.
@@ -282,7 +282,7 @@ Source paths are under `facade/src/main/java/org/ohia/facade/`, listed by packag
 | Package | Role |
 |---|---|
 | `config/` | settings records (`FacadeProperties` and one per feature), clock bean |
-| `web/` | controllers and token filters: organizer endpoints, receive, send, test suites, payer stub, patient-access, provider-access, EOB, HIE seat, the `/viewer/` page, error handling |
+| `web/` | controllers and token filters: organizer endpoints, receive, send, test suites, payer stub, patient-access, patient-data, provider-access, EOB, HIE seat, the `/viewer/` page, error handling |
 | `seed/` | seed from the data repository, stored package, package reader |
 | `hapi/` | the facade's own HAPI client |
 | `send/` | per-send copy, SSRF guard, outbound client, send service, manifest store, delivery log |
@@ -292,7 +292,7 @@ Source paths are under `facade/src/main/java/org/ohia/facade/`, listed by packag
 | `arexclient/` | the facade as an ARex client (pulls images from a sender) |
 | `receive/` | receiving referrals, receipts, attachments, sample loader, payer notifications |
 | `suite/` | the developer test suites |
-| `payer/`, `provideraccess/`, `patientaccess/`, `eob/`, `story/`, `hie/` | the later features (section 9) |
+| `payer/`, `provideraccess/`, `patientaccess/`, `patientdata/`, `eob/`, `story/`, `hie/` | the later features (section 9) |
 | `common/` | exceptions and the `UseCase` enum |
 
 Other files: `facade/pom.xml`, `facade/Dockerfile` (build and image), `src/main/resources/application.yml` (settings and defaults), `src/main/resources/capability/` (CapabilityStatements served as data), `src/main/resources/static/viewer/` (the page), `facade/config/clients.example.json` (registry format), `facade/e2e/` (end-to-end runs), `docs/using-the-reference-server/examples/arex_fetch.py` (tester-side retrieval script), `deploy/Caddyfile` and `deploy/docker-compose.yml` (routing and the service).
@@ -342,6 +342,7 @@ Each of these follows the same pattern as the steps above (a settings record und
 | Payer stub (UC07 interaction 2, UC03) | `payer/` | CDS Hooks (CRD), DTR Questionnaire package, PAS `Claim/$submit`; a fixed-answer plan |
 | Provider Access base | `provideraccess/` | read-only plan record for a practice's attributed members |
 | Patient-app base | `patientaccess/` | read-only payer view of a member (CARIN Blue Button 2.2.0) |
+| Patient-data base | `patientdata/` | read-only US Core 6.1.0 patient charts under `/patient-data/fhir` |
 | Oral claims-sharing EOBs | `eob/` | read and search under `/fhir/ExplanationOfBenefit`, served by the facade |
 | HIE seat (UC03) | `hie/` | accepts a referral Bundle, records custody, passes it on |
 | UC03 replay | `story/` | the five cumulative UC03 Bundles for the Physician and Family workspaces |

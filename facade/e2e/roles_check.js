@@ -81,7 +81,7 @@ function writeHostile() {
   check('the tooth chart marks the referred tooth and only that one', (await page.locator('#chart svg.teeth g.tooth').count()) === 32 && (await page.locator('#chart g.tooth.referred').count()) === 1 && (await page.locator('#chart g.tooth.referred text').textContent()) === '4');
   check('the chart shows the patient, guardian and plan', chart.includes('Joe Castle') && chart.includes('Linda Castle') && chart.includes('DentaQuest') && chart.includes('TX-MCD-0038211'));
   check('the request shows what was asked for, the codes, the tooth, the reason and both dentists',
-    chart.includes('D3320') && chart.includes('D2950') && chart.includes('D2740') && chart.includes('Tooth #4') && chart.includes('K02.53') && chart.includes('Dr. Max Garcia'));
+    chart.includes('D3320') && chart.includes('D2950') && chart.includes('D2740') && chart.includes('Tooth #4') && chart.includes('Periapical abscess without sinus') && chart.includes('Dr. Max Garcia'));
   check('the clinical information is separate and says where it came from', /Arrived electronically from Pediatric Dental Practice/.test(chart) && chart.includes('Nothing on this record was typed in at this practice.'));
   check('diagnoses, findings, procedures and reports are listed', chart.includes('Diagnoses2') && chart.includes('Findings2') && chart.includes('Completed at the referring practice3') && chart.includes('Imaging reports2'));
   check('the inline clinical note is shown as text', chart.includes('Limited oral evaluation (problem focused)'));

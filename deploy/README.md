@@ -184,6 +184,9 @@ The same checks by hand follow. Each line below is one check. The expected answe
 | `code $BASE/patient-access/fhir/Patient` | 401 |
 | `code $BASE/provider-access/fhir/metadata` | 200 (open) |
 | `code $BASE/provider-access/fhir/Patient` | 401 |
+| `code $BASE/patient-data/fhir/metadata` | 200 (open) |
+| `code $BASE/patient-data/fhir/Patient` | 401 |
+| `code -X POST -H 'Content-Type: application/fhir+json' -d '{}' $BASE/hie/connie/fhir` | 401 |
 
 Also read the capability statement:
 
@@ -285,13 +288,13 @@ The facade should be `healthy`. Then re-run any loaders from section 8 whose pin
 - **When `deploy/Caddyfile` changes, recreate Caddy.** `git pull` replaces the file, but the container keeps the old copy mounted, so a reload re-reads the old file and new routes keep returning 401 or 404 until Caddy is recreated. Only Caddy restarts; the certificate stays in the `caddy_data` volume and HAPI and the database are untouched. Releases that added routes (patient-app base, Provider Access, payer stub, HIE seat, EOBs) all needed this.
 - **Keep the `facade_data` volume.** The facade creates its own signing key there on first use (`keys/server-key.json`); losing the volume changes the key testers have registered. It also holds the facade's stored data, receipts and the delivery log.
 - A change to `PUBLIC_BASE_URL` recreates HAPI.
-- If the facade is down, only `/ode`, `/hie`, `/arex`, `/viewer`, the payer, patient-access and provider-access paths and `/fhir/ExplanationOfBenefit` return 502. The rest of `/fhir` keeps working, and `/fhir/metadata` falls back to HAPI's own statement.
+- If the facade is down, only `/ode`, `/hie`, `/arex`, `/viewer`, the payer, patient-access, patient-data and provider-access paths and `/fhir/ExplanationOfBenefit` return 502. The rest of `/fhir` keeps working, and `/fhir/metadata` falls back to HAPI's own statement.
 
 ## 11. The access token (interim)
 
 The shared token is a stopgap until a real design (SMART backend services) replaces it.
 
-- **What it does:** Caddy rejects with `401` any request that lacks `Authorization: Bearer <API_TOKEN>`, except the open routes in the table at the top. The facade checks the token again on `/ode/**`, `/hie/**` and the payer, patient-access, provider-access and EOB paths.
+- **What it does:** Caddy rejects with `401` any request that lacks `Authorization: Bearer <API_TOKEN>`, except the open routes in the table at the top. The facade checks the token again on `/ode/**`, `/hie/**` and the payer, patient-access, patient-data, provider-access and EOB paths.
 - **Where it lives:** `deploy/.env` on the host only. Never commit it or paste it into chat or an issue.
 - **Rotating it:** put a new value in `.env`, run `docker compose up -d`, and give the new token to your testers. Caddy and the facade restart; HAPI and the database keep their data. The old token stops working at once.
 - **Limits:** everyone shares one secret; there are no scopes, no per-user audit and no expiry. A leak gives full read and write access. The match is case-sensitive: the header must say `Bearer` exactly.
@@ -310,7 +313,7 @@ The shared token is a stopgap until a real design (SMART backend services) repla
 | `facade` shows `unhealthy` | Rebuild and restart: `docker compose build facade && docker compose up -d`; then `docker compose logs facade` |
 | `/ode/*`, `/arex/*` or another facade path returns 502 | The facade is down; `docker compose logs facade`. `/fhir` keeps working |
 | A seed call returns 502 with a fetch error | The facade container cannot reach `raw.githubusercontent.com`, or the pinned commit does not exist there |
-| A tester gets 502 on a receive endpoint | Read the reply's `"error"` text and `docker compose logs --since 30m -t hapi`. `HAPI-0507 ... external reference` means the Bundle's references point at an address that is not this server's; `docker-compose.yml` already declares this server's own addresses as local and accepts references to other servers |
+| A tester gets 502 on a receive endpoint | Read the reply's `"error"` text and `docker compose logs --since 30m -t hapi`. `docker-compose.yml` declares this server's own addresses as local and accepts references to other servers, so `HAPI-0507 ... external reference` means the running `hapi` container lacks those settings: `docker compose up -d` |
 | `GET /fhir/metadata` shows HAPI's own statement, not the OHIA one | The facade is down (Caddy falls back on purpose), or Caddy was not recreated after a Caddyfile change |
 | `docker compose logs hapi` shows startup errors | HAPI's own messages; the first start is slower than later ones |
 

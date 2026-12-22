@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * The plan's Provider Access base (UC07 interaction 2), with the real bundle of the data repository (copied into
- * src/test/resources/provider-access from ohia-test-data commit eaa12c8). The practice that holds the member on its
+ * src/test/resources/provider-access from ohia-test-data commit e7b7764). The practice that holds the member on its
  * attribution list sees the member, coverage and the two claims without amounts; any other practice sees nothing.
  */
 @SpringBootTest

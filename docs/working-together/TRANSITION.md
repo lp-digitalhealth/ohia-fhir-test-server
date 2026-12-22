@@ -2,6 +2,11 @@
 
 Hand-over notes for whoever picks this work up next, newest first. Each note is written at the end of a working session. [`CURRENT_STATE.md`](CURRENT_STATE.md) has the detail; this file says where to start.
 
+## 2026-12-22: sprint 1 of the HL7 scope plan
+
+1. The plan is [`SPRINT_PLAN_HL7_SCOPE.md`](SPRINT_PLAN_HL7_SCOPE.md). Sprint 1 is in draft pull requests across five repositories; check which are merged before starting anything.
+2. Merge order: `ohia-test-data` (merge commit) before this repository; `ode-claims-translator` before `ode-ig`.
+
 ## 2026-12-21: documentation brought in line with the code
 
 ### Start here

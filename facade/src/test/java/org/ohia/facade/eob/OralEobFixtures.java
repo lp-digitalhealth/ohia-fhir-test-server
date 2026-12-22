@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * A stand-in for the data host that serves the five real oral EOB files (copied into src/test/resources/oral-eob from
- * ohia-test-data commit 6b84bb2). A test can replace or hide a file to prove each refusal rule.
+ * ohia-test-data commit e7b7764). A test can replace or hide a file to prove each refusal rule.
  */
 final class OralEobFixtures {
 
