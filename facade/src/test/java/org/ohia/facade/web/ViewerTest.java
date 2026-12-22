@@ -44,10 +44,14 @@ class ViewerTest {
 
     /** MockMvc records a forward instead of following it; the real forward is checked against a real server. */
     @Test
-    void theFolderUrlsForwardToTheIndexPage() throws Exception {
-        for (String path : new String[] {"/viewer", "/viewer/"}) {
-            assertEquals("/viewer/index.html", mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getForwardedUrl(), path);
-        }
+    void theFolderUrlForwardsToTheIndexPage() throws Exception {
+        assertEquals("/viewer/index.html", mvc.perform(get("/viewer/")).andExpect(status().isOk()).andReturn().getResponse().getForwardedUrl());
+    }
+
+    /** Without the slash the browser would look for viewer.css and viewer.js one folder too high. */
+    @Test
+    void theAddressWithoutTheSlashIsSentToTheOneWithIt() throws Exception {
+        mvc.perform(get("/viewer")).andExpect(status().isFound()).andExpect(header().string("Location", "/viewer/"));
     }
 
     @Test
