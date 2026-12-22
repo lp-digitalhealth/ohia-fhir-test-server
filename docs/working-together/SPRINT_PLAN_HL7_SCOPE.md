@@ -1,7 +1,7 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
 Written 2026-12-22. Status: **proposal, not started.** Nothing in this document is built unless a
-section says so. It covers all five OHIA repositories, and lives here because this repository
+section says so. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
@@ -20,6 +20,7 @@ Oral Health Data Exchange (ODE). The rest is tooling that proves the guide works
 | `ohia-fhir-test-server` | The reference server: HAPI FHIR, PostgreSQL, Caddy and a Java "facade" that replays use cases and runs test suites against partners |
 | `ohia-facade-tester` | A command-line tester that a partner runs against the server |
 | `ode-360x-adapter` | The bridge between 360X (a non-FHIR referral exchange) and ODE FHIR |
+| `ode-claims-translator` | New and empty (created 2026-12-22, public). The future home of the claim profiles and of the translator that turns a FHIR claim into an X12 837 transaction |
 
 Each repository has a `CLAUDE.md` with its own rules. Read it before changing that repository.
 
@@ -42,7 +43,11 @@ These are settled. Do not reopen them without the owner.
 | Topic | Decision |
 |---|---|
 | Scope | The HL7 project scope statement (project 1968, PSS-2779) covers **referrals only** |
-| Claims | Completely optional, a convenience. The X12 837 transaction is the master record of a claim. Claims move out of the guide into a separate package |
+| Claims | Completely optional, a convenience. The X12 837 transaction is the master record of a claim. Claims move out of the guide into `ode-claims-translator` |
+| What the claims work is for | OHIA will build a translator. Two objectives: (1) give a choice for submitting ordinary dental claims on FHIR; (2) translate dental services that are billed to medical. The claim profiles are the translator's input, not a standard |
+| Naming | The claims work is never called an "IG" or "implementation guide", so that nobody reads it as competing with Da Vinci or X12 |
+| One system for the dentist | The dentist must not notice two tracks. Referrals and claims sit behind one server address; a claim points at its referral; billing rail and linkage are defined once, in the guide, and reused |
+| Medication list | A referral profile. It stays in the guide (it is only filed in the claims FSH file by mistake) |
 | Clinical Order Workflows (COW) | The guide may extend HL7's COW guide. It may never conflict with it |
 | Who changes the referral | Only the referring side (the placer) completes or revokes the referral. The receiving side reports on the Task and returns results in `Task.output` |
 | How the referral travels | It is **pushed as a copy**, with its Task. A dental practice system cannot realistically read it from the referrer's server. The receiver treats the copy as read-only. The receiver may be an intermediary (vendor cloud, health information exchange, the 360X bridge) |
@@ -82,23 +87,24 @@ and the guide contains referrals only.
 | 1.4 | Remove the two leftover copies of the old tooth extension (a server test fixture; `spec/api/ode-openapi.yaml` in the bridge) | server, bridge | Low |
 | 1.5 | Issue 61: remove ICD-10 codes from dental findings in UC04a and UC07 | `ohia-test-data` | Low to medium |
 | 1.6 | Check the linkage category list in the guide against the text of 42 CFR 411.15(i)(3). It was written from memory | `ode-ig` | Low |
-| 1.7 | Move claims into a separate package: the claim profiles, the claim Bundle, `$submit`, the two claim capability statements, the claims page and their examples. The new package depends on the guide for the two extensions | `ode-ig`, plus a new home | Medium |
+| 1.7 | Move claims into `ode-claims-translator` as the translator's input profiles: the claim base and three claim profiles, the claim Bundle, `$submit`, the two claim capability statements, the claims page and their examples. First move `ODEMedicationList` out of `claims-submission.fsh` into a referral file, so it stays in the guide. The new package depends on the guide for the two extensions. Give the new repository a `CLAUDE.md`, a README and the same issue, branch and pull-request rules | `ode-ig`, `ode-claims-translator` | Medium |
 | 1.8 | Re-run the test-data fixtures against the rebuilt guide package | `ode-ig`, `ohia-test-data` | Low |
 
 **Done when:** all four server checks pass on current data; the guide builds with 0 errors and has
-no claim content; the claims package builds on its own with 0 errors.
+no claim content; the claim input profiles build on their own in `ode-claims-translator` with 0 errors.
 
 **Needs the owner first:**
 
-- Where the claims package lives (a new repository is the owner's to create).
 - Whether check `RCV-5.6` should refuse a changed referral or keep reporting it.
+
+**Not in this sprint:** the translator itself, and the dental-benefit claim profile (section 5a).
 
 **Watch for:** when one pin was moved on 2026-12-21, the end-to-end build failed because three
 data repairs had never been merged. Expect something similar on the other pins.
 
 ### Sprint 2: the HL7 identity
 
-**Goal:** the guide carries HL7's names and addresses, and all five repositories work with them.
+**Goal:** the guide carries HL7's names and addresses, and all six repositories work with them.
 
 Today the guide is package `ohia.ode` at `https://oralhealthalliance.net/fhir`, with its code
 systems under `http://ohia-codes.org`. HL7's template stops the build before quality checks unless
@@ -171,6 +177,21 @@ validates against the guide.
 **Known limit:** billing rail, linkage and coverage do not travel in 360X. They exist on the FHIR
 side only.
 
+### 5a. After the four sprints: the claims translator
+
+Not planned in detail. It must not delay the referral work.
+
+| Work | Note |
+|---|---|
+| A plain dental claim profile on the dental-benefit rail (objective 1) | Does not exist. It must not require a diagnosis code or a medical procedure code |
+| Finish the professional and institutional claim profiles (objective 2) | Scaffolds only today. The oral claim profile is built and tested |
+| The translator: FHIR claim in, X12 837 out, routed by billing rail | Not started |
+| The reference server offers claims at the same address as referrals | Not started |
+
+**Needs the owner first:** an X12 licence that covers building and distributing a translator. The
+repository is public, so the X12 layout and X12 code lists must not be committed to it unless the
+licence allows that.
+
 ## 6. What depends on what
 
 ```
@@ -200,7 +221,7 @@ Independent of everything: 1.1, 1.4, 1.6 and 4.3. Sprints 3 and 4 do not depend 
 
 ## 8. How work is done here
 
-- **Every change:** an issue, a branch, and a draft pull request that links the issue.
+- **Every change:** an issue, a branch, and a draft pull request that links the issue. This applies to `ode-claims-translator` too.
 - **Merging to main:** only when the owner says so, each time.
 - **Checks:** run them and report the real result, including what was not run.
 - **Guide build:**
