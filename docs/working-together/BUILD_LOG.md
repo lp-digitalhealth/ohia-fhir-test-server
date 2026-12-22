@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The HL7 guide addresses and status codes (`facade/`, data pins; 2026-12-22)
+- **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `1b63601` (that repository's pull request 72). Update steps for a running server: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md).
+- **Changed behaviour:** the EOB loader no longer requires the `ode-dental-claim` profile (the guide has none) and the CapabilityStatement no longer declares it.
+- **Checked:** see the pull request.
+
 ## All data pins on current data; the old tooth extension gone (`facade/`; 2026-12-22)
 - **Pins:** every `*_DATA_REF` now names `ohia-test-data` commit `e7b7764` (that repository's issues 69 and 61).
 - **Test copies:** the facade's copies of the UC04a and UC07 Bundles carry the same text-only findings; the two dental EOB copies and Sarah's chart are the current files (the chart no longer uses `ode-tooth`). The copies keep their own small placeholder images.

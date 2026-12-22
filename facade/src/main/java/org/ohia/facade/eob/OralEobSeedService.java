@@ -17,17 +17,14 @@ import org.springframework.stereotype.Service;
 /**
  * Loads the oral claims-sharing EOBs from the data repository at a pinned commit.
  *
- * <p>Everything is fetched and checked first and only then stored, so a missing file, a wrong profile or a duplicate id
+ * <p>Everything is fetched and checked first and only then stored, so a missing file, a wrong claim type or a duplicate id
  * changes nothing: the previous set stays in place. Loading twice is harmless (the set is replaced as a whole).
  *
- * <p>What is checked is what the data itself promises, not a published profile: no published implementation guide
- * defines {@link #PROFILE} (the ODE IG removed its EOB profile), so this is a consistency check, not profile validation.
+ * <p>No profile is required or checked: the ODE guide has no EOB profile. This is a consistency check, not validation.
  */
 @Service
 public class OralEobSeedService {
 
-    /** The profile URL the fixtures declare. Nothing publishes a StructureDefinition at this address. */
-    public static final String PROFILE = "https://oralhealthalliance.net/fhir/StructureDefinition/ode-dental-claim";
     static final String CLAIM_TYPE_SYSTEM = "http://terminology.hl7.org/CodeSystem/claim-type";
     private static final int MAX_BYTES = 1_000_000;
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9\\-.]{1,64}");
@@ -84,13 +81,6 @@ public class OralEobSeedService {
         }
         if (!ID.matcher(r.path("id").asText("")).matches()) {
             throw new BadDataException(where + " has no usable id (letters, digits, '-' and '.', at most 64).");
-        }
-        boolean declared = false;
-        for (JsonNode p : r.path("meta").path("profile")) {
-            declared |= PROFILE.equals(p.asText());
-        }
-        if (!declared) {
-            throw new BadDataException(where + " does not declare the profile " + PROFILE + ".");
         }
         boolean oral = false;
         for (JsonNode c : r.path("type").path("coding")) {
