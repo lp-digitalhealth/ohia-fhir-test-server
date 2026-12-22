@@ -5,6 +5,7 @@ For the **organizer** who installs, runs and updates the OHIA FHIR test server a
 | Document | What it covers | Who it is for |
 |---|---|---|
 | [`../../deploy/README.md`](../../deploy/README.md) | Install guide: host, HTTPS, Docker, configuration, build, verify, load the test data, update, rotate the token, troubleshoot | Organizer |
+| [`UPDATE_LIVE_SERVER.md`](UPDATE_LIVE_SERVER.md) | Update a running server and run the tester cases against it | Organizer |
 | [`TOUR_OF_THE_PAGE.md`](TOUR_OF_THE_PAGE.md) | Walkthrough of every workspace of the `/viewer/` page, with the data to load for each | Organizer, visitor |
 | [`ONBOARDING_TESTERS.md`](ONBOARDING_TESTERS.md) | Bring a new tester onto the server, in both directions (they send to us; we send to them), with a checklist | Organizer |
 | [`../../facade/README.md`](../../facade/README.md) | Developer README for the Java service: build, test, configuration, endpoint reference by feature, known limits | Developer |

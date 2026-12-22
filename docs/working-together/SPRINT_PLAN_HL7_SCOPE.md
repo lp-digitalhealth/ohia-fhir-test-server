@@ -1,6 +1,6 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
-Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprints 2 to 4 not started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
+Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprint 2 in draft pull requests (2026-12-22); sprints 3 and 4 not started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
@@ -32,7 +32,6 @@ README and contribution rules.
 - **The guide is not yet HL7-shaped:** it does not build with HL7's own template (section 5,
   sprint 2).
 - **The guide contains more than HL7 approved:** an optional claims section is still inside it.
-- **All work is merged:** there are no open pull requests in any repository.
 - **Open issues:**
   - This repository: 117 (documentation), 119 (the kidney use case as a 360X exchange).
   - `ohia-test-data`: 61 (remove ICD-10 from dental findings).
@@ -96,7 +95,7 @@ no claim content; the claim input profiles build on their own in `ode-claims-tra
 
 **Needs the owner first:**
 
-- Whether check `RCV-5.6` should refuse a changed referral or keep reporting it.
+- Nothing left open: the owner decided on 2026-12-22 that `RCV-5.6` keeps reporting a changed referral.
 
 **Not in this sprint:** the translator itself, and the dental-benefit claim profile (section 5a).
 
@@ -107,29 +106,37 @@ data repairs had never been merged. Expect something similar on the other pins.
 
 **Goal:** the guide carries HL7's names and addresses, and all six repositories work with them.
 
-Today the guide is package `ohia.ode` at `https://oralhealthalliance.net/fhir`, with its code
-systems under `http://ohia-codes.org`. HL7's template stops the build before quality checks unless
-the package name starts with `hl7.` and the publisher is an HL7 work group.
+**Decided by the owner (2026-12-22):**
 
-| # | Work | Repository | Complexity |
-|---|---|---|---|
-| 2.1 | Change the package name, web address, template and publisher to the HL7 values | `ode-ig` | Medium |
-| 2.2 | Move the code systems and value sets off `ohia-codes.org` | `ode-ig` | Medium |
-| 2.3 | Decide the referral status codes. Our list has 11 codes; HL7's version has 9, with different names for some. The decision changes test data | `ode-ig` | Medium (a decision) |
-| 2.4 | First build with HL7's template; record every error it reports | `ode-ig` | Unknown until run |
-| 2.5 | Update every profile and code address in the data, server, tester and bridge, in one pass | the other four | High (wide, mechanical) |
+- Package `hl7.fhir.us.ode`, address `http://hl7.org/fhir/us/ode`, publisher the HL7
+  Payer/Provider Information Exchange work group.
+- Code systems and value sets publish under the guide address, not `ohia-codes.org`.
+- Referral status codes: HL7's nine plus `referral-sent` and `pa-approved`. No `in-progress`.
+- `RCV-5.6` reports a changed referral. It does not refuse it.
 
-**Done when:** the guide builds under HL7's template (errors listed, not yet zero), and every
-repository's checks pass on the new addresses.
+| # | Work | Repository |
+|---|---|---|
+| 2.1 | Package name, address, template and publisher | `ode-ig` |
+| 2.2 | Code systems and value sets move to the guide address | `ode-ig` |
+| 2.3 | Referral status codes | `ode-ig`, data, tester |
+| 2.4 | First build with HL7's template; record every error | `ode-ig` |
+| 2.5 | New addresses and codes, five repositories: test data, server, tester, bridge and `ode-claims-translator` (it depends on the guide's package) | five |
+| 2.6 | Steps to update the live server and run the tester against it: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) | server |
 
-**Needs the owner first:** confirmation of the identity values. HL7's repository uses:
+**What the work found, correcting this plan:**
 
-- Package `hl7.fhir.us.ode`.
-- Address `http://hl7.org/fhir/us/ode`.
-- Work group: Payer/Provider Information Exchange (`http://www.hl7.org/Special/committees/claims`).
+- An `hl7.org` address cannot pass the generic template: 203 errors, 194 from the template's own
+  pages. The address and the template changed together.
+- With HL7's template the first build reported 9 errors (8 code systems and value sets need an OID
+  from HL7; 2 artifacts share the title "ODE Billing Rail") and 1 broken link, since fixed.
+- The `ode-dental-claim` profile does not exist in the guide. The data and the server no longer
+  declare or require it.
+- The guide defines neither the subscription topic `ode-referral-status` nor the profile
+  `ode-referral-documentreference`. Both use the guide address now; sprint 3 defines them.
+- The bridge also stamps `ode-dental-procedure` and `ode-perio-observation`, which the guide does
+  not define. They stay at the old address. Sprint 3 to decide.
 
-These were read from HL7's repository and are not confirmed by the owner. Where the code systems
-should live is also an open question.
+**Merge order:** `ode-ig`, test data (merge commit), tester, server, translator, bridge.
 
 **Do not:** push anything to `HL7/ode`. Build and test in `ode-ig` only.
 

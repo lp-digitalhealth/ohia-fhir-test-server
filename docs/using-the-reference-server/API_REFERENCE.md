@@ -67,7 +67,7 @@ Notes:
 
 ### Oral `ExplanationOfBenefit` (served by the facade, not HAPI)
 
-Five synthetic oral claims-sharing EOBs (UC02a, UC02b, UC03 and UC04a interaction 5), loaded by the organizer from a pinned commit of the test data. They declare the profile `https://oralhealthalliance.net/fhir/StructureDefinition/ode-dental-claim`; nothing is validated against it.
+Five synthetic oral claims-sharing EOBs (UC02a, UC02b, UC03 and UC04a interaction 5), loaded by the organizer from a pinned commit of the test data. They declare no profile (the guide has none); nothing is validated against one.
 
 | Method and path | Auth | What it does |
 |---|---|---|

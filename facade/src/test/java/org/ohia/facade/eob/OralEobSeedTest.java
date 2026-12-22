@@ -112,11 +112,6 @@ class OralEobSeedTest {
     }
 
     @Test
-    void refusesAFileThatDoesNotDeclareTheProfile() throws Exception {
-        expectRefusedAndSetUnchanged(422, () -> OralEobFixtures.overrides.put(FILES.get(2), edited(FILES.get(2), n -> ((ObjectNode) n.get("meta")).putArray("profile").add("http://example.org/other"))));
-    }
-
-    @Test
     void refusesAClaimThatIsNotOral() throws Exception {
         expectRefusedAndSetUnchanged(422, () -> OralEobFixtures.overrides.put(FILES.get(0), edited(FILES.get(0), n -> n.putObject("type").putArray("coding").addObject()
                 .put("system", "http://terminology.hl7.org/CodeSystem/claim-type").put("code", "professional"))));

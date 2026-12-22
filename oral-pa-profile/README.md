@@ -40,8 +40,8 @@ CDT is ADA-licensed, so the value set includes the code **system** by reference 
 
 | File | Canonical |
 |---|---|
-| `StructureDefinition-ohia-pas-oral-pa-claim.json` | `https://oralhealthalliance.net/fhir/StructureDefinition/ohia-pas-oral-pa-claim` (the ODE IG canonical) |
-| `ValueSet-ohia-requested-service-type-cdt.json` | `http://ohia-codes.org/ValueSet/ohia-requested-service-type-cdt` (the OHIA terminology namespace) |
+| `StructureDefinition-ohia-pas-oral-pa-claim.json` | `https://oralhealthalliance.net/fhir/StructureDefinition/ohia-pas-oral-pa-claim` (the address the ODE guide used before 2026-12-22; this profile is not part of the guide) |
+| `ValueSet-ohia-requested-service-type-cdt.json` | `http://ohia-codes.org/ValueSet/ohia-requested-service-type-cdt` (the OHIA terminology namespace; not part of the guide) |
 
 The names are proposals for the owner to confirm.
 

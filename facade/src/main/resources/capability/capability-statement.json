@@ -152,10 +152,7 @@
         },
         {
           "type": "ExplanationOfBenefit",
-          "supportedProfile": [
-            "https://oralhealthalliance.net/fhir/StructureDefinition/ode-dental-claim"
-          ],
-          "documentation": "Read-only. The oral claims-sharing EOBs (UC02a, UC02b, UC03 and UC04a interaction 5), loaded by an organizer from a pinned commit of the data repository. The profile address is the one the data declares; no published implementation guide defines it (the ODE IG removed its EOB profile), so nothing is validated against it. Writes are refused.",
+          "documentation": "Read-only. The oral claims-sharing EOBs (UC02a, UC02b, UC03 and UC04a interaction 5), loaded by an organizer from a pinned commit of the data repository. They declare no profile (the ODE guide has none), so nothing is validated against one. Writes are refused.",
           "interaction": [
             {
               "code": "read"
