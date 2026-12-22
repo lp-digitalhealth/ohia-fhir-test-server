@@ -141,7 +141,7 @@ jobs:
           pip install -q -r requirements.txt
           curl -s -o /dev/null -w 'load patient-access data: %{http_code}\n' -X POST -H "Authorization: Bearer $API_TOKEN" "$BASE_URL/ode/admin/seed-patient-access"
           rc=0
-          for c in baseline patient-access payer-notice hie-referral; do
+          for c in baseline patient-access payer-notice hie-referral closing-loop; do
             echo "=== $c"
             python -m tester run --case "$c" --out "../tester-$c.json" || rc=1
           done
