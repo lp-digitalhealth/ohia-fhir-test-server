@@ -35,6 +35,7 @@ expect 200 "facade identity with the token"          -H "$auth" "$BASE/ode/ident
 expect 200 "ARex public key is open"                 "$BASE/arex/jwks.json"
 expect 200 "ARex discovery is open"                  "$BASE/arex/.well-known/smart-configuration"
 expect 200 "the page is open"                        "$BASE/viewer/"
+expect 302 "the page without its final slash"        "$BASE/viewer"
 expect 200 "CDS Hooks discovery is open"             "$BASE/cds-services"
 expect 200 "payer capability statement is open"      "$BASE/payer/fhir/metadata"
 expect 401 "payer base without a token"              "$BASE/payer/fhir/Questionnaire"

@@ -177,6 +177,7 @@ The same checks by hand follow. Each line below is one check. The expected answe
 | `code $BASE/arex/jwks.json` | 200 (open) |
 | `code $BASE/arex/.well-known/smart-configuration` | 200 (open) |
 | `code $BASE/viewer/` | 200 (open page) |
+| `code $BASE/viewer` | 302 (sent to `/viewer/`) |
 | `code $BASE/cds-services` | 200 (open discovery) |
 | `code $BASE/payer/fhir/metadata` | 200 (open) |
 | `code $BASE/payer/fhir/Questionnaire` | 401 |
