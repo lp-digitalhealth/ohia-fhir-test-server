@@ -32,7 +32,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.waitForFunction(() => document.querySelector('#rec-panel-auth').textContent.includes('What this practice asked the plan'), null, { timeout: 30000 });
   let auth = await p.locator('#rec-panel-auth').evaluate(n => n.textContent);
   ok('the plan answers that authorization is required, and says what documentation it wants', auth.includes('Authorization required') && auth.includes('Prior authorization required: D2740, D2950, D3320') && auth.includes('auth-needed') && auth.includes('Is the tooth restorable'));
-  ok('three questions are matched to the referral, and no request is on file yet', auth.includes('K02.53; K04.7') && auth.includes('D3320; D2950; D2740') && auth.includes('No request has been submitted to the plan for this patient.'));
+  ok('three questions are matched to the referral, and no request is on file yet', auth.includes('Dental caries on pit and fissure surface penetrating into the pulp; Periapical abscess without sinus') && auth.includes('D3320; D2950; D2740') && auth.includes('No request has been submitted to the plan for this patient.'));
   await p.screenshot({ path: out + '/practice-authorization.png', fullPage: true });
   await p.click('#role-payer'); await p.waitForFunction(() => document.querySelector('#pa-list').textContent.includes('No prior authorization request'));
   await p.click('#pa-sample');

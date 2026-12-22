@@ -156,7 +156,7 @@ A tester that sends UC03 referrals posts a Bundle to `$BASE/hie/connie/fhir` wit
 | `401` on the send | Wrong or missing token, or `bearer` in lowercase | The header must be exactly `Authorization: Bearer <token>` |
 | `413` | Payload over 10 MB | Send smaller images. The body is an `OperationOutcome` |
 | `422` | Not a transaction Bundle | The file is the wrong shape; the `OperationOutcome` `diagnostics` says why |
-| `502` with `HAPI-0507` in the diagnostics | A reference in the Bundle points at another server | References must be relative (`Patient/x`) or under this server's own addresses. See `UC04A_SENDING_GUIDE.md`, section 1 |
+| `502` with `HAPI-0507` in the diagnostics | The running HAPI does not have the reference settings in `deploy/docker-compose.yml`, which accept references to other servers | Run `docker compose up -d`. See `UC04A_SENDING_GUIDE.md`, section 2 |
 | Receipt `state` stays `pending` for several minutes | The sender's ARex server is slow or not answering; each call can wait up to a minute | Wait, then read the findings. The tester already has its answer: the referral is stored |
 | `HOST_NOT_FOUND` | Their ARex host name does not resolve | They need a real public name. Nothing was contacted |
 | `UNSAFE_URL_REFUSED` | A URL was not https, not public, or on a different origin than their ARex base | They fix the URLs |
@@ -237,5 +237,5 @@ The image link in a manifest only works for the organization named as its reques
 ## Not yet verified
 
 - No external tester has been recorded completing either direction on a live host; the receive path and the callback have been exercised with an independent stand-in sender (see [`../working-together/CURRENT_STATE.md`](../working-together/CURRENT_STATE.md)).
-- The harness cannot yet play a tester's ARex server, so direction A's callback is checked by reading the receipt (step A6), not by the harness.
+- The harness's `arex-callback` case plays a sender with sample data; a real tester's callback is still checked by reading the receipt (step A6).
 - The ARex draft (v0.2.0) leaves several wire details open (discovery, the `authorization_details` type, manifest signatures). Expect to adjust to each tester and record what you learn.

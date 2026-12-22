@@ -5,7 +5,7 @@ A Java service that runs **beside** HAPI in the OHIA FHIR test server. HAPI stor
 For developers working on the service. To install and run the whole server, see [`../deploy/README.md`](../deploy/README.md). To see what it does from a browser, see [`../docs/setup-and-operations/TOUR_OF_THE_PAGE.md`](../docs/setup-and-operations/TOUR_OF_THE_PAGE.md).
 
 - Java 21, Spring Boot 3.5, Jackson for JSON, Nimbus for JWTs.
-- Caddy routes `/ode/*`, `/hie/*`, `/arex/*`, `/viewer/*`, `/payer/*`, `/cds-services*`, `/patient-access/fhir*`, `/patient-data/fhir*`, `/provider-access/fhir*` and `/fhir/ExplanationOfBenefit*` here. The rest of `/fhir` never passes through it, so a facade problem cannot break or open the FHIR API (the full route table is in the install guide).
+- Caddy routes `/ode/*`, `/hie/*`, `/arex/*`, `/viewer/*`, `/payer/*`, `/cds-services*`, `/patient-access/fhir*`, `/patient-data/fhir*`, `/provider-access/fhir*`, `/fhir/ExplanationOfBenefit*` and `GET`/`HEAD /fhir/metadata` here. The rest of `/fhir` never passes through it, so a facade problem cannot break or open the FHIR API (the full route table is in the install guide).
 - Data stores are plain files on the `facade_data` volume (`FACADE_DATA_DIR`). Nothing is stored in a database of its own.
 - How the core was built, step by step: [`../docs/setup-and-operations/FACADE_BUILD_GUIDE.md`](../docs/setup-and-operations/FACADE_BUILD_GUIDE.md). How a tester retrieves images: [`../docs/using-the-reference-server/AREX_RETRIEVAL_GUIDE.md`](../docs/using-the-reference-server/AREX_RETRIEVAL_GUIDE.md). End-to-end runs against real HAPI: [`e2e/README.md`](e2e/README.md).
 
@@ -31,7 +31,7 @@ Remember that `mvn test` does not rebuild the jar, and `mvn clean` deletes it.
 
 ## Configuration
 
-All settings are in [`src/main/resources/application.yml`](src/main/resources/application.yml), each with an environment-variable override where one exists. `docker-compose.yml` passes only `FACADE_HAPI_BASE_URL`, `FACADE_PUBLIC_BASE_URL` and `API_TOKEN` to the container; add others under the facade's `environment:` if you need them.
+All settings are in [`src/main/resources/application.yml`](src/main/resources/application.yml), each with an environment-variable override where one exists (the exception is `facade.arex.scope`, whose default is in `ArexClient`). `docker-compose.yml` passes only `FACADE_HAPI_BASE_URL`, `FACADE_PUBLIC_BASE_URL` and `API_TOKEN` to the container; add others under the facade's `environment:` if you need them.
 
 | Variable | Meaning |
 |---|---|

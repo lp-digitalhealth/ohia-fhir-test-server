@@ -1,7 +1,7 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
-Written 2026-12-22. Status: **proposal, not started.** Nothing in this document is built unless a
-section says so. It covers all six OHIA repositories, and lives here because this repository
+Written 2026-12-22. Status: **sprint 1 done on branches, waiting to be merged (2026-12-22); sprints 2 to 4 not
+started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
@@ -22,7 +22,9 @@ Oral Health Data Exchange (ODE). The rest is tooling that proves the guide works
 | `ode-360x-adapter` | The bridge between 360X (a non-FHIR referral exchange) and ODE FHIR |
 | `ode-claims-translator` | New and empty (created 2026-12-22, public). The future home of the claim profiles and of the translator that turns a FHIR claim into an X12 837 transaction |
 
-Each repository has a `CLAUDE.md` with its own rules. Read it before changing that repository.
+`ode-ig`, `ohia-test-data` (under `2026-CMS-Connectathon/`) and `ode-claims-translator` have a
+`CLAUDE.md` with their own rules. The server, the tester and the bridge have none; read their
+README and contribution rules.
 
 ## 2. Where things stand (2026-12-22)
 
@@ -81,13 +83,13 @@ and the guide contains referrals only.
 
 | # | Work | Repository | Complexity |
 |---|---|---|---|
-| 1.1 | Close out issue 117: check what remains unticked, finish or note it | `ohia-fhir-test-server` | Low |
-| 1.2 | Use cases UC01, UC02a, UC02b and UC05: their Bundles hold both an `active` and a `completed` copy of the same referral. Make each Bundle say who sends which, as UC03, UC04a and UC07 already do | `ohia-test-data` | Low to medium |
-| 1.3 | Move the remaining data pins (`*_DATA_REF` in `facade/src/main/resources/application.yml`) to current data. Only the UC07 closed-referral pin is current | `ohia-fhir-test-server` | Low to medium |
-| 1.4 | Remove the two leftover copies of the old tooth extension (a server test fixture; `spec/api/ode-openapi.yaml` in the bridge) | server, bridge | Low |
-| 1.5 | Issue 61: remove ICD-10 codes from dental findings in UC04a and UC07 | `ohia-test-data` | Low to medium |
-| 1.6 | Check the linkage category list in the guide against the text of 42 CFR 411.15(i)(3). It was written from memory | `ode-ig` | Low |
-| 1.7 | Move claims into `ode-claims-translator` as the translator's input profiles: the claim base and three claim profiles, the claim Bundle, `$submit`, the two claim capability statements, the claims page and their examples. First move `ODEMedicationList` out of `claims-submission.fsh` into a referral file, so it stays in the guide. The new package depends on the guide for the two extensions. Give the new repository a `CLAUDE.md`, a README and the same issue, branch and pull-request rules | `ode-ig`, `ode-claims-translator` | Medium |
+| 1.1 | Close out issue 117 (the setup guides were the part left) | `ohia-fhir-test-server` | Low |
+| 1.2 | Make every closing Bundle leave the referral `active`. UC02b held two copies of one referral, UC05 a second referral under another id, and UC01 and UC02a sent it as `completed` | `ohia-test-data` | Low to medium |
+| 1.3 | Move the data pins to current data (UC04a, claims-sharing EOB, patient charts and UC03 story were stale) | `ohia-fhir-test-server` | Low to medium |
+| 1.4 | Remove the leftover copies of the old tooth extension | server, bridge | Low |
+| 1.5 | Issue 61: remove ICD-10 codes from dental findings in UC04a and UC07. UC02a, UC02b and UC03 still carry them and need an owner decision | `ohia-test-data` | Low to medium |
+| 1.6 | Check the linkage category list against 42 CFR 411.15(i)(3) (three clauses were missing) | `ode-ig` | Low |
+| 1.7 | Move claims into `ode-claims-translator` as the translator's input profiles; `ODEMedicationList` stays in the guide | `ode-ig`, `ode-claims-translator` | Medium |
 | 1.8 | Re-run the test-data fixtures against the rebuilt guide package | `ode-ig`, `ohia-test-data` | Low |
 
 **Done when:** all four server checks pass on current data; the guide builds with 0 errors and has
@@ -217,7 +219,9 @@ Independent of everything: 1.1, 1.4, 1.6 and 4.3. Sprints 3 and 4 do not depend 
 | Wording of the oral evaluation outcome codes | ADA |
 | Whether sending a transaction Bundle fits COW's messaging pattern | HL7 Orders and Observations work group |
 | Internal consensus before anything goes to `HL7/ode` | OHIA |
-| HL7's content deadline for the ballot. The scope statement targets January 2027; the deadline has not been checked | Owner |
+| The ballot date. The scope statement's objectives say January 2027; its next milestone says September 2027 | Owner |
+| The scope statement lists CARIN Blue Button as a dependency; the guide does not use it | Owner |
+| The scope statement says the old Dental Data Exchange guide will be retired; no sprint covers it | Owner |
 
 ## 8. How work is done here
 

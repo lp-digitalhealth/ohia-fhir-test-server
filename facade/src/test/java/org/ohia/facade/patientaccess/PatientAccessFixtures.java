@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * A stand-in for the data host that serves the nine real payer-side files (copied into src/test/resources/patient-access
- * from ohia-test-data commit 1bb07a8, UC07 interaction 6). A test can replace or hide a file to prove each refusal rule.
+ * from ohia-test-data commit e7b7764, UC07 interaction 6). A test can replace or hide a file to prove each refusal rule.
  */
 final class PatientAccessFixtures {
 
