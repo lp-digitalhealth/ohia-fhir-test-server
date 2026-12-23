@@ -44,6 +44,7 @@ jobs:
           {
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "API_TOKEN=$token"
+            echo "EHR_DB_PASSWORD=$(openssl rand -hex 16)"
             echo "SITE_ADDRESS=:80"
             echo "HTTP_PORT=8080"
             echo "HTTPS_PORT=8443"
