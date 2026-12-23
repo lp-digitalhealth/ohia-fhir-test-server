@@ -1,6 +1,6 @@
 # Sprint plan: UC08 as a 360X exchange (a non-FHIR EHR pushes to the bridge)
 
-**Status:** plan, written 2026-12-21, corrected 2026-12-23 after reading the 360X specification. Tracked in issue 119. Nothing here is built. Items marked **OPEN** need the owner's decision before they are built.
+**Status:** plan, written 2026-12-21, corrected 2026-12-23 after reading the 360X specification. Tracked in issue 119. Pre-sprint 4 is built; sprint 4 is not. Items marked **OPEN** need the owner's decision before they are built.
 
 ## Goal
 
@@ -66,18 +66,18 @@ Done when:
 1. The data is loaded in the server.
 2. The initial referral can be pushed to the 360X-ODE bridge. **OPEN:** the owner's sentence ended at "using"; what it is pushed *using* (a screen, a command, a named transport or format) is not recorded yet.
 
-## What exists today (read 2026-12-21, nothing run)
+## What exists today (read 2026-12-21; the two `ohia-test-data` rows updated 2026-12-23)
 
 | Area | Today | Source |
 |---|---|---|
-| UC08 data | FHIR only, interaction 2 only (one 30-entry Bundle, draft). No 360X or HL7 v2 files for UC08. The only HL7 v2 file in the data repository is UC01's `OMG^O19` | `ohia-test-data`, `purpose-built/uc08-kidney/`, `hl7v2/uc01-medical-to-dental/` |
+| UC08 data | FHIR: interaction 2 only (one 30-entry Bundle, draft). 360X: 16 messages, with an automated check | `ohia-test-data`, `purpose-built/uc08-kidney/`, `360x/` |
 | Server and UC08 | No UC08 code, seed step or seat | `facade/` |
 | Server and PostgreSQL | PostgreSQL holds HAPI's database only. The facade keeps its own data as files on a volume and has no database connection | `deploy/docker-compose.yml`, `facade/pom.xml` |
 | Server and the bridge | The server never calls the bridge. The bridge can call the server (its `ohia-test-server` backend) | `ode-360x-adapter`, `spec/contract/ohia-test-server.md` |
 | Bridge, HL7 v2 (run 2026-12-23 on the guide's sample messages) | Sends interim and outcome as `OMG^O19` instead of `OSU^O51`. Sends `SC` in `ORC-1` for accept and decline. Labels the first answer PCC-56. Puts the accepting provider in `ORC-12`. Builds no `PID` or `OBR`. Finds **no referral id and no time** in the sample appointment and no-show messages. Keeps the assigning authority inside the referral id. Treats a cancellation request as final | `python/ode_adapter/hl7v2.py`, `state_machine.py` |
 | Bridge, notes that are mostly text (run 2026-12-23 on made-up notes) | Sections with text only: the reason is kept, **problems, medications and allergies are lost with no warning**. An unstructured body: all text is lost with no warning. A plain text note: fails | `python/ode_adapter/ccda_to_fhir.py` |
 | Bridge, automated build | Ignores test failures (`|| true`) in all three languages | `.github/workflows/ci.yml` |
-| UC01's HL7 v2 sample | Written from the bridge's documents, not from 360X: no OID for the referral id's authority, no `360X` profile in `MSH-21`, and an allergy segment, which 360X leaves to the C-CDA | `ohia-test-data`, `hl7v2/uc01-medical-to-dental/` |
+| UC01's HL7 v2 sample | Corrected to 360X. The order only: no clinical document and no package | `ohia-test-data`, `hl7v2/uc01-medical-to-dental/` |
 | Bridge, inbound | `POST /360x/inbound` accepts the bridge's own JSON envelope (the `json-envelope` codec): the 360X transaction, the HL7 v2 message and the documents, already unpacked. The endpoint has no authentication | `python/ode_adapter/app.py` |
 | Bridge, 360X packages | The `xdm-zip` codec (a real IHE XDM package) is a scaffold: both directions raise "not yet implemented". Transports registered: `http`, `direct`, `capture` | `python/ode_adapter/plugins/ihe/` |
 | Bridge, output | FHIR backends: `ohia-test-server`, `generic-r4`, `onyx`, `medplum`. None writes a file | `python/ode_adapter/plugins/fhir/` |
@@ -87,7 +87,7 @@ Done when:
 
 Added by the owner, 2026-12-23. It runs before sprint 4 and changes only `ohia-test-data`.
 
-**Status:** M1 to M8 and the check are built, in draft: [ohia-test-data#77](https://github.com/lp-digitalhealth/ohia-test-data/pull/77). Not done: the "clearance" wording in the other UC08 files (part of P5), and the clinical review.
+**Status:** P1 to P6 are done and merged on 2026-12-23: the messages and their check ([ohia-test-data#77](https://github.com/lp-digitalhealth/ohia-test-data/pull/77)) and the UC08 wording ([ohia-test-data#79](https://github.com/lp-digitalhealth/ohia-test-data/pull/79)). The messages are in `2026-CMS-Connectathon/360x/`. **Not done:** the clinical review by a nephrologist and a dentist.
 
 **Goal:** a realistic set of 360X messages for the kidney use case, built from published examples and not from our own bridge's documents. Sprint 4 is then tested against them.
 
@@ -208,18 +208,18 @@ Met. C4 validates against the package built from `ode-ig`.
 | # | Question | Suggestion |
 |---|---|---|
 | 1 | What the initial referral is pushed "using" (the unfinished sentence in the definition of done) | A 360X package (XDM), from a button on the server's page |
-| 2 | An example of the semi-structured note | Not required: the pre-sprint writes one (M2). A de-identified real one would still be better |
+| 2 | An example of the semi-structured note | **Settled:** M2 is built. A de-identified real one would still be better |
 | 3 | Leave out Direct secure email | Yes |
 | 4 | What the ADA product takes in and returns (C5) | Move C5 to a later sprint |
 | 5 | Which bridge languages are in scope | Python only |
 | 6 | How the server signs in to the bridge | A shared token, as the server uses today |
 | 7 | Where the bridge runs | Beside the server, in `deploy/` |
-| 8 | The folder name for 360X data, and the existing `hl7v2/` folder | `360x/`, and move `hl7v2/` under it |
+| 8 | The folder name for 360X data, and the existing `hl7v2/` folder | New data is in `360x/`. `hl7v2/` holds one UC01 order and has not moved, because the UC01 guide links to it. Leave it there |
 | 9 | One PostgreSQL instance with a separate schema, or a second instance | One instance |
 
 ## Risks
 
-- **Field-level 360X detail.** The full HL7 v2 field definitions (the 360X *HL7 V2 message Payload Definition*), the IHE XDM profile and the C-CDA standard must be read before C0b and C2. Only the parts quoted above were read.
+- **Field-level 360X detail.** The messages of pre-sprint 4 follow our reading of 360X, XDM and C-CDA. HL7's rules check the clinical documents. Nothing outside this project has checked the HL7 v2 messages or the packages.
 - **Text that is not coded.** A dentist's system may show text-only allergies or medications less clearly than coded ones. The output must say that they were not coded.
 - **A first database for the facade.** It adds migrations, a connection and a failure mode the facade does not have today. Keeping `/fhir` independent of a facade fault (decision S3) must still hold.
 - **The interaction after this one** (acceptance, the report back) is not in this plan. It needs the bridge's outbound direction and the server's EHR seat to receive.

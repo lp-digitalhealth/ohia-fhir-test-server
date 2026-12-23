@@ -2,6 +2,10 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Data pins on the newest test data (data pins; 2026-12-23)
+- **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `437fab8` (that repository's pull requests 77 and 79). It adds the 360X messages and changes UC08 text. The server loads neither yet, so the data it serves is the same. No server code changes.
+- **Checked:** see the pull request for issue 148.
+
 ## ARex signature wording (`facade/`; 2026-12-23)
 - The `SIGNATURE_NOT_VERIFIED` finding no longer says that the ARex draft defines no canonical form. It does (FHIR Canonical JSON). The server still does not check signatures (issue 139). The finding code is unchanged.
 - **Checked:** see the pull request.

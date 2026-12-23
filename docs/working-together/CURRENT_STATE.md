@@ -49,7 +49,7 @@ Every pull request and every push to `main` runs the `Build and test` workflow (
 
 ## Data pins
 
-A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `cb98d32`** (2026-12-23, `ohia-test-data` pull request 75): the data on the HL7 guide addresses (`http://hl7.org/fhir/us/ode`) and HL7 referral status codes, naming the guide's profiles for documents, photos, visits and findings, with no profile declared on the claims-sharing EOBs. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
+A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `437fab8`** (2026-12-23, `ohia-test-data` pull request 79): the data on the HL7 guide addresses (`http://hl7.org/fhir/us/ode`) and HL7 referral status codes, naming the guide's profiles for documents, photos, visits and findings, with no profile declared on the claims-sharing EOBs. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
 
 - **VERIFIED on a real, empty HAPI (2026-12-17, recorded then):** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load; all 40 data Bundles (excluding the g10 charts) at data commit `c3ecef1` load.
 - **Not run:** the HL7 validator on those files; Inferno.
