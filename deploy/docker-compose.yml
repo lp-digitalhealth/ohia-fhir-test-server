@@ -18,6 +18,24 @@ services:
       timeout: 5s
       retries: 20
 
+  # Runs once at each start and ends: a user and a schema "ehr" for the medical practice's own records (UC08), beside
+  # HAPI's tables and separate from them. Does nothing without EHR_DB_PASSWORD.
+  ehr-db-init:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: "no"
+    depends_on:
+      hapi-db:
+        condition: service_healthy
+    environment:
+      PGHOST: hapi-db
+      PGDATABASE: hapi
+      PGUSER: hapi
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      EHR_DB_PASSWORD: ${EHR_DB_PASSWORD:-}
+    volumes:
+      - ./ehr_db_init.sh:/ehr_db_init.sh:ro
+    entrypoint: ["sh", "/ehr_db_init.sh"]
+
   hapi:
     image: ${HAPI_IMAGE:-hapiproject/hapi:latest}
     restart: unless-stopped
@@ -68,6 +86,10 @@ services:
       FACADE_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
       # The same shared token Caddy enforces; the facade checks it again on /ode/**.
       API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env (openssl rand -hex 32)}
+      # The medical practice's own records. Opened on first use: the facade does not wait for this database, and
+      # without a password only this seat is off.
+      FACADE_EHR_JDBC_URL: jdbc:postgresql://hapi-db:5432/hapi
+      FACADE_EHR_DB_PASSWORD: ${EHR_DB_PASSWORD:-}
     volumes:
       - facade_data:/data
       # The tester registry lives at facade/config/clients.json (not in git; see

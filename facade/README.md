@@ -101,6 +101,7 @@ All `POST`, token. Each checks the whole set first and changes nothing if anythi
 | `/ode/admin/seed-patient-data` | the two US Core patient charts (two Bundles) |
 | `/ode/admin/seed-provider-access` | the Provider Access Bundle |
 | `/ode/admin/seed-story/uc03` | the five cumulative UC03 Bundles |
+| `/ode/admin/seed-ehr?useCase=uc08` | the kidney practice's own records, ten tables in PostgreSQL schema `ehr` (migrations in `src/main/resources/ehr-db`) |
 | `/ode/admin/load-sample?useCase=uc07\|uc04a` | files this server's own copy of the referral as a received one (seeds first if needed); `&interaction=4` (UC07 only) files the closed-referral sample |
 | `/ode/admin/load-sample-pa[?plan=dentaquest\|ctdhp]` | a sample prior-authorization request for a plan, with its documents |
 | `/ode/admin/route-sample?useCase=uc03` | sends this server's UC03 referral through its own HIE seat |

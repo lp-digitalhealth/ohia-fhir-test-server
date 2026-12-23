@@ -96,6 +96,7 @@ jobs:
           {
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "API_TOKEN=$token"
+            echo "EHR_DB_PASSWORD=$(openssl rand -hex 16)"
             echo "SITE_ADDRESS=:80"
             echo "HTTP_PORT=8080"
             echo "HTTPS_PORT=8443"
@@ -126,6 +127,18 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           ./load_data.sh
+      - name: The practice's records are in their own schema, and apart from HAPI's tables
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          seed() { curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/seed-ehr?useCase=uc08"; }
+          seed | tee /dev/stderr | grep -q '"changed":0' || { echo "a second load changed something"; exit 1; }
+          as_ehr() { docker compose exec -T -e PGPASSWORD="$EHR_DB_PASSWORD" hapi-db psql -h 127.0.0.1 -U ehr -d hapi -tAc "$1"; }
+          [ "$(as_ehr 'SELECT given_name FROM ehr.patient')" = Angela ] || { echo "no patient in ehr.patient"; exit 1; }
+          if as_ehr 'SELECT count(*) FROM public.hfj_resource'; then echo "the ehr user can read HAPI's tables"; exit 1; fi
+          docker compose run --rm ehr-db-init   # on a database in use it changes nothing
+          seed | grep -q '"changed":0'
+          docker compose exec -T hapi-db psql -U hapi -d hapi -tAc "SELECT count(*) FROM public.hfj_resource"
       - name: Patient-data base answers searches (real pinned data)
         working-directory: deploy
         run: |

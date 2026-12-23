@@ -1,0 +1,141 @@
+package org.ohia.facade.ehr;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** Loading the practice's records into a real PostgreSQL. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class EhrSeedTest {
+
+    static final ObjectMapper JSON = new ObjectMapper();
+    static String url;
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) {
+        url = EhrFixtures.configure(r, "seedtest");
+    }
+
+    @Autowired
+    MockMvc mvc;
+    final JdbcTemplate db = EhrFixtures.admin("seedtest");
+
+    @BeforeEach
+    void theFilesAsTheyAre() throws Exception {
+        EhrFixtures.replaced.clear();
+        seed().andExpect(status().isOk());
+    }
+
+    org.springframework.test.web.servlet.ResultActions seed() throws Exception {
+        return mvc.perform(post("/ode/admin/seed-ehr?useCase=uc08").header("Authorization", EhrFixtures.AUTH));
+    }
+
+    static void change(String file, java.util.function.Consumer<ArrayNode> edit) throws Exception {
+        ArrayNode rows = (ArrayNode) JSON.readTree(EhrFixtures.file(file));
+        edit.accept(rows);
+        EhrFixtures.replaced.put(file, JSON.writeValueAsBytes(rows));
+    }
+
+    @Test
+    void everyValueOfEveryFileIsInItsTable() throws Exception {
+        for (String table : EhrSeedService.TABLES) {
+            JsonNode file = JSON.readTree(EhrFixtures.file(table + ".json"));
+            assertEquals(file.size(), db.queryForObject("SELECT count(*) FROM ehr." + table, Integer.class), table);
+            for (JsonNode row : file) {
+                JsonNode stored = JSON.readTree(db.queryForObject("SELECT to_jsonb(t)::text FROM ehr." + table + " t WHERE id = ?", String.class, row.get("id").asText()));
+                row.fields().forEachRemaining(f -> {
+                    String want = f.getValue().asText();
+                    String got = stored.path(f.getKey()).asText();
+                    if (f.getKey().endsWith("_at")) {
+                        assertEquals(OffsetDateTime.parse(want).toInstant(), OffsetDateTime.parse(got).toInstant(), table + "." + f.getKey());
+                    } else {
+                        assertEquals(want, got, table + "." + f.getKey());
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    void aSecondLoadChangesNothing() throws Exception {
+        String versions = "SELECT string_agg(t || x, ',' ORDER BY t, i) FROM (SELECT 'p' t, id i, xmin::text x FROM ehr.patient "
+                + "UNION ALL SELECT 'm', id, xmin::text FROM ehr.medication UNION ALL SELECT 'r', id, xmin::text FROM ehr.referral_order) v";
+        String before = db.queryForObject(versions, String.class);
+        seed().andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(0)).andExpect(jsonPath("$.ref").value("testref"))
+                .andExpect(jsonPath("$.rows.problem").value(5)).andExpect(jsonPath("$.rows.medication").value(10));
+        assertEquals(before, db.queryForObject(versions, String.class));
+    }
+
+    @Test
+    void aChangedFileChangesItsRowsAndAnEntryThatIsGoneIsRemoved() throws Exception {
+        change("medication.json", rows -> {
+            rows.remove(9);
+            ((ObjectNode) rows.get(0)).put("note", "at night");
+        });
+        seed().andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(2));
+        assertEquals(9, db.queryForObject("SELECT count(*) FROM ehr.medication", Integer.class));
+        assertEquals("at night", db.queryForObject("SELECT note FROM ehr.medication WHERE id = 'medication-1'", String.class));
+    }
+
+    @Test
+    void aBadFileChangesNothing() throws Exception {
+        change("patient.json", rows -> ((ObjectNode) rows.get(0)).put("family_name", "Other"));
+        change("referral_order.json", rows -> ((ObjectNode) rows.get(0)).put("refer_to_id", "nobody"));
+        seed().andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error", Matchers.startsWith("referral_order.json")));
+        assertEquals("Brooks", db.queryForObject("SELECT family_name FROM ehr.patient", String.class));
+        EhrFixtures.replaced.clear();
+        for (var edit : List.<java.util.function.Consumer<ArrayNode>>of(
+                rows -> ((ObjectNode) rows.get(0)).put("colour", "blue"),
+                rows -> ((ObjectNode) rows.get(0)).remove("name"),
+                rows -> ((ObjectNode) rows.get(0)).remove("id"),
+                rows -> ((ObjectNode) rows.get(0)).put("onset", "last year"),
+                rows -> ((ObjectNode) rows.get(1)).put("id", "problem-1"),
+                ArrayNode::removeAll)) {
+            EhrFixtures.replaced.clear();
+            change("problem.json", edit);
+            seed().andExpect(status().isUnprocessableEntity());
+        }
+        EhrFixtures.replaced.put("problem.json", "not json".getBytes(StandardCharsets.UTF_8));
+        seed().andExpect(status().isUnprocessableEntity());
+        assertEquals(5, db.queryForObject("SELECT count(*) FROM ehr.problem", Integer.class));
+    }
+
+    @Test
+    void thePracticesUserCannotSeeHapisTables() {
+        JdbcTemplate ehr = EhrFixtures.asEhr(url);
+        assertEquals(1, ehr.queryForObject("SELECT count(*) FROM ehr.patient", Integer.class));
+        assertThrows(DataAccessException.class, () -> ehr.queryForList("SELECT * FROM public.hfj_resource"));
+        assertThrows(DataAccessException.class, () -> ehr.execute("CREATE TABLE public.extra (id int)"));
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", Integer.class));
+    }
+
+    @Test
+    void theLoadNeedsTheTokenAndAKnownUseCase() throws Exception {
+        mvc.perform(post("/ode/admin/seed-ehr?useCase=uc08")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/ode/admin/seed-ehr?useCase=uc07").header("Authorization", EhrFixtures.AUTH)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/ode/admin/seed-ehr?data=other").header("Authorization", EhrFixtures.AUTH)).andExpect(status().isUnprocessableEntity());
+    }
+}
