@@ -1,6 +1,6 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
-Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprint 2 in draft pull requests (2026-12-22); sprints 3 and 4 not started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
+Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprint 2 merged (2026-12-22); sprints 3 and 4 not started, except that the HL7-template errors of item 3.10 are already at zero.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
@@ -129,6 +129,8 @@ data repairs had never been merged. Expect something similar on the other pins.
   pages. The address and the template changed together.
 - With HL7's template the first build reported 9 errors (8 code systems and value sets need an OID
   from HL7; 2 artifacts share the title "ODE Billing Rail") and 1 broken link, since fixed.
+  The 9 errors were cleared on 2026-12-22 with a temporary OID root (`ode-ig` issue 19 tracks the
+  swap to a number from HL7) and one renamed title.
 - The `ode-dental-claim` profile does not exist in the guide. The data and the server no longer
   declare or require it.
 - The guide defines neither the subscription topic `ode-referral-status` nor the profile

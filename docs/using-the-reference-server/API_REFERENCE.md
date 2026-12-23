@@ -337,7 +337,7 @@ Listed so you can recognise them. They load the pinned test data, trigger sends,
 
 | Path | Purpose |
 |---|---|
-| `POST /ode/admin/seed` | Load a use case's package into HAPI. |
+| `POST /ode/admin/seed` | Load a use case's package into HAPI. This and the five `seed-…` calls below take `data=latest` to load the newest commit on the `main` branch of `ohia-test-data` instead of the pinned one; any other version is `422`. |
 | `POST /ode/admin/seed-eob` | Load the oral EOBs. |
 | `POST /ode/admin/seed-patient-access` | Load the patient-access data. |
 | `POST /ode/admin/seed-provider-access` | Load the provider-access data. |

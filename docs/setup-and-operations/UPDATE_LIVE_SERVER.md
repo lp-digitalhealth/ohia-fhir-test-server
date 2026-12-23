@@ -62,13 +62,10 @@ Every line should say `PASS`.
 The new release reads new data, so load all of it again.
 
 ```bash
-for p in "seed?useCase=uc07" "seed?useCase=uc04a" seed-eob seed-patient-data seed-patient-access seed-provider-access "seed-story/uc03"; do
-  printf '%s: ' "$p"
-  curl -s -o /tmp/seed.json -w '%{http_code}\n' -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/$p"
-done
+./load_data.sh
 ```
 
-Every line should end in `200`. For any other number, run `cat /tmp/seed.json` straight after that call to read the reason.
+Seven lines should say `PASS`. A line that says `FAIL` gives the reason. The data comes from the public `ohia-test-data` repository, at the one version this release was tested with.
 
 Receipts stored before this update keep the old addresses. They are not converted.
 
@@ -129,4 +126,29 @@ cd deploy
 docker compose build facade && docker compose up -d && docker compose up -d --force-recreate caddy
 ```
 
-Then repeat step 3.
+Then load the data again. An older version may not have `load_data.sh`; if so, use the page's **Load** buttons.
+
+## Optional: try the newest test data
+
+GitHub already does this every Monday on a temporary server and opens an issue if it fails (the "Newest test data" workflow). Do it here only to see the newest data on your own server. The server's code does not change.
+
+```bash
+cd ~/ohia-fhir-test-server/deploy
+set -a; . ./.env; set +a
+./load_data.sh latest
+```
+
+The seven `PASS` lines are the main check: the server refuses a set whose files are missing, malformed or fail their digests. Then run step 5 and open the page to see that the screens still look right. The tester's `patient-access` case reads the data you loaded; the other cases mostly send the tester's own samples.
+
+If something fails, keep the output: the data and the server no longer agree.
+
+**Go back to the tested version when you finish:**
+
+```bash
+cd ~/ohia-fhir-test-server/deploy
+./load_data.sh
+```
+
+A record that exists only in the newest data stays in the FHIR database after you go back.
+
+Not covered by `latest`: the prior-authorization sample, the closed-referral sample, the UC03 sample sent through Connie, and the practice records. They always use the tested version. Pressing a **Load** button on the page also loads the tested version.

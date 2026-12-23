@@ -20,6 +20,8 @@ facade:
     data-base-url: ${FACADE_SEED_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
     data-ref: ${FACADE_SEED_DATA_REF:1b636011350b0764707dd9772bcb1149897a3714}
     package-path: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-01
+    # Asked only when an organizer loads with data=latest: the newest commit on the data repository's main branch.
+    latest-url: ${FACADE_SEED_LATEST_URL:https://api.github.com/repos/lp-digitalhealth/ohia-test-data/git/ref/heads/main}
   use-cases:
     uc04a:
       # UC04a interaction 1 (the platform's referral with intraoral photos). Pinned commit of the data repository

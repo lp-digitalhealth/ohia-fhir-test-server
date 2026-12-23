@@ -49,11 +49,13 @@ public class ProviderAccessSeedService {
         this.clock = clock;
     }
 
-    public SeedResult seed() {
+    /** Loads the pinned commit, or {@code ref} when it is not null (the newest commit, see DataVersion). */
+    public SeedResult seed(String ref) {
+        String version = ref == null ? props.dataRef() : ref;
         if (props.bundle() == null || props.bundle().isBlank()) {
             throw new BadDataException("No Provider Access bundle is configured (facade.provider-access.bundle).");
         }
-        byte[] bytes = fetcher.fetch(strip(props.dataBaseUrl()) + "/" + props.dataRef() + "/" + strip(props.bundle()), MAX_BYTES);
+        byte[] bytes = fetcher.fetch(strip(props.dataBaseUrl()) + "/" + version + "/" + strip(props.bundle()), MAX_BYTES);
         JsonNode bundle;
         try {
             bundle = mapper.readTree(bytes);
@@ -66,10 +68,10 @@ public class ProviderAccessSeedService {
         List<JsonNode> resources = new ArrayList<>();
         bundle.get("entry").forEach(e -> resources.add(e.path("resource")));
         check(resources);
-        store.replace(props.dataRef(), resources, clock.instant());
+        store.replace(version, resources, clock.instant());
         Map<String, Integer> counts = new TreeMap<>();
         resources.forEach(r -> counts.merge(r.get("resourceType").asText(), 1, Integer::sum));
-        return new SeedResult(props.dataRef(), resources.size(), counts);
+        return new SeedResult(version, resources.size(), counts);
     }
 
     static void check(List<JsonNode> resources) {

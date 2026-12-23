@@ -13,6 +13,7 @@ import org.ohia.facade.config.FacadeProperties;
 import org.ohia.facade.patientaccess.PatientAccessSearch;
 import org.ohia.facade.patientaccess.PatientAccessSeedService;
 import org.ohia.facade.patientaccess.PatientAccessStore;
+import org.ohia.facade.seed.DataVersion;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -40,12 +42,14 @@ public class PatientAccessController {
 
     private final PatientAccessStore store;
     private final PatientAccessSeedService seedService;
+    private final DataVersion dataVersion;
     private final ObjectMapper mapper;
     private final String publicBase;
 
-    public PatientAccessController(PatientAccessStore store, PatientAccessSeedService seedService, ObjectMapper mapper, FacadeProperties props) {
+    public PatientAccessController(PatientAccessStore store, PatientAccessSeedService seedService, DataVersion dataVersion, ObjectMapper mapper, FacadeProperties props) {
         this.store = store;
         this.seedService = seedService;
+        this.dataVersion = dataVersion;
         this.mapper = mapper;
         this.publicBase = props.publicBaseUrl().replaceAll("/+$", "") + BASE;
     }
@@ -94,10 +98,10 @@ public class PatientAccessController {
         return ok(bundle);
     }
 
-    /** Organizer only (shared token, under /ode/**): load or reload the payer-side resources from the pinned data commit. */
+    /** Organizer only (shared token, under /ode/**): load or reload the payer-side resources from the pinned data commit, or the newest with data=latest. */
     @PostMapping("/ode/admin/seed-patient-access")
-    public PatientAccessSeedService.SeedResult seed() {
-        return seedService.seed();
+    public PatientAccessSeedService.SeedResult seed(@RequestParam(required = false) String data) {
+        return seedService.seed(dataVersion.choose(data));
     }
 
     @ExceptionHandler(PatientAccessSearch.BadSearch.class)

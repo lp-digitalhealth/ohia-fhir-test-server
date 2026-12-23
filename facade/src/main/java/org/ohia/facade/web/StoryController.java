@@ -2,6 +2,7 @@ package org.ohia.facade.web;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.ohia.facade.seed.DataVersion;
 import org.ohia.facade.story.StorySeedService;
 import org.ohia.facade.story.StoryStore;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -22,15 +24,17 @@ public class StoryController {
     private static final MediaType FHIR_JSON = MediaType.parseMediaType("application/fhir+json");
     private final StoryStore store;
     private final StorySeedService seed;
+    private final DataVersion dataVersion;
 
-    public StoryController(StoryStore store, StorySeedService seed) {
+    public StoryController(StoryStore store, StorySeedService seed, DataVersion dataVersion) {
         this.store = store;
         this.seed = seed;
+        this.dataVersion = dataVersion;
     }
 
     @PostMapping("/ode/admin/seed-story/uc03")
-    public StorySeedService.SeedResult load() {
-        return seed.seedUc03();
+    public StorySeedService.SeedResult load(@RequestParam(required = false) String data) {
+        return seed.seedUc03(dataVersion.choose(data));
     }
 
     /** Whether the story is loaded, from which data commit, and how many entries each step has. */

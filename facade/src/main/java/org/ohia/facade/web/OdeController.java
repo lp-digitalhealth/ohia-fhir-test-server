@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.ohia.facade.common.UseCase;
+import org.ohia.facade.seed.DataVersion;
 import org.ohia.facade.seed.PackageIndex;
 import org.ohia.facade.seed.PackageReader;
 import org.ohia.facade.seed.PackageStore;
@@ -20,19 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class OdeController {
 
     private final SeedService seedService;
+    private final DataVersion dataVersion;
     private final PackageReader reader;
     private final PackageStore store;
 
-    public OdeController(SeedService seedService, PackageReader reader, PackageStore store) {
+    public OdeController(SeedService seedService, DataVersion dataVersion, PackageReader reader, PackageStore store) {
         this.seedService = seedService;
+        this.dataVersion = dataVersion;
         this.reader = reader;
         this.store = store;
     }
 
-    /** Loads (or reloads) a use case's pinned interaction-1 package into HAPI (UC07 unless useCase=uc04a). Idempotent. */
+    /** Loads (or reloads) a use case's pinned interaction-1 package into HAPI (UC07 unless useCase=uc04a), or the newest with data=latest. Idempotent. */
     @PostMapping("/admin/seed")
-    public SeedService.SeedResult seed(@RequestParam(required = false) String useCase) {
-        return seedService.seed(UseCase.parseOrDefault(useCase));
+    public SeedService.SeedResult seed(@RequestParam(required = false) String useCase, @RequestParam(required = false) String data) {
+        return seedService.seed(UseCase.parseOrDefault(useCase), dataVersion.choose(data));
     }
 
     /** What has been seeded, without the resource bodies. */

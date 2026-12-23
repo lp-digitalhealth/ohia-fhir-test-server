@@ -13,6 +13,7 @@ import org.ohia.facade.config.FacadeProperties;
 import org.ohia.facade.eob.OralEobSearch;
 import org.ohia.facade.eob.OralEobSeedService;
 import org.ohia.facade.eob.OralEobStore;
+import org.ohia.facade.seed.DataVersion;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -39,12 +41,14 @@ public class OralEobController {
 
     private final OralEobStore store;
     private final OralEobSeedService seedService;
+    private final DataVersion dataVersion;
     private final ObjectMapper mapper;
     private final String base;
 
-    public OralEobController(OralEobStore store, OralEobSeedService seedService, ObjectMapper mapper, FacadeProperties props) {
+    public OralEobController(OralEobStore store, OralEobSeedService seedService, DataVersion dataVersion, ObjectMapper mapper, FacadeProperties props) {
         this.store = store;
         this.seedService = seedService;
+        this.dataVersion = dataVersion;
         this.mapper = mapper;
         this.base = props.publicBaseUrl().replaceAll("/+$", "");
     }
@@ -91,10 +95,10 @@ public class OralEobController {
         return ok(bundle);
     }
 
-    /** Organizer only (shared token, under /ode/**): load or reload the oral EOBs from the pinned data commit. */
+    /** Organizer only (shared token, under /ode/**): load or reload the oral EOBs from the pinned data commit, or the newest with data=latest. */
     @PostMapping("/ode/admin/seed-eob")
-    public OralEobSeedService.SeedResult seed() {
-        return seedService.seed();
+    public OralEobSeedService.SeedResult seed(@RequestParam(required = false) String data) {
+        return seedService.seed(dataVersion.choose(data));
     }
 
     @ExceptionHandler(OralEobSearch.BadSearch.class)

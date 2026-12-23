@@ -121,6 +121,11 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           BASE=$PUBLIC_BASE_URL TOKEN=$API_TOKEN ./check_routes.sh
+      - name: Load every set of test data (pinned)
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          ./load_data.sh
       - name: Patient-data base answers searches (real pinned data)
         working-directory: deploy
         run: |
