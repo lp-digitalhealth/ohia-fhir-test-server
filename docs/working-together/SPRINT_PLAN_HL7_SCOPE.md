@@ -164,6 +164,16 @@ against the built package.
 
 **Still needed from the owner:** a copy of ANSI/ADA 1084 (3.7).
 
+### Pre-sprint 4: realistic 360X messages
+
+**Goal:** the kidney use case's messages exist before anything is built to read them (owner,
+2026-12-23). They are built from published examples: request (coded, semi-structured and
+unstructured), accept, appointment, interim result, outcome, and the variants. Only
+`ohia-test-data` changes. Plan: [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md).
+
+**Done when:** every message passes its checks in the automated build, and a clinician has the
+content for review.
+
 ### Sprint 4: the kidney use case as a 360X exchange, and the bridge
 
 **Goal:** UC08 (the dental examination before a kidney transplant) runs end to end with a
@@ -171,21 +181,20 @@ non-FHIR sender.
 
 | # | Work | Repository | Complexity |
 |---|---|---|---|
-| 4.1 | The server plays a non-FHIR EHR with its own PostgreSQL tables and pushes the initial referral to the bridge. Plan: [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md), issue 119 | server, bridge, data | High |
-| 4.2 | The bridge writes the referral out as ODE FHIR | `ode-360x-adapter` | Medium |
-| 4.3 | Diagnosis mapping in the bridge, linked to a stub of an ADA product | `ode-360x-adapter` | Medium |
+| 4.0 | Correct the bridge's messages to the 360X specification, and make its automated build fail when a test fails | `ode-360x-adapter` | Medium |
+| 4.1 | The server plays a non-FHIR EHR with its own PostgreSQL tables and pushes the initial referral to the bridge as a 360X package (XDM). Plan: [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md), issue 119 | server, bridge, data | High |
+| 4.2 | The bridge reads the package and writes the referral out as ODE FHIR. It keeps the original note and loses nothing, including when the note is semi-structured | `ode-360x-adapter` | High |
+| 4.3 | Diagnosis mapping in the bridge, linked to a stub of an ADA product | `ode-360x-adapter` | Medium. Proposed: move to a later sprint |
 
 **Done when:** the initial referral is pushed to the bridge and comes out as ODE FHIR that
-validates against the guide.
+validates against the guide, once from coded data and once from a semi-structured note.
 
-**Needs the owner first:**
+**Needs the owner first:** see "Decisions needed from the owner" in
+[`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md). The first is the end of the definition of
+done: the sentence was cut off at "initial referral can be pushed to ODE-360x bridge using …".
 
-- The end of the definition of done. The owner's sentence was cut off at "initial referral can be
-  pushed to ODE-360x bridge using …".
-- What the ADA product stub accepts and returns.
-
-**Known limit:** billing rail, linkage and coverage do not travel in 360X. They exist on the FHIR
-side only.
+**Known limit:** billing rail and linkage have no place in 360X. They exist on the FHIR side only.
+Coverage can travel in 360X.
 
 ### 5a. After the four sprints: the claims translator
 
