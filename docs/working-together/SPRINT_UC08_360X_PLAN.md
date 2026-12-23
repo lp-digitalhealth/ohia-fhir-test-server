@@ -83,20 +83,74 @@ Done when:
 | Bridge, output | FHIR backends: `ohia-test-server`, `generic-r4`, `onyx`, `medplum`. None writes a file | `python/ode_adapter/plugins/fhir/` |
 | The guide | Built. 0 errors with HL7's template. It has the referral, Task and document profiles this plan needs | `ode-ig` |
 
+## Pre-sprint 4: the business messages
+
+Added by the owner, 2026-12-23. It runs before sprint 4 and changes only `ohia-test-data`.
+
+**Goal:** a realistic set of 360X messages for the kidney use case, built from published examples and not from our own bridge's documents. Sprint 4 is then tested against them.
+
+### The messages
+
+Dates and facts come from the UC08A narrative. All people are synthetic.
+
+| # | Message | 360X | When | Content |
+|---|---|---|---|---|
+| M1 | Referral request, coded | PCC-55 | 2027-02-02 11:00 | `OMG^O19` order and a C-CDA Referral Note with coded problems and allergies |
+| M2 | The same request, semi-structured | PCC-55 | same | The same facts in a C-CDA whose sections hold text only |
+| M3 | The same request, unstructured | Not standard 360X | same | The order with (a) one block of text inside a C-CDA, (b) a PDF inside a C-CDA, (c) a plain text letter |
+| M4 | Accept | PCC-55 | 2027-02-02 11:30 | `OSU^O51` |
+| M5 | Appointment booked | PCC-60 | 2027-02-02 11:30 | `SIU^S12` for the 2027-02-04 visit |
+| M6 | Interim result | PCC-59 | 2027-02-04 | `OSU^O51` and a C-CDA Consultation Note: the findings, the treatment plan, and the dentist's questions |
+| M7 | Outcome | PCC-57 | 2027-03-16 | `OSU^O51` and a C-CDA Consultation Note: treatment complete, no active oral infection |
+| M8 | Variants, one each | PCC-55, 56, 58, 60, 61 | | Decline; decline after accepting; reschedule; appointment cancelled; no-show; cancel request and its confirmation |
+
+Each message is delivered as an XDM package and as its separate parts, so that a person can read it. M3(c) has no package form in 360X; it is an order with a letter beside it.
+
+### Work
+
+| ID | Task | Done when |
+|---|---|---|
+| P1 | Record the sources used, what was taken from each, and its licence | A sources page in the folder |
+| P2 | Read the full HL7 v2 field definitions, the XDM profile and the C-CDA Referral Note and Consultation Note rules | Each field in the messages has a stated rule |
+| P3 | Write M1 to M3 (was A1, A2, A2b) | See "Checks" |
+| P4 | Write M4 to M8 | See "Checks" |
+| P5 | Correct the UC01 sample (was A2c) and the UC08 wording (was A4) | The same checks pass; "clearance" is not used |
+| P6 | A check script that runs in the repository's automated build | It fails on a deliberately broken copy of each kind of file |
+
+**Checks:** the C-CDA files pass HL7's C-CDA validation; the v2 messages carry the fields and codes in "What 360X requires"; the packages open, and their metadata matches the files in size, hash, patient and referral id; the facts are the same in M1, M2 and M3, and match the narrative and the FHIR fixtures.
+
+### What was found on the internet (2026-12-23)
+
+| Source | What it gives | Limit |
+|---|---|---|
+| [360X implementation guide](https://oncprojectracking.healthit.gov/wiki/display/TechLab360X/360X+Implementation+Guide) | Sample HL7 v2 messages | Samples of the messages only, no clinical documents |
+| The `ACCEPT_XDM.zip` package attached to that project's [Transaction Contents](https://oncprojectracking.healthit.gov/wiki/spaces/TechLab360X/pages/19267890/Transaction+Contents) page | The only real 360X package found: folder layout and metadata | Its HL7 message is an empty file. The metadata holds placeholders and names an older message type (`O41`). A pattern for the layout, not a file to copy |
+| [HL7 C-CDA examples](https://github.com/HL7/C-CDA-Examples) | A complete Referral Note (17 sections) and Consultation Note; unstructured documents holding plain text and PDF; a referral request and its closing | The repository carries a CC0 licence; its README also points to HL7's intellectual property policy. No kidney or dental content |
+| [OHSU transplant dental form](https://wwwstg.ohsu.edu/sites/default/files/2023-06/Liver%20Transplant%20Dental%20Clearance%20Website.pdf) | What a transplant program asks a dentist: active infection, recommended treatment, oral cancer screening, bleeding precautions | Liver, not kidney. Used for the questions only; the text is not copied |
+| [NIDDK nephrology referral form](https://www.niddk.nih.gov/-/media/Files/Health-Information/Health-Professionals/Kidney-Disease/Nephrology_Referral_Form_508.pdf) | How a kidney referral is laid out in text: labelled fields, with medications as a list or attachment | A referral to a nephrologist, not from one |
+
+No published 360X message for a dental referral was found, and no real nephrology letter to a dentist. The clinical content must therefore be written, and a clinician should review it.
+
+### Decisions for the owner
+
+| # | Question | Suggestion |
+|---|---|---|
+| 1 | Does the referral note list medications? The narrative leaves them out: they reach the dentist later, from the patient's app and the plan | Yes. A kidney practice's note normally lists them, and the patient takes blood thinners. This changes the narrative |
+| 2 | Who reviews the clinical content | A nephrologist and a dentist named by the owner, before the set is called final |
+| 3 | The dentist's questions in M6. 360X has no message for asking or answering a clinical question | Put the questions in the interim note as text. The answer stays outside 360X |
+
+No CDT codes are used. The dentist's findings and treatment are sent as text with tooth numbers.
+
 ## Work, by repository
 
 ### A. `ohia-test-data`: the non-FHIR source data
 
 | ID | Task | Done when |
 |---|---|---|
-| A1 | A folder for 360X-format data, per use case and interaction. Proposed: `2026-CMS-Connectathon/360x/uc08-kidney/interaction-02/`. **OPEN:** the folder name, and whether the existing `hl7v2/` folder moves under it | The folder and a README that says what each file is |
-| A2 | The referral request (PCC-55) for UC08A interaction 2 in each format: the HL7 v2 `OMG^O19` message; the C-CDA Referral Note; the bridge's JSON envelope that wraps both; and the IHE XDM package (ZIP) | The v2 message follows "What 360X requires"; the ZIP opens with a standard XDM reader; each file parses with a standard parser for its format; the values match the UC08A narrative and the existing FHIR fixtures (same patient, referral id `REF-2027-008`, diagnoses, allergies, coverage) |
-| A2b | The same referral a second time as a **semi-structured note**: sections with text only. **OPEN:** a de-identified example, or a description of the layout, from the owner | The two versions say the same clinical facts |
-| A2c | Correct the UC01 `OMG^O19` sample and the crosswalk summary to 360X | They match "What 360X requires" |
+| A1, A2, A2b, A2c | Moved to pre-sprint 4 | See there |
 | A3 | The EHR's own records as plain data files (patient, coverage, problems, allergies, clinician, practice, visit, referral order, note) for the server to load into its tables. Proposed: one JSON file per table | The server's seed step loads them (B2) |
-| A4 | UC08 wording: the request is for an oral evaluation; the answer is a report of findings, including "no findings", as in the guide's `ODEOralEvaluationReport`. The word "clearance" is not used | Narrative, fixtures and the new files use this wording |
 
-"All supported formats" (definition of done, item 1) is read as the formats in A2 and A2b. The XDM package is **in** the sprint: without it the exchange is not 360X.
+"All supported formats" (definition of done, item 1) is read as M1 to M3 of the pre-sprint.
 
 ### B. `ohia-fhir-test-server`: the EHR seat
 
@@ -104,7 +158,7 @@ Done when:
 |---|---|---|
 | B1 | A database for the EHR seat: a separate schema (`ehr`) in the existing PostgreSQL, created by versioned migrations; the facade gets a database connection. Tables for patient, coverage, problem, allergy, clinician, practice, visit, referral order, document, and outbound message (what was built, where it was sent, the answer). No FHIR resources are stored in it. **OPEN:** same PostgreSQL instance with its own schema and user (proposed), or a second instance | A fresh install creates the schema; HAPI's database is untouched; the unit tests run against a real PostgreSQL in the build |
 | B2 | Seed step: `POST /ode/admin/seed-ehr?useCase=uc08` loads A3 from a pinned commit of the data repository | The tables hold Angela Brooks's record; a second call changes nothing |
-| B3 | Message builder: builds the PCC-55 referral request (the `OMG^O19` message and the C-CDA Referral Note, in an XDM package) **from the tables**, not from a stored file | The built message equals the reference files in A2, apart from message ids and timestamps |
+| B3 | Message builder: builds the PCC-55 referral request (the `OMG^O19` message and the C-CDA Referral Note, in an XDM package) **from the tables**, not from a stored file | The built message equals the reference files in M1, apart from message ids and timestamps |
 | B4 | Push interface: `POST /ode/ehr/referrals/{id}/push` sends the built message to a registered bridge address and records the answer. Preview without sending, as the Referring practice workspace already offers for FHIR. The same safety rules as `/ode/send` (https, public address, registered target only) | A push to a bridge returns the bridge's answer; the outbound-message table shows it |
 | B5 | A "Medical practice (EHR)" view on the page: the referral worklist, the record the message is built from, the built message, Push and Preview. Own look, as for the other role views | A person can push the UC08 referral from the page |
 | B6 | The build starts a bridge beside the server and runs the push end to end | The `Build and test` workflow fails if the push or the conversion breaks |
@@ -117,8 +171,8 @@ Done when:
 | C0 | Make the automated build fail when a test fails. Do this first | A broken test turns the build red |
 | C0b | Correct the HL7 v2 messages and the state mapping to "What 360X requires", including reschedule, appointment cancellation and cancellation confirmation. Correct `transactions.md` and the crosswalk with it. A cancellation request must not cancel the referral by itself; in ODE it is the guide's cancellation Task | The implementation guide's sample messages are tests: each is read correctly, and the bridge's own messages carry the required fields |
 | C1 | Accept the server's push at `POST /360x/inbound`. Add authentication to that endpoint (it has none). **OPEN:** shared token, as the server uses today, or signed client assertions | An unauthenticated push is refused |
-| C2 | The `xdm-zip` codec: read a real XDM package into the envelope, and write one | The XDM file from A2 converts to the same Bundle as the JSON envelope |
-| C2b | **Never lose the note.** Always attach the original document to the ODE referral (`ODEReferralDocumentReference`), whatever its format. Carry text-only problems, medications and allergies as text, marked as not coded. Never guess a code. List what was not coded | A2b converts with every clinical fact present as text, the original attached, and no invented code |
+| C2 | The `xdm-zip` codec: read a real XDM package into the envelope, and write one | The XDM file from M1 converts to the same Bundle as the JSON envelope |
+| C2b | **Never lose the note.** Always attach the original document to the ODE referral (`ODEReferralDocumentReference`), whatever its format. Carry text-only problems, medications and allergies as text, marked as not coded. Never guess a code. List what was not coded | M2 converts with every clinical fact present as text, the original attached, and no invented code |
 | C2c | Accept an unstructured body or a plain text note when a referral order comes with it, and record that it is not standard 360X | Neither fails and neither loses text |
 | C3 | A file backend: a new `FhirBackend` plugin that writes the ODE transaction Bundle to a directory as one JSON file per referral, instead of calling a server | A push produces one file, named by referral id |
 | C4 | Mapping to the redesigned guide: the output declares the redesigned profiles (medical-to-dental referral, referral Task), carries the referral id on both, and gives the requested service as text where 360X carries no code. Coverage is carried across when the sender includes it. Billing rail and linkage have no place in 360X; the output notes that and does not invent them | The file validates against the redesigned `ode-ig` package with the HL7 validator, in the bridge's build |
@@ -133,8 +187,9 @@ Met. C4 validates against the package built from `ode-ig`.
 
 | Slice | Contains | Result |
 |---|---|---|
-| 1 | C0, C0b, A2c | The bridge's messages follow 360X, checked against the published samples |
-| 2 | A1, A2, A2b, A3, A4 | The kidney referral exists as a 360X package, coded and semi-structured |
+| Pre-sprint | P1 to P6 | The kidney messages exist, realistic and checked |
+| 1 | C0, C0b | The bridge's messages follow 360X, checked against the pre-sprint's messages and the published samples |
+| 2 | A3 | The practice's own records exist as data files |
 | 3 | C2, C2b, C2c, C3, C4 | The bridge turns both packages into files that validate against the guide, and loses nothing |
 | 4 | B1, B2 | **Done-when 1:** the data is loaded in the server |
 | 5 | B3, B4, B5, C1, B6 | **Done-when 2:** the referral is pushed from the server and the file appears |
@@ -151,7 +206,7 @@ Met. C4 validates against the package built from `ode-ig`.
 | # | Question | Suggestion |
 |---|---|---|
 | 1 | What the initial referral is pushed "using" (the unfinished sentence in the definition of done) | A 360X package (XDM), from a button on the server's page |
-| 2 | An example of the semi-structured note | De-identified, or a description of its layout |
+| 2 | An example of the semi-structured note | Not required: the pre-sprint writes one (M2). A de-identified real one would still be better |
 | 3 | Leave out Direct secure email | Yes |
 | 4 | What the ADA product takes in and returns (C5) | Move C5 to a later sprint |
 | 5 | Which bridge languages are in scope | Python only |

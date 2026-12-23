@@ -164,6 +164,16 @@ against the built package.
 
 **Still needed from the owner:** a copy of ANSI/ADA 1084 (3.7).
 
+### Pre-sprint 4: realistic 360X messages
+
+**Goal:** the kidney use case's messages exist before anything is built to read them (owner,
+2026-12-23). They are built from published examples: request (coded, semi-structured and
+unstructured), accept, appointment, interim result, outcome, and the variants. Only
+`ohia-test-data` changes. Plan: [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md).
+
+**Done when:** every message passes its checks in the automated build, and a clinician has the
+content for review.
+
 ### Sprint 4: the kidney use case as a 360X exchange, and the bridge
 
 **Goal:** UC08 (the dental examination before a kidney transplant) runs end to end with a
