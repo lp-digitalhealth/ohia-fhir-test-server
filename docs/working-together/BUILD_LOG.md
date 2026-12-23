@@ -2,6 +2,10 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## ARex signature wording (`facade/`; 2026-12-23)
+- The `SIGNATURE_NOT_VERIFIED` finding no longer says that the ARex draft defines no canonical form. It does (FHIR Canonical JSON). The server still does not check signatures (issue 139). The finding code is unchanged.
+- **Checked:** see the pull request.
+
 ## Data pins on the data that names the guide's new profiles (data pins; 2026-12-23)
 - **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `cb98d32` (that repository's pull request 75). No server code changes.
 - **Checked:** see the pull request.

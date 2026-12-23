@@ -1,14 +1,14 @@
 # Current state
 
-What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-22.**
+What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-23.**
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
 ## Where things stand
 
-**What is live on the VM:** as last recorded (2026-12-02), only the build as of pull request 50 (early Sprint 1: Developer, Receiving practice, Dental plan notices, Physician and Family replay, Provider Access, the UC07 sample button). No rollout has been recorded since. Everything listed under "Merged to `main`, not deployed" below **has never run on the VM**.
+**What is live on the VM:** the build of pull request 138. The owner updated it on 2026-12-23 and reported that five tester cases passed on it: `baseline`, `patient-access`, `payer-notice`, `hie-referral` and `closing-loop`. `arex-callback` was not run. Statements further down that something was "not deployed" or not checked "on the VM" date from before this update.
 
-**Merged to `main`, not deployed:** Sprint 1 from "slice 3 (second part)" onward and all of Sprint 2 (the HIE seat, the plan routes, the role workspaces, UC03 interaction 3), attachment handling, the fix for use cases overwriting each other, the automated build (2026-12-09), the read-only patient-data base and the data pins that carry the `ClinicalImpression` repair (2026-12-17). Each has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
+**Merged to `main`, not deployed:** the data pins on test data commit `cb98d32` (pull request 144, 2026-12-23). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 **VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
 
@@ -22,7 +22,7 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 **Owner decisions since 2026-11-30, in one place:** D1110 stays on Joe's recall visits. UC07 sends the guardian no notifications. Joe has asthma (fluticasone, montelukast, albuterol rescue inhaler), carried on the referral. Eligibility in UC07 interaction 3 is kept as FHIR records with synthetic amounts and limits. BeneCare and Gainwell are separate parties: BeneCare assigns, Gainwell approves. De-identified, openly licensed research radiographs marked "SAMPLE" may be used. Dentists do not assign diagnosis codes (2026-12-17; recorded in the data repository's `CLAUDE.md`, conversion of the older files is `ohia-test-data` issue 61).
 
 **Waiting on the owner:**
-- Roll out to the VM (steps in [`../setup-and-operations/TOUR_OF_THE_PAGE.md`](../setup-and-operations/TOUR_OF_THE_PAGE.md) and [`../../deploy/README.md`](../../deploy/README.md); recreate Caddy for `/hie`, `/payer/*` and the payer routes; reseed UC07 afterwards).
+- Update the VM to the newest build ([`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md)).
 - Confirm what "BeneCare does the assignment" means: assigning the request to Gainwell (built) or assigning the member to a dentist (not built).
 - Review the Story screen's "Without the exchange" column, written by the assistant.
 - UC03: where each summary's recipient should be recorded in the data; whether Connie should send each recipient only its own summary; where the two doctors' views should live.
