@@ -60,11 +60,16 @@ public class SeedService {
     }
 
     public SeedResult seed(UseCase useCase) {
+        return seed(useCase, null);
+    }
+
+    /** Loads the pinned commit, or {@code ref} when it is not null (the newest commit, see DataVersion). */
+    public SeedResult seed(UseCase useCase, String version) {
         if (useCase == UseCase.UC03) {
             throw new BadDataException("UC03 is not loaded as a package. Use POST /ode/admin/route-sample?useCase=uc03 to send its referral through the HIE seat.");
         }
         FacadeProperties.Seed s = props.seed();
-        String ref = useCase == UseCase.UC04A && useCases.uc04a().dataRef() != null && !useCases.uc04a().dataRef().isBlank()
+        String ref = version != null ? version : useCase == UseCase.UC04A && useCases.uc04a().dataRef() != null && !useCases.uc04a().dataRef().isBlank()
                 ? useCases.uc04a().dataRef() : s.dataRef();
         String path = useCase == UseCase.UC04A ? useCases.uc04a().packagePath() : s.packagePath();
         String base = strip(s.dataBaseUrl()) + "/" + ref + "/" + strip(path);

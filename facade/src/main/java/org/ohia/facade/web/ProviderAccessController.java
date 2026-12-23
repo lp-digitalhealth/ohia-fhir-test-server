@@ -19,6 +19,7 @@ import org.ohia.facade.patientaccess.PatientAccessSearch;
 import org.ohia.facade.provideraccess.ProviderAccessRules;
 import org.ohia.facade.provideraccess.ProviderAccessSeedService;
 import org.ohia.facade.provideraccess.ProviderAccessStore;
+import org.ohia.facade.seed.DataVersion;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -49,13 +51,15 @@ public class ProviderAccessController {
 
     private final ProviderAccessStore store;
     private final ProviderAccessSeedService seedService;
+    private final DataVersion dataVersion;
     private final ObjectMapper mapper;
     private final String publicBase;
     private final String statement;
 
-    public ProviderAccessController(ProviderAccessStore store, ProviderAccessSeedService seedService, ObjectMapper mapper, FacadeProperties props) {
+    public ProviderAccessController(ProviderAccessStore store, ProviderAccessSeedService seedService, DataVersion dataVersion, ObjectMapper mapper, FacadeProperties props) {
         this.store = store;
         this.seedService = seedService;
+        this.dataVersion = dataVersion;
         this.mapper = mapper;
         String root = props.publicBaseUrl().replaceAll("/+$", "");
         this.publicBase = root + BASE;
@@ -173,10 +177,10 @@ public class ProviderAccessController {
         }).toList();
     }
 
-    /** Organizer only (shared token, under /ode/**): load or reload the plan's Provider Access data from the pinned data commit. */
+    /** Organizer only (shared token, under /ode/**): load or reload the plan's Provider Access data from the pinned data commit, or the newest with data=latest. */
     @PostMapping("/ode/admin/seed-provider-access")
-    public ProviderAccessSeedService.SeedResult seed() {
-        return seedService.seed();
+    public ProviderAccessSeedService.SeedResult seed(@RequestParam(required = false) String data) {
+        return seedService.seed(dataVersion.choose(data));
     }
 
     @ExceptionHandler(PatientAccessSearch.BadSearch.class)

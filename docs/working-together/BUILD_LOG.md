@@ -2,6 +2,9 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Load the newest test data on request (`facade/`, `deploy/`; 2026-12-23)
+- `POST /ode/admin/seed*` takes `data=latest`: the newest commit on the `main` branch of `ohia-test-data`, looked up by the server. The pin stays the default, and no other version can be named. `deploy/load_data.sh [latest]` loads all seven sets.
+
 ## The HL7 guide addresses and status codes (`facade/`, data pins; 2026-12-22)
 - **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `1b63601` (that repository's pull request 72). Update steps for a running server: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md).
 - **Changed behaviour:** the EOB loader no longer requires the `ode-dental-claim` profile (the guide has none) and the CapabilityStatement no longer declares it.

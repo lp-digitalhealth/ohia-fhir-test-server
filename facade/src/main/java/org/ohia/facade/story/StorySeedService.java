@@ -39,7 +39,9 @@ public class StorySeedService {
         this.clock = clock;
     }
 
-    public SeedResult seedUc03() {
+    /** Loads the pinned commit, or {@code ref} when it is not null (the newest commit, see DataVersion). */
+    public SeedResult seedUc03(String ref) {
+        String version = ref == null ? props.dataRef() : ref;
         if (props.uc03Steps().isEmpty()) {
             throw new BadDataException("No UC03 story files are configured (facade.story.uc03-steps).");
         }
@@ -47,7 +49,7 @@ public class StorySeedService {
         List<Integer> entries = new ArrayList<>();
         int previous = 0;
         for (String path : props.uc03Steps()) {
-            byte[] bytes = fetcher.fetch(strip(props.dataBaseUrl()) + "/" + props.dataRef() + "/" + strip(path), MAX_BYTES);
+            byte[] bytes = fetcher.fetch(strip(props.dataBaseUrl()) + "/" + version + "/" + strip(path), MAX_BYTES);
             JsonNode bundle;
             try {
                 bundle = mapper.readTree(bytes);
@@ -72,8 +74,8 @@ public class StorySeedService {
             steps.add(bytes);
             entries.add(previous);
         }
-        store.replace(UC03, props.dataRef(), steps, entries, clock.instant());
-        return new SeedResult(UC03, props.dataRef(), entries);
+        store.replace(UC03, version, steps, entries, clock.instant());
+        return new SeedResult(UC03, version, entries);
     }
 
     private static String strip(String s) {

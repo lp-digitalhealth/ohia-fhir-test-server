@@ -229,6 +229,8 @@ An example, with `$BASE` and `$TOKEN` set as in section 6:
 curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/ode/admin/seed?useCase=uc07"
 ```
 
+To load all seven sets at once and see which failed, run `./load_data.sh` from `deploy/`. To try the newest data on the `main` branch of `ohia-test-data` before pinning it, run `./load_data.sh latest`, then `./load_data.sh` to go back. The seven `seed` calls take the same choice as `data=latest`; the server looks up the newest commit itself (it needs outbound HTTPS to `api.github.com` for this) and names it in the reply. The other calls in the table always use their pin.
+
 Each loader checks the whole set first and changes nothing if anything is wrong (for example a digest that does not match), and is safe to run again.
 
 **Pins.** Each data source is pinned to one commit of `ohia-test-data` in [`../facade/src/main/resources/application.yml`](../facade/src/main/resources/application.yml), never to a branch, so the data cannot change underneath you. To load newer data, change the `data-ref` for that source and rebuild the facade (`docker compose build facade && docker compose up -d`). The `FACADE_*_DATA_REF` environment variables named in that file exist, but `docker-compose.yml` does not pass them to the container; add them under the facade's `environment:` if you want to override a pin without editing the file. Bump a pin deliberately: the facade's tests carry copies of the data.

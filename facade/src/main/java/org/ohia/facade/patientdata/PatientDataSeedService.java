@@ -48,13 +48,15 @@ public class PatientDataSeedService {
         this.clock = clock;
     }
 
-    public SeedResult seed() {
+    /** Loads the pinned commit, or {@code ref} when it is not null (the newest commit, see DataVersion). */
+    public SeedResult seed(String ref) {
+        String version = ref == null ? props.dataRef() : ref;
         if (props.files().isEmpty()) {
             throw new BadDataException("No patient-data files are configured (facade.patient-data.files).");
         }
         List<JsonNode> resources = new ArrayList<>();
         for (String path : props.files()) {
-            String url = strip(props.dataBaseUrl()) + "/" + props.dataRef() + "/" + strip(path);
+            String url = strip(props.dataBaseUrl()) + "/" + version + "/" + strip(path);
             JsonNode bundle = parse(fetcher.fetch(url, MAX_BYTES), path);
             if (!"Bundle".equals(bundle.path("resourceType").asText())) {
                 throw new BadDataException(path + " is not a Bundle.");
@@ -66,10 +68,10 @@ public class PatientDataSeedService {
             }
         }
         checkSet(resources);
-        store.replace(props.dataRef(), resources, clock.instant());
+        store.replace(version, resources, clock.instant());
         Map<String, Integer> counts = new TreeMap<>();
         resources.forEach(r -> counts.merge(r.get("resourceType").asText(), 1, Integer::sum));
-        return new SeedResult(props.dataRef(), resources.size(), counts);
+        return new SeedResult(version, resources.size(), counts);
     }
 
     private JsonNode parse(byte[] bytes, String path) {

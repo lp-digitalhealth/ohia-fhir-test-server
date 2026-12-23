@@ -16,6 +16,7 @@ import org.ohia.facade.config.FacadeProperties;
 import org.ohia.facade.patientdata.PatientDataSearch;
 import org.ohia.facade.patientdata.PatientDataSeedService;
 import org.ohia.facade.patientdata.PatientDataStore;
+import org.ohia.facade.seed.DataVersion;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -43,12 +45,14 @@ public class PatientDataController {
 
     private final PatientDataStore store;
     private final PatientDataSeedService seedService;
+    private final DataVersion dataVersion;
     private final ObjectMapper mapper;
     private final String publicBase;
 
-    public PatientDataController(PatientDataStore store, PatientDataSeedService seedService, ObjectMapper mapper, FacadeProperties props) {
+    public PatientDataController(PatientDataStore store, PatientDataSeedService seedService, DataVersion dataVersion, ObjectMapper mapper, FacadeProperties props) {
         this.store = store;
         this.seedService = seedService;
+        this.dataVersion = dataVersion;
         this.mapper = mapper;
         this.publicBase = props.publicBaseUrl().replaceAll("/+$", "") + BASE;
     }
@@ -128,10 +132,10 @@ public class PatientDataController {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
 
-    /** Organizer only (shared token, under /ode/**): load or reload the patient charts from the pinned data commit. */
+    /** Organizer only (shared token, under /ode/**): load or reload the patient charts from the pinned data commit, or the newest with data=latest. */
     @PostMapping("/ode/admin/seed-patient-data")
-    public PatientDataSeedService.SeedResult seed() {
-        return seedService.seed();
+    public PatientDataSeedService.SeedResult seed(@RequestParam(required = false) String data) {
+        return seedService.seed(dataVersion.choose(data));
     }
 
     @ExceptionHandler(PatientDataSearch.BadSearch.class)

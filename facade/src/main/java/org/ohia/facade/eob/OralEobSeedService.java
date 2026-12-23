@@ -48,14 +48,16 @@ public class OralEobSeedService {
         this.clock = clock;
     }
 
-    public SeedResult seed() {
+    /** Loads the pinned commit, or {@code ref} when it is not null (the newest commit, see DataVersion). */
+    public SeedResult seed(String ref) {
+        String version = ref == null ? props.dataRef() : ref;
         if (props.files().isEmpty()) {
             throw new BadDataException("No oral EOB files are configured (facade.eob.files).");
         }
         List<JsonNode> resources = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (String path : props.files()) {
-            String url = strip(props.dataBaseUrl()) + "/" + props.dataRef() + "/" + strip(path);
+            String url = strip(props.dataBaseUrl()) + "/" + version + "/" + strip(path);
             JsonNode resource = parse(fetcher.fetch(url, MAX_BYTES), path);
             validate(resource, path);
             if (!ids.add(resource.get("id").asText())) {
@@ -63,8 +65,8 @@ public class OralEobSeedService {
             }
             resources.add(resource);
         }
-        store.replace(props.dataRef(), resources, clock.instant());
-        return new SeedResult(props.dataRef(), resources.size(), resources.stream().map(r -> r.get("id").asText()).toList());
+        store.replace(version, resources, clock.instant());
+        return new SeedResult(version, resources.size(), resources.stream().map(r -> r.get("id").asText()).toList());
     }
 
     private JsonNode parse(byte[] bytes, String path) {
