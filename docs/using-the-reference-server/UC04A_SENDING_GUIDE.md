@@ -111,7 +111,7 @@ Each finding has a code, a spec reference where one exists, and a sentence. The 
 
 | Code | Meaning |
 |---|---|
-| `SIGNATURE_PLACEHOLDER` / `SIGNATURE_NOT_VERIFIED` | **The manifest signature is not verified** (arex-8): the draft does not define the canonical form, the key source or the trust anchor. A placeholder, empty or non-JWS signature is named; a present one is reported as not verified. Expected while ARex is a draft. |
+| `SIGNATURE_PLACEHOLDER` / `SIGNATURE_NOT_VERIFIED` | **The manifest signature is not verified** (arex-8): this server does not check signatures yet. The draft defines the signing form (FHIR Canonical JSON); the key source is not settled. A placeholder, empty or non-JWS signature is named; a present one is reported as not verified. Expected while ARex is a draft. |
 | `MANIFEST_EXPIRED_PER_PAYLOAD` | The embedded expiry has passed (arex-26). The pull is still tried; you decide. |
 | `MANIFEST_EXPIRY_UNREADABLE`, `MANIFEST_EXPIRY_MISSING` | No usable `arex-expires`. |
 | `REQUESTING_ORG_MISMATCH` | The manifest's requesting organization is not the one this server plays (`Organization/org-barton-springs-dental` for UC04a). |

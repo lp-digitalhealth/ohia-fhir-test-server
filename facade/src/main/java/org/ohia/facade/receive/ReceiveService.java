@@ -415,9 +415,9 @@ public class ReceiveService {
     }
 
     /**
-     * arex-8 says a consumer shall verify the manifest signature. We do NOT: the draft does not define
-     * the canonical form, the key source or the trust anchor. So we say exactly what we saw and never
-     * skip it silently.
+     * arex-8 says a consumer shall verify the manifest signature. We do NOT yet. The draft
+     * defines the signing form (FHIR Canonical JSON, arex-5); the key source is not settled. So we say
+     * exactly what we saw and never skip it silently.
      */
     private ArexClient.Finding signatureFinding(JsonNode manifest, List<JsonNode> resources, String who) {
         String target = "List/" + manifest.path("id").asText();
@@ -445,7 +445,7 @@ public class ReceiveService {
                         who + "The manifest's Provenance signature is empty, a placeholder or not a compact JWS, so it cannot be verified.");
             }
             return new ArexClient.Finding("SIGNATURE_NOT_VERIFIED", "arex-8",
-                    who + "A signature is present but was not verified: the draft does not define the canonical form, the key source or the trust anchor.");
+                    who + "A signature is present but was not verified: this server does not check manifest signatures yet. The draft defines the signing form (FHIR Canonical JSON); the key source is not settled.");
         }
         return new ArexClient.Finding("SIGNATURE_NOT_VERIFIED", "arex-5, arex-8", who + "No ARex Provenance with a signature targets the manifest.");
     }

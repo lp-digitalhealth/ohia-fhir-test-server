@@ -2,7 +2,7 @@
 
 For the **organizer**. Run these on the server (your cloud VM), in order, in one terminal session. Each block can be pasted as it is: the server's address and token are read from `deploy/.env`, so there is nothing to type in.
 
-**Before you start:** the sprint 2 pull requests for `ohia-test-data`, `ohia-facade-tester` and `ohia-fhir-test-server` must be merged.
+**Before you start:** the pull requests you want for `ohia-test-data`, `ohia-facade-tester` and `ohia-fhir-test-server` must be merged. The server takes what is on `main`.
 
 `arex-callback` is left out: it needs a public receiver.
 

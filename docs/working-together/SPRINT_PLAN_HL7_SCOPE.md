@@ -1,6 +1,6 @@
 # Sprint plan: from a working guide to the HL7-approved scope
 
-Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprint 2 merged (2026-12-22); sprints 3 and 4 not started, except that the HL7-template errors of item 3.10 are already at zero.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
+Written 2026-12-22. Status: **sprint 1 merged (2026-12-22); sprint 2 merged (2026-12-22); sprint 3: the work in scope is done (2026-12-23), see its table; sprint 4 not started.** Section 2 describes the state before sprint 1. It covers all six OHIA repositories, and lives here because this repository
 holds the working documents.
 
 Read this with no other context. If a statement here disagrees with the code, the code is right
@@ -133,10 +133,10 @@ data repairs had never been merged. Expect something similar on the other pins.
   swap to a number from HL7) and one renamed title.
 - The `ode-dental-claim` profile does not exist in the guide. The data and the server no longer
   declare or require it.
-- The guide defines neither the subscription topic `ode-referral-status` nor the profile
-  `ode-referral-documentreference`. Both use the guide address now; sprint 3 defines them.
+- When sprint 2 ended, the guide defined neither the subscription topic `ode-referral-status` nor the profile
+  `ode-referral-documentreference`. Sprint 3 defined both.
 - The bridge also stamps `ode-dental-procedure` and `ode-perio-observation`, which the guide does
-  not define. They stay at the old address. Sprint 3 to decide.
+  not define. Decided in sprint 3: the bridge stops naming them.
 
 **Merge order:** `ode-ig`, test data (merge commit), tester, server, translator, bridge.
 
@@ -146,23 +146,23 @@ data repairs had never been merged. Expect something similar on the other pins.
 
 **Goal:** the guide covers what HL7 approved, with 0 errors under HL7's template.
 
-| # | Work | Complexity |
+| # | Work | Result |
 |---|---|---|
-| 3.1 | Bring across from HL7's version: the referral document and intraoral photo profiles, the Encounter and Observation profiles, the `referral-id` search parameter. Each needs at least one example | High |
-| 3.2 | Rewrite the use-case pages (UC01 to UC05) for the guide. HL7's versions list CDT codes and use "clearance"; ours must do neither | Medium |
-| 3.3 | Keep our decisions where the two versions differ (section 3). Decide whether to keep HL7's `$append-interim` operation | Low (a decision) |
-| 3.4 | Add insurance (Coverage) to the referral, and prior-authorization or predetermination **information**. Not submission | Medium |
-| 3.5 | Notifications by FHIR Subscriptions: the requirement in the guide | Medium |
-| 3.6 | The same in the reference server | High; may become its own sprint |
-| 3.7 | Map the data elements to ANSI/ADA Standard 1084 | Medium; blocked until a copy is available |
-| 3.8 | A consent considerations page; a stated reason for each place the guide departs from US Core | Low |
-| 3.9 | Add Da Vinci CDex as a dependency for attachments, as the scope statement asks | Medium |
-| 3.10 | Bring the HL7-template error count to zero; re-validate the test data | Medium to high |
+| 3.1 | Document, intraoral photo, Encounter and Observation profiles, each with an example; the `referral-id` search parameter | Done |
+| 3.2 | Use-case pages UC01 to UC05, with no CDT codes and without the word "clearance" | Done |
+| 3.3 | HL7's `$append-interim` operation | Decided: not kept. Interim results return in `Task.output` |
+| 3.4 | Insurance and prior-authorization **information** on the referral. Not submission | Done. Optional; a receiver must not reject a referral over it |
+| 3.5 | Notifications by FHIR Subscriptions: the requirement and topic in the guide | Done |
+| 3.6 | The same in the reference server | Decided: a separate sprint |
+| 3.7 | Map the data elements to ANSI/ADA Standard 1084 | Waiting for a copy of the standard |
+| 3.8 | Consent page; reasons for departing from US Core | Decided: not needed. The guide uses no consent and does not depart from US Core |
+| 3.9 | Attachments with Da Vinci CDex | Done in the guide: CDex's `$submit-attachment` interface, for a referral. ARex is an option. The server does not offer the operation |
+| 3.10 | 0 errors with HL7's template; test data re-validated | Done |
 
 **Done when:** HL7's template reports 0 errors and 0 broken links, and the test data validates
 against the built package.
 
-**Needs the owner first:** a copy of ANSI/ADA 1084; the consent position; whether 3.6 is in scope.
+**Still needed from the owner:** a copy of ANSI/ADA 1084 (3.7).
 
 ### Sprint 4: the kidney use case as a 360X exchange, and the bridge
 
@@ -239,7 +239,7 @@ Independent of everything: 1.1, 1.4, 1.6 and 4.3. Sprints 3 and 4 do not depend 
 - **Guide build:**
   ```bash
   sushi .
-  java -Xmx4g -jar ../publisher.jar -ig . -trust-template fhir.base.template
+  java -Xmx4g -jar ../publisher.jar -ig . -trust-template hl7.fhir.template
   ```
 - **Server tests:** `mvn test` in `facade/`.
 - **Never in a repository:** server addresses, tokens, real patient data, contact details.

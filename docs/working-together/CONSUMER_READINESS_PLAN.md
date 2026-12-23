@@ -122,7 +122,7 @@ Depends on D2.
 | F2 | Unhappy paths the consumer chooses: plan denies, pends or asks for more; receiver declines a referral; expired or retracted manifest | server, data | M | Each is a named scenario a consumer can trigger |
 | F3 | Referral status over time: accept, schedule, complete, close the loop, as live exchanges (the screens are read-only today) | server | L | A consumer in either seat sees and causes each status change |
 | F4 | Finish the listed "not built" items consumers will meet: the tester sending UC03 records and summaries, later UC04a interactions, a separate signing identity per seat | server, tester | L | Each has a tester case |
-| F5 | ARex manifest signature verification, once the draft says how | server | M | A tampered manifest is a finding |
+| F5 | ARex manifest signature verification. The draft defines the signing form (FHIR Canonical JSON); settle the key source first (issue 139) | server | M | A tampered manifest is a finding |
 | F6 | Decide whether the guide's claims-submission interface and the 360X bridge are in this server's scope (owner decision D5) | — | S | Recorded in `PLAN.md` |
 
 ### G. Self-run tests and reports (E7)
@@ -168,7 +168,7 @@ Dependencies that shape this order:
 | Risk | Effect | What reduces it |
 |---|---|---|
 | The guide stays unpublished or keeps changing shape | No conformance results; consumers build to the server's behaviour instead of the guide | Start D1 now; publish early numbered drafts; make the server say which draft it implements |
-| ARex stays a draft | Signature verification and some error handling cannot be finished | Keep reporting gaps as findings; pin the draft version in the caller docs |
+| ARex stays a draft | The key source for signature verification and some error handling cannot be finished | Keep reporting gaps as findings; pin the draft version in the caller docs |
 | Changing sign-in breaks the partner already connected | Lost trust with the first real integrator | Run both for a published period; tell them first (B5) |
 | One free-tier VM | Outage or reclamation while consumers depend on it | A5 and A6; a restore that has been tried |
 | CDT permission covers OHIA connectathon testing only | Opening the server more widely may exceed it | Settle O8 before M2 is announced |
