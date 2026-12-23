@@ -130,7 +130,7 @@ Then load the data again. An older version may not have `load_data.sh`; if so, u
 
 ## Optional: try the newest test data
 
-Do this to see whether the server still works with test data that is newer than its own version. The server's code does not change.
+GitHub already does this every Monday on a temporary server and opens an issue if it fails (the "Newest test data" workflow). Do it here only to see the newest data on your own server. The server's code does not change.
 
 ```bash
 cd ~/ohia-fhir-test-server/deploy
