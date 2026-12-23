@@ -48,7 +48,7 @@ A sender's note may be semi-structured (owner, 2026-12-23). The specification al
 
 | Form | In 360X? |
 |---|---|
-| C-CDA with sections that hold text and no coded entries | Yes |
+| C-CDA with sections that hold text and no coded entries | Yes, as a Progress Note. A Referral Note must have coded problems, medications and allergies |
 | C-CDA with one unstructured body | No: marked "not to be used" for requests and results |
 | A plain text note, without a C-CDA | No |
 
@@ -87,6 +87,8 @@ Done when:
 
 Added by the owner, 2026-12-23. It runs before sprint 4 and changes only `ohia-test-data`.
 
+**Status:** M1 to M8 and the check are built, in draft: [ohia-test-data#77](https://github.com/lp-digitalhealth/ohia-test-data/pull/77). Not done: the "clearance" wording in the other UC08 files (part of P5), and the clinical review.
+
 **Goal:** a realistic set of 360X messages for the kidney use case, built from published examples and not from our own bridge's documents. Sprint 4 is then tested against them.
 
 ### The messages
@@ -95,8 +97,8 @@ Dates and facts come from the UC08A narrative. All people are synthetic.
 
 | # | Message | 360X | When | Content |
 |---|---|---|---|---|
-| M1 | Referral request, coded | PCC-55 | 2027-02-02 11:00 | `OMG^O19` order and a C-CDA Referral Note with coded problems and allergies |
-| M2 | The same request, semi-structured | PCC-55 | same | The same facts in a C-CDA whose sections hold text only |
+| M1 | Referral request, coded | PCC-55 | 2027-02-02 11:00 | `OMG^O19` order and a C-CDA Referral Note with coded problems, medications and allergies |
+| M2 | The same request, semi-structured | PCC-55 | same | The same facts in a C-CDA Progress Note whose sections hold text only |
 | M3 | The same request, unstructured | Not standard 360X | same | The order with (a) one block of text inside a C-CDA, (b) a PDF inside a C-CDA, (c) a plain text letter |
 | M4 | Accept | PCC-55 | 2027-02-02 11:30 | `OSU^O51` |
 | M5 | Appointment booked | PCC-60 | 2027-02-02 11:30 | `SIU^S12` for the 2027-02-04 visit |
@@ -135,7 +137,7 @@ No published 360X message for a dental referral was found, and no real nephrolog
 
 | # | Question | Suggestion |
 |---|---|---|
-| 1 | Does the referral note list medications? The narrative leaves them out: they reach the dentist later, from the patient's app and the plan | Yes. A kidney practice's note normally lists them, and the patient takes blood thinners. This changes the narrative |
+| 1 | Does the referral note list medications? The narrative leaves them out: they reach the dentist later, from the patient's app and the plan | **Decided 2026-12-23: yes.** The narrative is changed to match |
 | 2 | Who reviews the clinical content | A nephrologist and a dentist named by the owner, before the set is called final |
 | 3 | The dentist's questions in M6. 360X has no message for asking or answering a clinical question | Put the questions in the interim note as text. The answer stays outside 360X |
 
