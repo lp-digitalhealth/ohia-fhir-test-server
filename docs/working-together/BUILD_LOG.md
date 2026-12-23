@@ -2,6 +2,10 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Data pins on the data that names the guide's new profiles (data pins; 2026-12-23)
+- **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `cb98d32` (that repository's pull request 75). No server code changes.
+- **Checked:** see the pull request.
+
 ## Load the newest test data on request (`facade/`, `deploy/`; 2026-12-23)
 - `POST /ode/admin/seed*` takes `data=latest`: the newest commit on the `main` branch of `ohia-test-data`, looked up by the server. The pin stays the default, and no other version can be named. `deploy/load_data.sh [latest]` loads all seven sets. The workflow `latest-data.yml` runs it with the tester cases every Monday and opens an issue on failure.
 
