@@ -63,7 +63,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
-| 3.11 | The audit missed 3.10. It was found by reading an output file line by line | Compare the bridge's output with the note by hand for ten made-up notes, each with facts that are negated, ended or only in a table | Each fault becomes a test |
+| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Partly done** (bridge pull request 27): the reviewer's notes are now tests. Left: the same for the order (HL7 v2) and for the answers going back | Each fault becomes a test |
 
 ### Does the bridge follow HL7's mapping guides?
 
@@ -71,16 +71,16 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 
 | Guide | Version compared | Used today |
 |---|---|---|
-| *C-CDA on FHIR* (the referral note) | 2.0.0, built on US Core 6.1.0 as we are | One of its code tables is built in. The main fields agree with it. Several facts are missing |
+| *C-CDA on FHIR* (the referral note) | 2.0.0, built on US Core 6.1.0 as we are | One of its code tables is built in. Compared for problems, medications and allergies, and followed there. Other sections stay text |
 | *HL7 v2 to FHIR* (the order) | 1.0.0 | Not used. The main fields agree with it, because the FHIR target is obvious |
 
-Work, in this order. The first two rows are clinical and come before everything else in this slice.
+The first rows were clinical, so the owner had them fixed on 2026-12-24, before the sprint.
 
 | # | Finding | Work |
 |---|---|---|
-| 3.12 | **An allergy that the note marks as inactive is shown as active** (bridge issue 26) | Read the status, as the bridge already does for problems |
-| 3.13 | The severity of a reaction, the criticality of an allergy, the instructions and the reason for a drug are dropped, and nothing says so (same issue) | Carry them where the guide says |
-| 3.14 | Who recorded an entry, and the entry's own number, are dropped | Carry them. Add race and ethnicity as the guide says, if the owner agrees |
+| 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
+| 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
+| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
 | 3.15 | Urgency, time of the order and language (3.6) each have a place in the v2 guide: `priority`, `authoredOn`, `communication.language` | Follow it |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | Follow the guide, without creating a fact twice when the note has it too |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |

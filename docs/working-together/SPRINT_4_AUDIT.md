@@ -97,7 +97,7 @@ So no error in this audit came from an oral extension.
 
 **On the same day, a fault that the audit had missed.** A note that said "No allergy to latex", without a code for latex, was given the code for "No known allergy". The text was right; a system that reads only the code would miss the patient's other allergies. It came to light by reading an output file line by line. Fixed in the bridge's pull request [25](https://github.com/lp-digitalhealth/ode-360x-adapter/pull/25).
 
-**Six more facts in a note were lost, without a word about it.** An allergy that the note marks as inactive was shown as active; severity, criticality, a drug's instructions and reason, and who recorded an entry were dropped. The reference messages have none of these, and the audit did not compare the bridge with HL7's mapping guides. Open: bridge issue [26](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/26).
+**Six more facts in a note were lost, without a word about it.** An allergy that the note marks as inactive was shown as active; severity, criticality, a drug's instructions and reason, and who recorded an entry were dropped. The reference messages have none of these, and the audit did not compare the bridge with HL7's mapping guides. Fixed in the bridge's pull request [27](https://github.com/lp-digitalhealth/ode-360x-adapter/pull/27). An independent review of that fix found more wrong readings, some older and some new; all were fixed there, each with a test.
 
 **The .NET and Java bridges** were not part of this audit. A test on the same day showed that neither can be used for 360X; the results are in the plan for sprint 5.
 
