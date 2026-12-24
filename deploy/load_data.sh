@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loads all seven sets of test data and says which failed. From deploy/, after: set -a; . ./.env; set +a
+# Loads all eight sets of test data and says which failed. From deploy/, after: set -a; . ./.env; set +a
 #   ./load_data.sh          the version this release was tested with (the pinned commit)
 #   ./load_data.sh latest   the newest version on the test data's main branch, to see whether it still works
 set -u
@@ -8,7 +8,8 @@ version=${1:-pinned}
 case "$version" in pinned|latest) ;; *) echo "Use: ./load_data.sh [latest]"; exit 2 ;; esac
 reply=$(mktemp); trap 'rm -f "$reply"' EXIT
 failed=0
-for set in "seed?useCase=uc07" "seed?useCase=uc04a" seed-eob seed-patient-data seed-patient-access seed-provider-access seed-story/uc03; do
+# seed-ehr needs EHR_DB_PASSWORD in .env. Without it, that set fails with a message that says so.
+for set in "seed?useCase=uc07" "seed?useCase=uc04a" seed-eob seed-patient-data seed-patient-access seed-provider-access seed-story/uc03 "seed-ehr?useCase=uc08"; do
   case "$set" in *\?*) join='&' ;; *) join='?' ;; esac
   code=$(curl -s -o "$reply" -w '%{http_code}' -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/$set${join}data=$version")
   if [ "$code" = 200 ]; then
@@ -17,4 +18,4 @@ for set in "seed?useCase=uc07" "seed?useCase=uc04a" seed-eob seed-patient-data s
     failed=$((failed + 1)); echo "FAIL $set: $code $(head -c 400 "$reply")"
   fi
 done
-[ "$failed" = 0 ] && echo "All seven sets loaded." || { echo "$failed of 7 sets failed. A set that fails is left as it was."; exit 1; }
+[ "$failed" = 0 ] && echo "All eight sets loaded." || { echo "$failed of 8 sets failed. A set that fails is left as it was."; exit 1; }

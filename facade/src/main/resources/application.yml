@@ -138,6 +138,16 @@ facade:
     data-base-url: ${FACADE_PRACTICE_RECORD_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
     data-ref: ${FACADE_PRACTICE_RECORD_DATA_REF:437fab851ddda4583b13598ea049019f856af900}
     bundle: 2026-CMS-Connectathon/fhir-resources/purpose-built/uc07-pediatric-rootcanal/interactions/interaction-05/interaction-05-bundle.json
+  ehr:
+    # The medical practice's own records (UC08: a kidney practice that does not use FHIR), in their own PostgreSQL schema
+    # "ehr" with their own user. Empty jdbc-url or password = the practice's seat is off; everything else works as before.
+    jdbc-url: ${FACADE_EHR_JDBC_URL:}
+    user: ${FACADE_EHR_DB_USER:ehr}
+    password: ${FACADE_EHR_DB_PASSWORD:}
+    # Loaded by POST /ode/admin/seed-ehr from a PINNED commit of the data repository, never a moving branch.
+    data-base-url: ${FACADE_EHR_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
+    data-ref: ${FACADE_EHR_DATA_REF:de6486e158e6a4584bcc72947fc46586fa7eccf9}
+    records-path: 2026-CMS-Connectathon/360x/uc08-kidney-records
   hie:
     # The HIE seat for UC03 ("Connie"): this server accepts a Bundle at /hie/connie/fhir, records who sent it and who it
     # is for, and passes it on unchanged. A Bundle for one of self-organizations is delivered inside this server (it

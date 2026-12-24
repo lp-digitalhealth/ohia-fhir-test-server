@@ -6,7 +6,7 @@ For the **organizer**: the person who installs and runs the server. You need a L
 
 ## What you are installing
 
-Four containers, started by one Compose file ([`docker-compose.yml`](docker-compose.yml)):
+Four containers (and one that prepares the database and ends, `ehr-db-init`), started by one Compose file ([`docker-compose.yml`](docker-compose.yml)):
 
 | Container | What it is | Reachable from outside? |
 |---|---|---|
@@ -102,6 +102,7 @@ Edit `.env`. It is git-ignored: never commit it, never paste it into chat or an 
 |---|---|---|
 | `POSTGRES_PASSWORD` | yes | a long random password |
 | `API_TOKEN` | yes | the shared bearer token; generate with `openssl rand -hex 32` (hex only, no spaces or quotes) |
+| `EHR_DB_PASSWORD` | no | the password of the database user `ehr`, for the medical practice's own records (UC08); hex only. Empty: that seat answers 503 and everything else works |
 | `SITE_ADDRESS` | no (default `:80`) | your hostname for HTTPS, or `:80` for plain HTTP |
 | `PUBLIC_BASE_URL` | no (default `http://localhost`) | `https://<server-host>`, or `http://localhost[:port]` locally; no trailing slash, no `/fhir`. Used in links HAPI and the facade return, including ARex image URLs |
 | `HTTP_PORT`, `HTTPS_PORT` | no | host ports (default 80 and 443); change them if those are taken |
@@ -219,6 +220,7 @@ The facade downloads its test data from the `ohia-test-data` repository **at pin
 | `/ode/admin/seed-patient-data` | The two US Core patient charts (Joe Castle, Sarah Okonkwo) served at `/patient-data/fhir` | facade data volume, not HAPI | `facade.patient-data.data-ref` |
 | `/ode/admin/seed-eob` | Five oral claims-sharing ExplanationOfBenefit resources served at `/fhir/ExplanationOfBenefit` | facade data volume, not HAPI | `facade.eob.data-ref` |
 | `/ode/admin/seed-story/uc03` | The five UC03 interaction Bundles replayed in the Physician and Family workspaces | facade data volume, not HAPI | `facade.story.data-ref` |
+| `/ode/admin/seed-ehr?useCase=uc08` | The kidney practice's own records (UC08, plain tables, no FHIR). Needs `EHR_DB_PASSWORD` | PostgreSQL, schema `ehr`; not HAPI's tables | `facade.ehr.data-ref` |
 | `/ode/admin/route-sample?useCase=uc03` | Sends this server's UC03 sample referral through its own HIE seat (`/hie/connie/fhir`) | HAPI via the receiving side, plus a custody log | `facade.story.data-ref` (file: `facade.hie.sample-bundle`) |
 
 Two things load on first use without an admin call: the treating practice's own visit record (`GET /ode/practice/uc07/record`, pin `facade.practice-record.data-ref`) and the UC03 practice record (`GET /ode/practice/uc03/record`, pin `facade.story.data-ref`).
@@ -229,7 +231,7 @@ An example, with `$BASE` and `$TOKEN` set as in section 6:
 curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/ode/admin/seed?useCase=uc07"
 ```
 
-To load all seven sets at once and see which failed, run `./load_data.sh` from `deploy/`. To try the newest data on the `main` branch of `ohia-test-data` before pinning it, run `./load_data.sh latest`, then `./load_data.sh` to go back. The seven `seed` calls take the same choice as `data=latest`; the server looks up the newest commit itself (it needs outbound HTTPS to `api.github.com` for this) and names it in the reply. The other calls in the table always use their pin.
+To load all eight sets at once and see which failed, run `./load_data.sh` from `deploy/`. To try the newest data on the `main` branch of `ohia-test-data` before pinning it, run `./load_data.sh latest`, then `./load_data.sh` to go back. The eight `seed` calls take the same choice as `data=latest`; the server looks up the newest commit itself (it needs outbound HTTPS to `api.github.com` for this) and names it in the reply. The other calls in the table always use their pin.
 
 Each loader checks the whole set first and changes nothing if anything is wrong (for example a digest that does not match), and is safe to run again.
 
@@ -289,6 +291,7 @@ docker compose ps
 The facade should be `healthy`. Then re-run any loaders from section 8 whose pin changed, and the checks in section 6.
 
 - **When `deploy/Caddyfile` changes, recreate Caddy.** `git pull` replaces the file, but the container keeps the old copy mounted, so a reload re-reads the old file and new routes keep returning 401 or 404 until Caddy is recreated. Only Caddy restarts; the certificate stays in the `caddy_data` volume and HAPI and the database are untouched. Releases that added routes (patient-app base, Provider Access, payer stub, HIE seat, EOBs) all needed this.
+- **A `.env` from before the practice's records existed** works as it is. To switch them on, add `EHR_DB_PASSWORD`, run `docker compose up -d`, then the loader.
 - **Keep the `facade_data` volume.** The facade creates its own signing key there on first use (`keys/server-key.json`); losing the volume changes the key testers have registered. It also holds the facade's stored data, receipts and the delivery log.
 - A change to `PUBLIC_BASE_URL` recreates HAPI.
 - If the facade is down, only `/ode`, `/hie`, `/arex`, `/viewer`, the payer, patient-access, patient-data and provider-access paths and `/fhir/ExplanationOfBenefit` return 502. The rest of `/fhir` keeps working, and `/fhir/metadata` falls back to HAPI's own statement.

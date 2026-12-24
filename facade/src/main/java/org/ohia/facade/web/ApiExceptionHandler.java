@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.ohia.facade.arex.OAuthException;
 import org.ohia.facade.common.BadDataException;
+import org.ohia.facade.common.EhrUnavailableException;
 import org.ohia.facade.common.ForbiddenTargetException;
 import org.ohia.facade.common.NotSeededException;
 import org.ohia.facade.common.PayloadTooLargeException;
@@ -42,6 +43,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotSeededException.class)
     ResponseEntity<Map<String, Object>> notSeeded(NotSeededException e) {
         return body(HttpStatus.CONFLICT, e.getMessage(), null);
+    }
+
+    @ExceptionHandler(EhrUnavailableException.class)
+    ResponseEntity<Map<String, Object>> ehrUnavailable(EhrUnavailableException e) {
+        return body(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), null);
     }
 
     @ExceptionHandler(UpstreamException.class)

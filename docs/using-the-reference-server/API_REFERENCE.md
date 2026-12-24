@@ -343,6 +343,7 @@ Listed so you can recognise them. They load the pinned test data, trigger sends,
 | `POST /ode/admin/seed-provider-access` | Load the provider-access data. |
 | `POST /ode/admin/seed-patient-data` | Load the two patient charts served at `/patient-data/fhir` (section 7a). |
 | `POST /ode/admin/seed-story/uc03` | Load the UC03 story. |
+| `POST /ode/admin/seed-ehr?useCase=uc08` | Load the kidney practice's own records (plain tables, no FHIR). A second call changes nothing. 503 when the practice's database is off. |
 | `POST /ode/admin/load-sample`, `POST /ode/admin/load-sample-pa` | Put this server's own sample referral or prior-authorization request on the receiving side. |
 | `POST /ode/admin/route-sample` | Send the UC03 sample through the HIE seat. |
 | `POST /ode/send*`, `/ode/sends*`, `/ode/manifests*`, `/ode/clients`, `/ode/package*` | See section 3. |
