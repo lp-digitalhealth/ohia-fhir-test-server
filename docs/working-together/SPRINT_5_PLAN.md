@@ -1,6 +1,8 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md).
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
+
+**What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
 **Goal:** first clear the technical debt, then show an outside team how to use the bridge, then ask the clinical experts to judge a finished product. No new features.
 
@@ -12,7 +14,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 |---|---|---|---|
 | **A. Technical debt** | 1. A safety net for the test data | HL7's validator runs on every test file, so later slices cannot break one unnoticed | M |
 | | 2. Provider data and NPIs | No old or real NPI in anything we use | L |
-| | 3. The bridge | It survives a restart, says what it leaves out, and carries every fact of the order | L |
+| | 3. The bridge | It survives a restart, follows HL7's two mapping guides, and says what it leaves out | L |
 | | 4. US Core 6.1.0, the optional parts | Facts US Core has a place for are carried as data, not only in the note | L |
 | | 5. The guide (`ode-ig`) | The guide asks for what our own data now does | M |
 | **B. Ready for others** | 6. Onboarding guide for the bridge, and a trial | A team that has never seen the bridge gets a referral through it with the guide alone | M |
@@ -59,9 +61,41 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.6 | The order leaves out three facts that the practice's records have: the urgency (`TQ1-9`), the time of the order (`ORC-9`) and the patient's language (`PID-15`) | See the decision on [facts missing from the order](#facts-missing-from-the-order) | The server sends them, the bridge carries them, the reference message has them |
 | 3.7 | We believe that HL7 v2.5.1 does not define `OBR-4`, component 14, which we send | Check against the 360X text | Kept with its source named, or corrected |
 | 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
-| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | See the decision on [the .NET and Java code](#the-net-and-java-code) | Nobody can mistake one for a working 360X bridge |
-| 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed in the bridge's pull request 25. The server's pinned bridge moves with it | Merged, and the server pins it |
+| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
+| 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
 | 3.11 | The audit missed 3.10. It was found by reading an output file line by line | Compare the bridge's output with the note by hand for ten made-up notes, each with facts that are negated, ended or only in a table | Each fault becomes a test |
+
+### Does the bridge follow HL7's mapping guides?
+
+**Partly, and it was never checked until 2026-12-24.** HL7 publishes two guides that say where each field goes. The bridge's documents name the first as the basis for reading notes. The second was not used at all.
+
+| Guide | Version compared | Used today |
+|---|---|---|
+| *C-CDA on FHIR* (the referral note) | 2.0.0, built on US Core 6.1.0 as we are | One of its code tables is built in. The main fields agree with it. Several facts are missing |
+| *HL7 v2 to FHIR* (the order) | 1.0.0 | Not used. The main fields agree with it, because the FHIR target is obvious |
+
+Work, in this order. The first two rows are clinical and come before everything else in this slice.
+
+| # | Finding | Work |
+|---|---|---|
+| 3.12 | **An allergy that the note marks as inactive is shown as active** (bridge issue 26) | Read the status, as the bridge already does for problems |
+| 3.13 | The severity of a reaction, the criticality of an allergy, the instructions and the reason for a drug are dropped, and nothing says so (same issue) | Carry them where the guide says |
+| 3.14 | Who recorded an entry, and the entry's own number, are dropped | Carry them. Add race and ethnicity as the guide says, if the owner agrees |
+| 3.15 | Urgency, time of the order and language (3.6) each have a place in the v2 guide: `priority`, `authoredOn`, `communication.language` | Follow it |
+| 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | Follow the guide, without creating a fact twice when the note has it too |
+| 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
+| 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
+
+**Where we differ on purpose.** Each needs a line in that table:
+
+| Case | The guide | The bridge | Why |
+|---|---|---|---|
+| A drug the patient does **not** take | A request with "do not perform" | Left out of the list, and said in the notes | A system that ignores that flag would show it as taken |
+| "No allergy to latex" | A code for exactly that, if there is one; else an extension that breaks US Core | The sender's words, without a code | The bridge has no terminology service. It could carry the codes for the few common ones |
+| Social security number | An identifier | Left in the original only | Not needed for a referral |
+| What a patient takes at home | **No agreement in HL7 yet** | A request marked as reported | US Core has a profile for it |
+
+**What the guides do not cover.** The v2 guide has no map for 360X's own messages (`OMG^O19`, `OSU^O51`), only for the segments inside them. Neither guide knows ODE's Task. For those, 360X and our guide decide.
 
 ### Do the .NET and Java bridges work?
 
@@ -127,7 +161,7 @@ The audit found no validator error that comes from an oral extension: the files 
 
 ## Slice 6. Onboarding guide for the bridge, and a trial
 
-**Missing today.** The bridge has a README for developers, and the server has an onboarding guide for testers of the server ([`ONBOARDING_TESTERS.md`](../setup-and-operations/ONBOARDING_TESTERS.md)). Nothing takes an outside team from "we have a system that sends 360X" to "our referral arrived as FHIR".
+**Missing today.** The bridge has a README for developers, and the server has an onboarding guide for testers of the server ([`ONBOARDING_TESTERS.md`](../setup-and-operations/ONBOARDING_TESTERS.md)). Nothing takes an outside team from "we need this bridge" to "we run it, and our referral arrived as FHIR".
 
 | # | Work | Done when |
 |---|---|---|
@@ -135,15 +169,15 @@ The audit found no validator error that comes from an oral extension: the files 
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
 | 6.3 | Follow `UPDATE_LIVE_SERVER.md` word for word: first on a copy, then on the live server | No step is missing from it. Old receipts are still there |
 | 6.4 | Push a referral from the live page to its own bridge over public `https` | The file appears, and the answer is on the page |
-| 6.5 | **The trial:** someone who has not worked on the bridge follows the guide alone. We watch and do not help | Their referral arrives as FHIR. Every place where they stopped is corrected in the guide |
+| 6.5 | **The trial:** someone who has not worked on the bridge installs their own and follows the guide alone. We watch and do not help | Their referral arrives as FHIR. Every place where they stopped is corrected in the guide |
 
 **What the guide covers**
 
 | Reader | What they need to do | Sections |
 |---|---|---|
+| **The team that takes the bridge and owns it** (the main reader) | Install, set up, change, update | Python and Docker; the settings that matter, one table; the token; where files are kept; what a restart does; what is theirs to look after (security, backups, patient data) and what comes from OHIA; how to take a new version |
 | A practice system that sends 360X | Send us a package, read the answer | What the bridge does and does not do; that this push is not 360X's own way of sending (Direct secure email); getting a token; sending the sample package; what a package must contain; reading the answer |
 | A dental system that receives FHIR | Get the result and trust it | Where the file goes; what is in it; how to read "How the bridge read this referral"; where the original note is; what is coded and what is only words |
-| Someone who runs their own bridge | Install, set up, update | Python and Docker; the settings that matter, one table; the token; where files are kept; what a restart does; updating |
 | All | Get unstuck | Each refusal (401, 413, 415, 422), what causes it and what to do; a checklist before the event; how to report a problem **without sending patient data** |
 
 ---
@@ -183,7 +217,7 @@ Each one says what it is about, what the choices are, and what each choice leads
 
 | Choice | What it means |
 |---|---|
-| **A file on the bridge's own disk (recommended)** | Nothing more to install or run. Enough for one bridge. Two bridges side by side could not share it |
+| **A file on the bridge's own disk (recommended)** | Nothing more to install or run. Fits a bridge that each team owns: there is one for each team. Two bridges side by side could not share it |
 | The PostgreSQL that the server already has | Can be shared by several bridges. Ties the bridge to this server, and a team that runs its own needs a database |
 | Leave it, and say so in the guide | No work. A restart during the Connectathon loses the open referrals |
 
@@ -196,18 +230,6 @@ Each one says what it is about, what the choices are, and what each choice leads
 | **Add all three (recommended)** | A system that reads only the order knows how urgent it is. The reference messages, the server and the bridge change together |
 | Add the urgency only | The one with clinical weight. The time of the order stays lost |
 | Leave them | A receiver that reads only the order treats an urgent referral as an ordinary one |
-
-### The .NET and Java code
-
-**Needed before slice 3.** In sprint 4 you settled that the bridge is Python only. The other code was left in place, marked "out of scope" in its status pages. The tests above show that .NET gives clinically wrong results, and the README still says that every implementation meets the contract.
-
-| Choice | What it means |
-|---|---|
-| **Take both out of `main`, and keep them under a Git tag (recommended)** | Nobody can pick up the wrong one. Nothing is lost, and it can come back if a partner needs it and will look after it. The build gets faster |
-| Keep them, and make them refuse 360X messages | The ARex part stays usable. We go on building and explaining code that is not the bridge |
-| Bring .NET up to the Python version | All of sprint 4 again in C#: the package, the reading of notes, the messages, the tests, the audit. Every later fix is then made twice. Worth it only for a named partner who cannot run Python or a container |
-
-A team that works in .NET does not need a .NET bridge: it can call the Python one over the web.
 
 ### Race, ethnicity and birth sex
 
@@ -303,7 +325,9 @@ A team that works in .NET does not need a .NET bridge: it can call the Python on
 | <a id="the-allergy-code-in-uc08"></a>**The allergy code in UC08:** its FHIR data says "No known allergy" (716186003), its text says drug allergies. It gets the code for drug allergies. The experts confirm it | 2026-12-24 |
 | Clean up `2026-usrealm-testdata/` | 2026-12-24 |
 | The experts come after the technical debt | 2026-12-24 |
-| The bridge is Python only; the bridge runs beside the server; a shared token | Start of sprint 4 |
+| **The bridge is packaged for, or owned by, the team that needs it** | 2026-12-24 |
+| **Java and .NET are repaired in a sprint of their own.** This replaces "Python only" from sprint 4 | 2026-12-24 |
+| The bridge runs beside the server; a shared token | Start of sprint 4 |
 
 ---
 
@@ -315,6 +339,7 @@ These were known before the audit and are not findings. They stay on their own l
 |---|---|
 | The dentist's answer coming back to the practice; Direct secure email; the ADA diagnosis product | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) |
 | ARex: signature, resumed downloads, withdrawn manifests, audit events, sample expiry | Issues 139 to 142; `ohia-test-data` issue 73 |
+| Java and .NET; packages for each language | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
 | The temporary OID root | `ode-ig` issue 19 |
 | SMART sign-in | [`CURRENT_STATE.md`](CURRENT_STATE.md) |
 
