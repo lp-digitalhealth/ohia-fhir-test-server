@@ -1,6 +1,6 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, written 2026-12-24, for the owner's review. Nothing in it has started.
+**Status:** plan, merged 2026-12-24. Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md).
 
 **Goal:** every finding that sprint 4 put off is fixed, or the owner has decided to leave it. No new features.
 
