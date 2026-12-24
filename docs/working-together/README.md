@@ -11,6 +11,7 @@ For the people and coding assistants who build and maintain the server. If you o
 | [`CONSUMER_READINESS_PLAN.md`](CONSUMER_READINESS_PLAN.md) | Proposal: the work needed before outside teams can build against the server unaided | Before planning new work |
 | [`SPRINT_PLAN_HL7_SCOPE.md`](SPRINT_PLAN_HL7_SCOPE.md) | Proposal: the four sprints that take the guide and all six repositories to the HL7-approved scope | Before planning new work |
 | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) | Plan: UC08 as a 360X exchange, with this server as a non-FHIR EHR pushing to the bridge (issue 119) | Before starting that work |
+| [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md) | Plan: every finding that the audit of sprint 4 left open | Before planning new work |
 | [`UX_PROPOSAL.md`](UX_PROPOSAL.md) | Who each screen of the page is for | Before changing the page |
 | [`BUILD_LOG.md`](BUILD_LOG.md) | Slice-by-slice record of what was built and checked | When you need the detail |
 | [`PLAN_ARCHIVE.md`](PLAN_ARCHIVE.md) | Superseded plan sections, kept for history | Rarely |
