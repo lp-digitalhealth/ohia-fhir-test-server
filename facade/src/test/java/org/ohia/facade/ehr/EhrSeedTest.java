@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,12 @@ class EhrSeedTest {
     void theFilesAsTheyAre() throws Exception {
         EhrFixtures.replaced.clear();
         seed().andExpect(status().isOk());
+    }
+
+    /** Other test classes read the same files, in any order. */
+    @AfterAll
+    static void leaveTheFilesAsTheyWere() {
+        EhrFixtures.replaced.clear();
     }
 
     org.springframework.test.web.servlet.ResultActions seed() throws Exception {
