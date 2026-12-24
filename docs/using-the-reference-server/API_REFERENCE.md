@@ -337,13 +337,14 @@ Listed so you can recognise them. They load the pinned test data, trigger sends,
 
 | Path | Purpose |
 |---|---|
-| `POST /ode/admin/seed` | Load a use case's package into HAPI. This and the six `seed-…` calls below take `data=latest` to load the newest commit on the `main` branch of `ohia-test-data` instead of the pinned one; any other version is `422`. |
+| `POST /ode/admin/seed` | Load a use case's package into HAPI. This and the seven `seed-…` calls below take `data=latest` to load the newest commit on the `main` branch of `ohia-test-data` instead of the pinned one; any other version is `422`. |
 | `POST /ode/admin/seed-eob` | Load the oral EOBs. |
 | `POST /ode/admin/seed-patient-access` | Load the patient-access data. |
 | `POST /ode/admin/seed-provider-access` | Load the provider-access data. |
 | `POST /ode/admin/seed-patient-data` | Load the two patient charts served at `/patient-data/fhir` (section 7a). |
 | `POST /ode/admin/seed-story/uc03` | Load the UC03 story. |
 | `POST /ode/admin/seed-interactions/uc05` | Load the four UC05 interactions (sleep apnea) into HAPI, in story order. Read them at `/fhir`, for example `/fhir/Observation?patient=patient-maya-torres`. Subscriptions are stored with status `off`. |
+| `POST /ode/admin/seed-interactions/uc08` | Load UC08 interactions 2 to 6 (oral evaluation before kidney transplant) in the same way, for example `/fhir/DiagnosticReport?patient=patient-angela-brooks`. |
 | `POST /ode/admin/seed-ehr?useCase=uc08` | Load the kidney practice's own records (plain tables, no FHIR). A second call changes nothing. 503 when the practice's database is off. |
 | `GET /ode/ehr/referrals`, `/ode/ehr/referrals/{id}` | The kidney practice's referral orders, and one with all its records, by table. |
 | `POST /ode/ehr/referrals/{id}/preview` | The 360X message built from those records: `hl7v2` (OMG^O19) and `document` (C-CDA). Nothing is sent or recorded. |

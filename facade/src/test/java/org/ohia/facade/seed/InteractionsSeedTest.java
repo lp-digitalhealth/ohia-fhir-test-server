@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** UC05: every interaction reaches HAPI in story order, only Subscriptions are changed, and a bad set sends nothing. */
+/** UC05 and UC08: every interaction reaches HAPI in story order, only Subscriptions are changed, and a bad set sends nothing. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class InteractionsSeedTest {
@@ -72,6 +72,7 @@ class InteractionsSeedTest {
         r.add("facade.interactions.data-ref", () -> "ref");
         r.add("facade.interactions.uc05[0]", () -> "one.json");
         r.add("facade.interactions.uc05[1]", () -> "two.json");
+        r.add("facade.interactions.uc08[0]", () -> "kidney.json");
     }
 
     @Autowired
@@ -104,6 +105,16 @@ class InteractionsSeedTest {
                 .andExpect(jsonPath("$.resources").value(3)).andExpect(jsonPath("$.subscriptionsOff[0]").value("Subscription/s"));
         assertEquals(List.of(UcStubs.M.readTree(bundle("Task/t requested", "Subscription/s off")),
                 UcStubs.M.readTree(bundle("Task/t completed", "Subscription/s off", "Observation/o final"))), sent);
+    }
+
+    @Test
+    void eachUseCaseLoadsItsOwnFilesAndAnUnknownOneNothing() throws Exception {
+        files.put("kidney.json", bundle("Patient/k active"));
+        mvc.perform(post("/ode/admin/seed-interactions/uc08").header("Authorization", AUTH)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.useCase").value("uc08")).andExpect(jsonPath("$.resources").value(1));
+        assertEquals(List.of(UcStubs.M.readTree(bundle("Patient/k active"))), sent);
+        mvc.perform(post("/ode/admin/seed-interactions/uc99").header("Authorization", AUTH)).andExpect(status().isNotFound());
+        assertEquals(1, sent.size());
     }
 
     @Test

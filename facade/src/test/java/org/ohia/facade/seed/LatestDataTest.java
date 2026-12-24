@@ -96,7 +96,7 @@ class LatestDataTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"seed?useCase=uc07&", "seed?useCase=uc04a&", "seed-eob?", "seed-patient-data?", "seed-patient-access?",
-            "seed-provider-access?", "seed-story/uc03?", "seed-interactions/uc05?"})
+            "seed-provider-access?", "seed-story/uc03?", "seed-interactions/uc05?", "seed-interactions/uc08?"})
     void everyLoaderReadsTheVersionAskedFor(String call) throws Exception {
         load("/ode/admin/" + call + "data=latest");
         assertFalse(asked.isEmpty());

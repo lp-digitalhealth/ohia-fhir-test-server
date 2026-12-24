@@ -11,6 +11,7 @@ import org.ohia.facade.seed.PackageReader;
 import org.ohia.facade.seed.PackageStore;
 import org.ohia.facade.seed.SeedService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,10 +42,10 @@ public class OdeController {
         return seedService.seed(UseCase.parseOrDefault(useCase), dataVersion.choose(data));
     }
 
-    /** Loads (or reloads) every UC05 interaction into HAPI, in story order. Its Subscriptions are stored switched off. */
-    @PostMapping("/admin/seed-interactions/uc05")
-    public InteractionsSeedService.SeedResult seedUc05(@RequestParam(required = false) String data) {
-        return interactions.seedUc05(dataVersion.choose(data));
+    /** Loads (or reloads) every UC05 or UC08 interaction into HAPI, in story order. The Subscriptions are stored switched off. */
+    @PostMapping("/admin/seed-interactions/{useCase:uc05|uc08}")
+    public InteractionsSeedService.SeedResult seedInteractions(@PathVariable String useCase, @RequestParam(required = false) String data) {
+        return interactions.seed(useCase, dataVersion.choose(data));
     }
 
     /** What has been seeded, without the resource bodies. */
