@@ -62,7 +62,7 @@ public class EhrSeedService {
             int n = 0;
             for (Map.Entry<String, JsonNode> f : files.entrySet()) {
                 try {
-                    n += store(db, f.getKey(), f.getValue());
+                    n += store(db, f.getKey(), f.getValue(), files.get("patient"));
                 } catch (DataAccessResourceFailureException e) {
                     throw e;
                 } catch (NonTransientDataAccessException e) {
@@ -94,7 +94,7 @@ public class EhrSeedService {
         return file;
     }
 
-    private int store(JdbcTemplate db, String table, JsonNode file) {
+    private int store(JdbcTemplate db, String table, JsonNode file, JsonNode patients) {
         List<String> columns = db.queryForList(
                 "SELECT column_name FROM information_schema.columns WHERE table_schema = 'ehr' AND table_name = ? ORDER BY ordinal_position", String.class, table);
         for (JsonNode row : file) {
@@ -110,8 +110,8 @@ public class EhrSeedService {
         int n = db.update("INSERT INTO ehr." + table + " AS t SELECT * FROM jsonb_populate_recordset(NULL::ehr." + table + ", ?::jsonb) "
                 + "ON CONFLICT (id) DO UPDATE SET " + set + " WHERE t.* IS DISTINCT FROM excluded.*", json);
         if (LISTS.contains(table)) {
-            n += db.update("DELETE FROM ehr." + table + " t USING jsonb_array_elements(?::jsonb) r WHERE t.patient_id = r->>'patient_id' "
-                    + "AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(?::jsonb) k WHERE k->>'id' = t.id)", json, json);
+            n += db.update("DELETE FROM ehr." + table + " t USING jsonb_array_elements(?::jsonb) r WHERE t.patient_id = r->>'id' "
+                    + "AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(?::jsonb) k WHERE k->>'id' = t.id)", patients.toString(), json);
         }
         return n;
     }

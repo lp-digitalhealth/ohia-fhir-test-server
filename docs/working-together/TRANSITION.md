@@ -43,7 +43,7 @@ Hand-over notes for whoever picks this work up next, newest first. Each note is 
 ### The next piece of work
 
 1. **Rollout to the VM is still the first thing**, and is the owner's to do (task A1 of the readiness plan). The 2026-12-02 list below, items 3 to 6, is otherwise unchanged.
-2. Open work is tracked in the issues above. UC08 (kidney transplant dental clearance) has data for interaction 2 in `ohia-test-data` and nothing in this server.
+2. Open work is tracked in the issues above. UC08 (kidney transplant, oral evaluation): the referral request goes out as 360X; see `CURRENT_STATE.md`.
 
 ## 2026-12-02: end of the UX build (Sprint 1, Sprint 2, UC03 interaction 3, attachments, sample images)
 

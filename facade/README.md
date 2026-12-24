@@ -118,6 +118,19 @@ All `POST`, token. Each checks the whole set first and changes nothing if anythi
 | `GET /ode/package/images/{useCase}/{entryId}`, `GET /ode/sends/{sendId}/images/{entryId}` | token | images of the package, or of a past send, for the page's viewer |
 | `GET /ode/manifests/{id}`, `POST /ode/manifests/{id}/retract` | token | inspect, or withdraw, a sent ARex manifest |
 
+### A medical practice without FHIR: 360X (UC08)
+
+The practice's records are in PostgreSQL, schema `ehr`. The package `org.ohia.facade.ehr` builds the message from those tables only (`ReferralRequest360x`, `XdmPackage`) and pushes it (`EhrPushService`).
+
+| Endpoint | Auth | What |
+|---|---|---|
+| `GET /ode/ehr/referrals`, `GET /ode/ehr/referrals/{id}` | token | the worklist, and one order with its records |
+| `POST /ode/ehr/referrals/{id}/preview` | token | the message as it would be sent; sends and records nothing |
+| `POST /ode/ehr/referrals/{id}/push` | token | send the XDM package to this server's bridge, or to the registered one in the body `{"clientId", "targetUrl", "bearerToken"?}` |
+| `GET /ode/ehr/referrals/{id}/messages`, `GET /ode/ehr/bridge` | token | what was sent and answered; the bridge in the settings (`facade.ehr.bridge`) |
+
+`facade.ehr.time-zone` (default `America/New_York`) is the practice's time zone, for the times in its document. `src/test/resources/uc08-kidney/01-request-coded` is a copy of the reference message in `ohia-test-data`; refresh it when that changes.
+
 ### Receiving a referral
 
 | Endpoint | Auth | What |

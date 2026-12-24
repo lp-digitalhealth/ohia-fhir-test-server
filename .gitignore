@@ -16,6 +16,8 @@
 *.nar
 *.ear
 *.zip
+# (a synthetic reference message that the tests compare with)
+!facade/src/test/resources/uc08-kidney/**/*.zip
 *.tar.gz
 *.rar
 

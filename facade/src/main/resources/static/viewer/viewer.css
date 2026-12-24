@@ -457,3 +457,24 @@ ul.checks.flush { border: 0; border-radius: 0; }
 .thumb-size { display: block; color: var(--muted); }
 .thumb-size.small-image { color: var(--warn); font-weight: 600; }
 .thumb img { image-rendering: pixelated; }
+
+/* ---- medical practice (EHR): another system, so another look: green, square and dense */
+.ehr {
+  --accent: #0c6b58; --accent-soft: #dff1ec; --bg: #edf3f0; --head: #f1f6f4; --line: #c9d8d2; --line-soft: #e0eae6;
+  background: var(--bg); padding-bottom: 20px;
+}
+.ehr[hidden] { display: none; }
+.ehr-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 10px 20px; background: #0c4a3e; color: #f1f8f5; }
+.ehr-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.15rem; font-weight: 700; }
+.ehr-tag { font-size: 0.82rem; opacity: 0.85; }
+.ehr .pane, .ehr .block, .ehr .patient, .ehr button, .ehr input, .ehr select, .ehr .chip, .ehr .out-status, .ehr .out-more { border-radius: 0; }
+.ehr .block table.grid td { white-space: normal; }
+.ehr .two-col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.ehr td { padding: 4px 10px; }
+.ehr-gap { margin-top: 10px; }
+#ehr-messages { display: grid; gap: 10px; }
+@media (prefers-color-scheme: dark) {
+  .ehr { --accent: #5cc7ae; --accent-ink: #06211b; --accent-soft: #12372f; --bg: #0c1613; --head: #16241f; --line: #2a3f38; --line-soft: #1f302a; }
+  .ehr-bar { background: #07241d; }
+}
+@media (max-width: 900px) { .roles { flex-wrap: wrap; } button.role { padding: 8px 10px; } }

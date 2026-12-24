@@ -74,6 +74,9 @@ public class SendService {
             throw new ForbiddenTargetException("The target URL is not in this client's allowed target prefixes.");
         }
         URI uri = guard.validate(target);
+        if (!isBlank(req.targetBearerToken())) {
+            OutboundClient.checkToken(req.targetBearerToken());   // before anything is recorded
+        }
         UseCase useCase = UseCase.parseOrDefault(req.useCase());
 
         ObjectNode packageBundle = reader.readBundle(useCase);
@@ -133,7 +136,8 @@ public class SendService {
         return publicBaseUrl;
     }
 
-    static boolean allowedByPrefix(ClientEntry client, String target) {
+    /** Is the address one of those registered for this client, or under one of them? */
+    public static boolean allowedByPrefix(ClientEntry client, String target) {
         for (String prefix : client.allowedTargetPrefixes()) {
             String p = stripTrailingSlashes(prefix);
             if (target.equals(p) || target.startsWith(p + "/")) {

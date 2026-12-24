@@ -146,8 +146,15 @@ facade:
     password: ${FACADE_EHR_DB_PASSWORD:}
     # Loaded by POST /ode/admin/seed-ehr from a PINNED commit of the data repository, never a moving branch.
     data-base-url: ${FACADE_EHR_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_EHR_DATA_REF:de6486e158e6a4584bcc72947fc46586fa7eccf9}
+    data-ref: ${FACADE_EHR_DATA_REF:129fd1d9427786aa6e381842e78c346263a0ba05}
     records-path: 2026-CMS-Connectathon/360x/uc08-kidney-records
+    time-zone: ${FACADE_EHR_TIME_ZONE:America/New_York}
+    # Where a pushed referral goes when no other bridge is named. The client-id must be in the tester registry, with this
+    # address in its allowedTargetPrefixes. The token is sent to exactly this address and to no other.
+    bridge:
+      client-id: ${FACADE_EHR_BRIDGE_CLIENT:ode-360x-bridge}
+      url: ${FACADE_EHR_BRIDGE_URL:${facade.public-base-url}/360x/inbound}
+      token: ${FACADE_EHR_BRIDGE_TOKEN:}
   hie:
     # The HIE seat for UC03 ("Connie"): this server accepts a Bundle at /hie/connie/fhir, records who sent it and who it
     # is for, and passes it on unchanged. A Bundle for one of self-organizations is delivered inside this server (it

@@ -75,6 +75,12 @@
 	# /payer/benecare and /payer/gainwell are the two Connecticut parties of UC03 (BeneCare assigns, Gainwell approves).
 	@payer path /payer/fhir /payer/fhir/* /payer/benecare/* /payer/gainwell/* /cds-services /cds-services/*
 	@viewer path /viewer /viewer/*
+	# The 360X bridge. Only the address that takes a package: its others have no sign-in. It checks its own token (not
+	# the shared one), so no token is asked for here.
+	@bridge {
+		path /360x/inbound
+		method POST
+	}
 
 	# Oral claims-sharing EOBs (read and search) are served by the facade, not HAPI. Every method except OPTIONS goes
 	# there, so a write is refused (405) instead of being stored in HAPI where a read would never find it. OPTIONS keeps
@@ -160,6 +166,10 @@
 	# a page load), and the facade sets its strict browser protections.
 	handle @viewer {
 		reverse_proxy facade:8080
+	}
+
+	handle @bridge {
+		reverse_proxy bridge:8000
 	}
 
 	# ARex content and its OAuth token endpoint use their own SMART Backend Services tokens,

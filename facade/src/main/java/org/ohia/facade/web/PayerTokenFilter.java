@@ -34,7 +34,7 @@ public class PayerTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = RequestPath.of(request);
         boolean fhir = path.equals(FHIR) || path.startsWith(FHIR + "/") || path.startsWith("/payer/benecare/") || path.startsWith("/payer/gainwell/");
         boolean cds = path.equals(CDS) || path.startsWith(CDS + "/");
         if (!fhir && !cds) {
@@ -58,7 +58,7 @@ public class PayerTokenFilter extends OncePerRequestFilter {
         }
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setHeader("WWW-Authenticate", "Bearer");
-        if (request.getRequestURI().startsWith(CDS)) {
+        if (RequestPath.of(request).startsWith(CDS)) {
             response.setContentType("application/json");
             response.getWriter().write("{\"error\":\"Unauthorized: send Authorization: Bearer <token>.\"}");
         } else {
