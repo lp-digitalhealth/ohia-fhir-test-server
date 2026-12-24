@@ -1,6 +1,6 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
 
 **What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
@@ -18,6 +18,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | | 4. US Core 6.1.0, the optional parts | Facts US Core has a place for are carried as data, not only in the note | L |
 | | 5. The guide (`ode-ig`) | The guide asks for what our own data now does | M |
 | **B. Ready for others** | 6. Onboarding guide for the bridge, and a trial | A team that has never seen the bridge gets a referral through it with the guide alone | M |
+| | 8. UC07's documents (runs beside slices 2 to 5, once slice 1 is merged) | UC07 reads and tests like UC01, UC05 and UC08 | M |
 | **C. The experts** | 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
 
 **Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then shows that it works outside our own machines. The content that goes to the experts does not change while they read it.
@@ -180,6 +181,21 @@ The audit found no validator error that comes from an oral extension: the files 
 | A dental system that receives FHIR | Get the result and trust it | Where the file goes; what is in it; how to read "How the bridge read this referral"; where the original note is; what is coded and what is only words |
 | All | Get unstuck | Each refusal (401, 413, 415, 422), what causes it and what to do; a checklist before the event; how to report a problem **without sending patient data** |
 
+## Slice 8. UC07's documents
+
+UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exists for all six interactions. Its documents are not at the level of UC01, UC05 and UC08. It does not wait for slices 2 to 7, and nothing waits for it. The owner reviews it before the next use case starts ([`ohia-test-data` issue 91](https://github.com/lp-digitalhealth/ohia-test-data/issues/91)).
+
+| # | Finding | Work | Done when |
+|---|---|---|---|
+| 8.1 | The interaction summaries do not say what the patient's side sees | Add what Linda, Joe's guardian, sees in each. Write them like clinician's notes, without extra explanation | All six have it |
+| 8.2 | The six summaries stand beside the overview, not in an `interactions/` folder with an index, and the companion guide is in the use-case folder | Move them. Correct every link | Same layout as UC05 and UC08. No broken links |
+| 8.3 | Two README files, one named `README (2).md` | Combine them | One README, and nothing useful is lost |
+| 8.4 | No readiness checklist | Write it, by interaction and role | A team can tick off one interaction without the others |
+| 8.5 | The documents have not been compared with the FHIR data. The stakeholder matrix still says that interactions 3 and 5 have no data; they have | Compare every date, code, amount and name. Correct the matrix | Each difference is fixed, or shown to the owner |
+| 8.6 | HL7's validator has not run on UC07 | Run it on all six interactions. If the data changes, the server's UC07 pins move after the merge | 0 errors, apart from the prior authorization until [its decision](#prior-authorization-claims-and-the-da-vinci-profile) is made |
+
+No new CDT codes without the owner's word.
+
 ---
 
 # Part C. The experts
@@ -314,15 +330,24 @@ Each one says what it is about, what the choices are, and what each choice leads
 | **Leave the history (recommended)** | NPIs are public by law, so nothing secret is exposed. All links to old versions go on working |
 | Rewrite the history | The number is gone from this repository, but not from copies. Every pinned version in the server and the bridge breaks |
 
+### Prior authorization claims and the Da Vinci profile
+
+**Needed before slice 8 can finish.** The prior authorization requests in UC01, UC02a, UC03, UC05 and UC07 name the Da Vinci profile. UC05's does not meet it, because it lacks codes that come from X12. The others have not been checked ([`ohia-test-data` issue 93](https://github.com/lp-digitalhealth/ohia-test-data/issues/93)).
+
+| Choice | What it means |
+|---|---|
+| **Stop naming the profile for now, and say so in the companion guides (recommended)** | The data claims only what it meets. A payer that checks the profile must add its own codes |
+| Meet the profile | A payer can test against it. Someone with access to X12 must supply the codes |
+
 ### The date of the Connectathon
 
-**Needed now.** Without it nobody can say whether all seven slices fit. If they do not, the first to drop are the US Core slice and the guide. The bridge, its onboarding guide and the experts stay.
+**Needed now.** Without it nobody can say whether all eight slices fit. If they do not, the first to drop are the US Core slice and the guide. The bridge, its onboarding guide and the experts stay.
 
 ### Already decided
 
 | Decision | When |
 |---|---|
-| <a id="the-allergy-code-in-uc08"></a>**The allergy code in UC08:** its FHIR data says "No known allergy" (716186003), its text says drug allergies. It gets the code for drug allergies. The experts confirm it | 2026-12-24 |
+| <a id="the-allergy-code-in-uc08"></a>**The allergy code in UC08:** its FHIR data says "No known allergy" (716186003), its text says drug allergies. It gets the code for drug allergies. **Done** (`ohia-test-data` pull request 94). The experts confirm it | 2026-12-24 |
 | Clean up `2026-usrealm-testdata/` | 2026-12-24 |
 | The experts come after the technical debt | 2026-12-24 |
 | **The bridge is packaged for, or owned by, the team that needs it** | 2026-12-24 |
@@ -338,6 +363,7 @@ These were known before the audit and are not findings. They stay on their own l
 | Item | Where |
 |---|---|
 | The dentist's answer coming back to the practice; Direct secure email; the ADA diagnosis product | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) |
+| The other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
 | ARex: signature, resumed downloads, withdrawn manifests, audit events, sample expiry | Issues 139 to 142; `ohia-test-data` issue 73 |
 | Java and .NET; packages for each language | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
 | The temporary OID root | `ode-ig` issue 19 |
