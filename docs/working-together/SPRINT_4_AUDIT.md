@@ -93,6 +93,12 @@ So no error in this audit came from an oral extension.
 - HL7's FHIR validator on the test data itself
 - Clinical content
 
+## Found after this report
+
+**On the same day, a fault that the audit had missed.** A note that said "No allergy to latex", without a code for latex, was given the code for "No known allergy". The text was right; a system that reads only the code would miss the patient's other allergies. It came to light by reading an output file line by line. Fixed in the bridge's pull request [25](https://github.com/lp-digitalhealth/ode-360x-adapter/pull/25).
+
+**The .NET and Java bridges** were not part of this audit. A test on the same day showed that neither can be used for 360X; the results are in the plan for sprint 5.
+
 ## What is still open
 
 Every open finding, with its work and its check, is in [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md).
