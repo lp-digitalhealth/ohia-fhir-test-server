@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## UC05 (sleep apnea) in the FHIR store (`facade/`, `deploy/`; 2026-12-24)
+- **New:** `POST /ode/admin/seed-interactions/uc05` loads the four UC05 interactions into HAPI in story order, and `deploy/load_data.sh` loads them as its ninth set. Read them at `/fhir`. The page has no UC05 view.
+- **Why the Subscriptions are off:** HAPI called the data's made-up address (`uc05-patient-app.example.org`) and tried again after each failure.
+- **Pin:** `ohia-test-data` commit `5b4b577` (that repository's pull request 92). The other pins do not move.
+- **Checked:** see the pull request for issue 161.
+
 ## A practice without FHIR pushes its referral as 360X (`facade/`, `deploy/`; 2026-12-24)
 - **Records:** PostgreSQL schema `ehr`, its own user, `POST /ode/admin/seed-ehr`. **Message:** OMG^O19, C-CDA Referral Note and XDM package, from the tables only. **Push:** `/ode/ehr/*`, and the workspace "Medical practice (EHR)". **Bridge:** a new container, reachable only at `POST /360x/inbound`.
 - **Changed behaviour:** a send to a plain `http` address (automated tests only) uses HTTP/1.1. The upgrade to HTTP/2 that Java offers made the bridge's web server refuse the request.

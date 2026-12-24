@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.ohia.facade.common.UseCase;
 import org.ohia.facade.seed.DataVersion;
+import org.ohia.facade.seed.InteractionsSeedService;
 import org.ohia.facade.seed.PackageIndex;
 import org.ohia.facade.seed.PackageReader;
 import org.ohia.facade.seed.PackageStore;
@@ -21,12 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class OdeController {
 
     private final SeedService seedService;
+    private final InteractionsSeedService interactions;
     private final DataVersion dataVersion;
     private final PackageReader reader;
     private final PackageStore store;
 
-    public OdeController(SeedService seedService, DataVersion dataVersion, PackageReader reader, PackageStore store) {
+    public OdeController(SeedService seedService, InteractionsSeedService interactions, DataVersion dataVersion, PackageReader reader, PackageStore store) {
         this.seedService = seedService;
+        this.interactions = interactions;
         this.dataVersion = dataVersion;
         this.reader = reader;
         this.store = store;
@@ -36,6 +39,12 @@ public class OdeController {
     @PostMapping("/admin/seed")
     public SeedService.SeedResult seed(@RequestParam(required = false) String useCase, @RequestParam(required = false) String data) {
         return seedService.seed(UseCase.parseOrDefault(useCase), dataVersion.choose(data));
+    }
+
+    /** Loads (or reloads) every UC05 interaction into HAPI, in story order. Its Subscriptions are stored switched off. */
+    @PostMapping("/admin/seed-interactions/uc05")
+    public InteractionsSeedService.SeedResult seedUc05(@RequestParam(required = false) String data) {
+        return interactions.seedUc05(dataVersion.choose(data));
     }
 
     /** What has been seeded, without the resource bodies. */
