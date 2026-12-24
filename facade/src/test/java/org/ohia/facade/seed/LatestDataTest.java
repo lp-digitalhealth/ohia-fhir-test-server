@@ -75,7 +75,7 @@ class LatestDataTest {
         r.add("facade.data-dir", dir::toString);
         r.add("facade.seed.latest-url", () -> host + "/newest");
         r.add("facade.use-cases.uc04a.data-ref", () -> PIN);
-        for (String set : List.of("seed", "eob", "patient-access", "patient-data", "story", "provider-access")) {
+        for (String set : List.of("seed", "eob", "patient-access", "patient-data", "story", "interactions", "provider-access")) {
             r.add("facade." + set + ".data-base-url", () -> host);
             r.add("facade." + set + ".data-ref", () -> PIN);
         }
@@ -96,7 +96,7 @@ class LatestDataTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"seed?useCase=uc07&", "seed?useCase=uc04a&", "seed-eob?", "seed-patient-data?", "seed-patient-access?",
-            "seed-provider-access?", "seed-story/uc03?"})
+            "seed-provider-access?", "seed-story/uc03?", "seed-interactions/uc05?"})
     void everyLoaderReadsTheVersionAskedFor(String call) throws Exception {
         load("/ode/admin/" + call + "data=latest");
         assertFalse(asked.isEmpty());

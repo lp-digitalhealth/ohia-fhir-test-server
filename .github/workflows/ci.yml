@@ -161,6 +161,25 @@ jobs:
           check "Vital signs for Joe" "$(get 'Observation?patient=joe-patient-joe-castle&category=vital-signs')" '"total":9'
           check "Sarah penicillin allergy" "$(get 'AllergyIntolerance?patient=sarah-patient-sarah-okonkwo')" 'sarah-allergy-penicillin'
           check "Empty Goal is a real answer" "$(get 'Goal?patient=joe-patient-joe-castle')" '"total":0'
+      - name: UC05 (sleep apnea) is in the FHIR store, with its findings and one referral task
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          get() { curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/fhir/$1"; }
+          check() { echo "$2" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if ($3) else 1)" && echo "PASS $1" || { echo "FAIL $1: $2" | head -c 900; exit 1; }; }
+          seen=$(get 'Observation?patient=patient-maya-torres&date=2026-02-03&_count=50')
+          check "four findings on 3 February" "$seen" 'd["total"] == 4'
+          check "BMI 36" "$seen" '[e["resource"]["valueQuantity"]["value"] for e in d["entry"] if e["resource"]["id"] == "observation-maya-bmi"] == [36]'
+          check "STOP-Bang 5" "$seen" '[e["resource"]["valueInteger"] for e in d["entry"] if e["resource"]["id"] == "observation-maya-stop-bang-score"] == [5]'
+          check "snoring and witnessed apnea" "$seen" 'sum(e["resource"].get("valueBoolean") is True for e in d["entry"]) == 2'
+          referral=$(get 'ServiceRequest/servicerequest-sleep-to-dental-referral')
+          check "the dental referral points at the STOP-Bang score" "$referral" '"Observation/observation-maya-stop-bang-score" in [i.get("reference") for i in d["supportingInfo"]]'
+          check "the score points at the three findings behind it" "$seen" '[{i["reference"] for i in e["resource"]["derivedFrom"]} for e in d["entry"] if "stop-bang" in e["resource"]["id"]] == [{"Observation/observation-maya-" + x for x in ("snoring", "witnessed-apnea", "bmi")}]'
+          task=$(get 'Task?identifier=urn:ohia:referral-id%7CREF-2026-UC05-001')
+          check "one referral task, completed" "$task" 'd["total"] == 1 and d["entry"][0]["resource"]["status"] == "completed"'
+          history=$(get 'Task/task-uc05-dental-referral/_history')
+          check "its history runs from requested to completed" "$history" '[e["resource"]["status"] for e in d["entry"]][::len(d["entry"]) - 1] == ["completed", "requested"]'
+          check "its subscriptions are off" "$(get 'Subscription?_count=200')" '[e["resource"]["status"] for e in d["entry"] if "maya" in e["resource"]["id"]] == ["off", "off"]'
       - name: Tester cases against the running server
         working-directory: tester-repo
         run: |
