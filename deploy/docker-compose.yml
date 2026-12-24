@@ -104,7 +104,7 @@ services:
   # own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#a790e4260b6f833c6b132f50f09c4ad351c652e1}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#13093ab9fc26b57137cf8ed6d4a290d31ff57c58}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped
