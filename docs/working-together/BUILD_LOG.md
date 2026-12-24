@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## UC08 (oral evaluation before kidney transplant) in the FHIR store (`facade/`, `deploy/`; 2026-12-24)
+- **New:** `POST /ode/admin/seed-interactions/uc08` loads UC08 interactions 2 to 6 into HAPI in story order, and `deploy/load_data.sh` loads them as its tenth set. Read them at `/fhir`. The page has no view of them.
+- **Not loaded:** interactions 1 and 7, and UC08B; the test data has no files for them. The `in-progress` task and the referral that the kidney practice closes are in no Bundle, so the referral stays `active`.
+- **Pin:** UC05 and UC08 share one pin, now `ohia-test-data` commit `9489823` (that repository's pull request 94). The UC05 files are the same as at the pin before.
+
 ## UC05 (sleep apnea) in the FHIR store (`facade/`, `deploy/`; 2026-12-24)
 - **New:** `POST /ode/admin/seed-interactions/uc05` loads the four UC05 interactions into HAPI in story order, and `deploy/load_data.sh` loads them as its ninth set. Read them at `/fhir`. The page has no UC05 view.
 - **Why the Subscriptions are off:** HAPI called the data's made-up address (`uc05-patient-app.example.org`) and tried again after each failure.

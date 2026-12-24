@@ -180,6 +180,25 @@ jobs:
           history=$(get 'Task/task-uc05-dental-referral/_history')
           check "its history runs from requested to completed" "$history" '[e["resource"]["status"] for e in d["entry"]][::len(d["entry"]) - 1] == ["completed", "requested"]'
           check "its subscriptions are off" "$(get 'Subscription?_count=200')" '[e["resource"]["status"] for e in d["entry"] if "maya" in e["resource"]["id"]] == ["off", "off"]'
+      - name: UC08 (kidney transplant) is in the FHIR store, with the dentist's report and one referral task
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          get() { curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/fhir/$1"; }
+          check() { echo "$2" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if ($3) else 1)" && echo "PASS $1" || { echo "FAIL $1: $2" | head -c 900; exit 1; }; }
+          P=patient-angela-brooks
+          check "eight medications from the app, with aspirin" "$(get "MedicationRequest?patient=$P&_count=50")" 'd["total"] == 8 and any("aspirin" in e["resource"]["id"] for e in d["entry"])'
+          check "seven medications from the plan, without aspirin" "$(get "MedicationDispense?patient=$P&_count=50")" 'd["total"] == 7 and not any("aspirin" in e["resource"]["id"] for e in d["entry"])'
+          labs=$(get "Observation?patient=$P&category=laboratory&_count=50")
+          check "five labs" "$labs" 'd["total"] == 5'
+          check "platelets 182" "$labs" '[e["resource"]["valueQuantity"]["value"] for e in d["entry"] if e["resource"]["id"] == "observation-angela-lab-platelets"] == [182]'
+          check "ten procedures, each with its CDT code" "$(get "Procedure?patient=$P&_count=50")" 'sorted(e["resource"]["code"]["coding"][0]["code"] for e in d["entry"]) == ["D0150", "D0170", "D0210", "D0330"] + ["D4341"] * 4 + ["D7140"] * 2'
+          check "the oral evaluation report says treatment is complete" "$(get "DiagnosticReport?patient=$P")" 'd["total"] == 1 and d["entry"][0]["resource"]["conclusionCode"][0]["coding"][0]["code"] == "findings-treatment-complete"'
+          task=$(get 'Task?identifier=urn:ohia:referral-id%7CREF-2027-008')
+          check "one referral task, completed, with the report as its first output" "$task" 'd["total"] == 1 and d["entry"][0]["resource"]["status"] == "completed" and d["entry"][0]["resource"]["output"][0]["valueReference"]["reference"] == "DiagnosticReport/diagnosticreport-angela-oral-evaluation"'
+          check "its history runs from requested through accepted to completed" "$(get 'Task/task-dental-clearance-referral/_history')" '(x := [e["resource"]["status"] for e in d["entry"]]) and [s for i, s in enumerate(x) if i == 0 or x[i - 1] != s][:3] == ["completed", "accepted", "requested"]'
+          check "the information request belongs to the referral task" "$(get 'Task/task-clinical-information-request')" 'd["status"] == "completed" and d["partOf"][0]["reference"] == "Task/task-dental-clearance-referral"'
+          check "its subscriptions are off" "$(get 'Subscription?_count=200')" '[e["resource"]["status"] for e in d["entry"] if "angela" in e["resource"]["id"]] == ["off", "off"]'
       - name: Tester cases against the running server
         working-directory: tester-repo
         run: |

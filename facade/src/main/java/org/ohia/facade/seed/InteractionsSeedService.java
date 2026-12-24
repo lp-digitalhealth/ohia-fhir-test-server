@@ -14,7 +14,7 @@ import org.ohia.facade.hapi.HapiClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Loads the UC05 interaction Bundles into HAPI, in story order, so the record can be read at /fhir and the referral task
+ * Loads a use case's interaction Bundles (UC05, UC08) into HAPI, in story order, so the record can be read at /fhir and the referral task
  * keeps its history. Every file is fetched and checked before the first one is sent.
  *
  * <p>One thing is changed on the way: a Subscription is stored with status {@code off}. The data's subscribers are
@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class InteractionsSeedService {
 
-    public static final String UC05 = "uc05";
     private static final int MAX_BYTES = 2_000_000;
 
     /**
@@ -47,16 +46,16 @@ public class InteractionsSeedService {
     }
 
     /** Loads the pinned commit, or {@code version} when it is not null (the newest commit, see DataVersion). */
-    public SeedResult seedUc05(String version) {
+    public SeedResult seed(String useCase, String version) {
         String ref = version == null ? props.dataRef() : version;
-        if (props.uc05().isEmpty()) {
-            throw new BadDataException("No UC05 files are configured (facade.interactions.uc05).");
+        if (props.paths(useCase).isEmpty()) {
+            throw new BadDataException("No files are configured for " + useCase + " (facade.interactions." + useCase + ").");
         }
         List<JsonNode> bundles = new ArrayList<>();
         List<Integer> entries = new ArrayList<>();
         Set<String> resources = new TreeSet<>();
         Set<String> off = new TreeSet<>();
-        for (String path : props.uc05()) {
+        for (String path : props.paths(useCase)) {
             JsonNode bundle = read(path, fetcher.fetch(props.dataBaseUrl() + "/" + ref + "/" + path, MAX_BYTES));
             Set<String> here = new TreeSet<>();
             for (JsonNode e : bundle.get("entry")) {
@@ -84,7 +83,7 @@ public class InteractionsSeedService {
         for (JsonNode b : bundles) {
             hapi.postTransaction(b.toString());
         }
-        return new SeedResult(UC05, ref, entries, resources.size(), List.copyOf(off));
+        return new SeedResult(useCase, ref, entries, resources.size(), List.copyOf(off));
     }
 
     private JsonNode read(String path, byte[] bytes) {

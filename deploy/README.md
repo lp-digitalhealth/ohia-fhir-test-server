@@ -225,6 +225,7 @@ The facade downloads its test data from the `ohia-test-data` repository **at pin
 | `/ode/admin/seed-eob` | Five oral claims-sharing ExplanationOfBenefit resources served at `/fhir/ExplanationOfBenefit` | facade data volume, not HAPI | `facade.eob.data-ref` |
 | `/ode/admin/seed-story/uc03` | The five UC03 interaction Bundles replayed in the Physician and Family workspaces | facade data volume, not HAPI | `facade.story.data-ref` |
 | `/ode/admin/seed-interactions/uc05` | UC05 (sleep apnea, Maya Torres): the four interactions in story order. The referral task keeps its history. The data's Subscriptions are stored switched off, because their addresses are made up | HAPI | `facade.interactions.data-ref` |
+| `/ode/admin/seed-interactions/uc08` | UC08 (oral evaluation before kidney transplant, Angela Brooks): interactions 2 to 6, in the same way | HAPI | `facade.interactions.data-ref` |
 | `/ode/admin/seed-ehr?useCase=uc08` | The kidney practice's own records (UC08, plain tables, no FHIR). Needs `EHR_DB_PASSWORD` | PostgreSQL, schema `ehr`; not HAPI's tables | `facade.ehr.data-ref` |
 | `/ode/admin/route-sample?useCase=uc03` | Sends this server's UC03 sample referral through its own HIE seat (`/hie/connie/fhir`) | HAPI via the receiving side, plus a custody log | `facade.story.data-ref` (file: `facade.hie.sample-bundle`) |
 
@@ -236,7 +237,7 @@ An example, with `$BASE` and `$TOKEN` set as in section 6:
 curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/ode/admin/seed?useCase=uc07"
 ```
 
-To load all nine sets at once and see which failed, run `./load_data.sh` from `deploy/`. To try the newest data on the `main` branch of `ohia-test-data` before pinning it, run `./load_data.sh latest`, then `./load_data.sh` to go back. The nine `seed` calls take the same choice as `data=latest`; the server looks up the newest commit itself (it needs outbound HTTPS to `api.github.com` for this) and names it in the reply. The other calls in the table always use their pin.
+To load all ten sets at once and see which failed, run `./load_data.sh` from `deploy/`. To try the newest data on the `main` branch of `ohia-test-data` before pinning it, run `./load_data.sh latest`, then `./load_data.sh` to go back. The ten `seed` calls take the same choice as `data=latest`; the server looks up the newest commit itself (it needs outbound HTTPS to `api.github.com` for this) and names it in the reply. The other calls in the table always use their pin.
 
 Each loader checks the whole set first and changes nothing if anything is wrong (for example a digest that does not match), and is safe to run again.
 

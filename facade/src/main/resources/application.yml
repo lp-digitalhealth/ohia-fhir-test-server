@@ -97,16 +97,23 @@ facade:
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-04/interaction-04-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc03-pediatric-referral/interactions/interaction-05/interaction-05-bundle.json
   interactions:
-    # Use cases loaded into HAPI as they stand, one cumulative Bundle per interaction (UC05: sleep apnea, Maya Torres).
-    # Loaded by POST /ode/admin/seed-interactions/uc05 from a PINNED commit of the data repository, never a moving
+    # Use cases loaded into HAPI as they stand, one cumulative Bundle per interaction (UC05: sleep apnea, Maya Torres;
+    # UC08: oral evaluation before kidney transplant, Angela Brooks, interactions 2 to 6).
+    # Loaded by POST /ode/admin/seed-interactions/uc05 and .../uc08 from a PINNED commit of the data repository, never a moving
     # branch. Only their Subscriptions are changed: they are stored switched off.
     data-base-url: ${FACADE_INTERACTIONS_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_INTERACTIONS_DATA_REF:5b4b577f2079c0482dd27f78b3055b77b0f7a7cc}
+    data-ref: ${FACADE_INTERACTIONS_DATA_REF:948982349ad6e6a2b080e7ca57e2df91afbbc5c8}
     uc05:
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc05-sleep-apnea/interactions/interaction-01/interaction-01-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc05-sleep-apnea/interactions/interaction-02/interaction-02-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc05-sleep-apnea/interactions/interaction-03/interaction-03-bundle.json
       - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc05-sleep-apnea/interactions/interaction-04/interaction-04-bundle.json
+    uc08:
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc08-kidney/interactions/interaction-02/interaction-02-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc08-kidney/interactions/interaction-03/interaction-03-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc08-kidney/interactions/interaction-04/interaction-04-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc08-kidney/interactions/interaction-05/interaction-05-bundle.json
+      - 2026-CMS-Connectathon/fhir-resources/purpose-built/uc08-kidney/interactions/interaction-06/interaction-06-bundle.json
   provider-access:
     # The plan's Provider Access data (UC07 interaction 2: attribution Group, member, coverage, non-financial claims),
     # served read-only at /provider-access/fhir. Loaded by POST /ode/admin/seed-provider-access from a PINNED commit of
