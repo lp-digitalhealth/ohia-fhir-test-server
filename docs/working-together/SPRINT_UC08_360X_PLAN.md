@@ -1,6 +1,6 @@
 # Sprint plan: UC08 as a 360X exchange (a non-FHIR EHR pushes to the bridge)
 
-**Status:** plan, written 2026-12-21, corrected 2026-12-23 after reading the 360X specification. Tracked in issue 119. Pre-sprint 4 is built; sprint 4 is not. Items marked **OPEN** need the owner's decision before they are built.
+**Status:** built and merged on 2026-12-24, without C5 (moved to a later sprint) and with the bridge in Python only. The items marked **OPEN** below were decided by the owner at the start of the sprint; see decision S13 in [`PLAN.md`](PLAN.md). What was checked: [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). What is left: [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). Written 2026-12-21, corrected 2026-12-23 after reading the 360X specification. Tracked in issue 119.
 
 ## Goal
 

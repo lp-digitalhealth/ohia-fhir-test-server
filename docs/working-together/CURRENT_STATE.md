@@ -1,6 +1,6 @@
 # Current state
 
-What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-23.**
+What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-24.**
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
@@ -8,7 +8,7 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 
 **What is live on the VM:** the build of pull request 138. The owner updated it on 2026-12-23 and reported that five tester cases passed on it: `baseline`, `patient-access`, `payer-notice`, `hie-referral` and `closing-loop`. `arex-callback` was not run. Statements further down that something was "not deployed" or not checked "on the VM" date from before this update.
 
-**Merged to `main`, not deployed:** the data pins on test data commit `cb98d32` (pull request 144, 2026-12-23). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
+**Merged to `main`, not deployed:** the data pins on newer test data (2026-12-23), and all of sprint 4: the practice's database, the push to the bridge, and a repair of the token check (pull requests 151 and 153, 2026-12-24). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 **VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
 
@@ -29,7 +29,7 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 - Whether the periapical stand-in is acceptable as the bitewing, and whether to source UC04a photos the same way.
 - Someone at OHIA to read the DenPAR article's ethics statement.
 
-**UC08 as a 360X exchange (sprint 4, issue 152; 2026-12-24):** a kidney practice without FHIR has its own records in PostgreSQL (schema `ehr`), and a workspace on the page that builds its referral as a 360X package and pushes it to the bridge (`ode-360x-adapter`), which now runs beside this server and writes an ODE FHIR file. **VERIFIED** on a developer machine: `facade/e2e/ehr_e2e.sh` with a real PostgreSQL 16, the real bridge and a browser; the file equals the one made from the reference package, apart from ids and the time of conversion. **UNVERIFIED:** the live VM, and a push over a public `https` address. The ordering doctor's test NPI was changed to one that passes the check digit US Core requires (owner decision, 2026-12-24); the bridge's own build runs the HL7 validator on its files. Open: neither a nephrologist nor a dentist has reviewed the clinical content. **Not in this sprint:** the dentist's answer coming back to this server, and Direct secure email.
+**UC08 as a 360X exchange (sprint 4, issue 152; 2026-12-24):** a kidney practice without FHIR has its own records in PostgreSQL (schema `ehr`), and a workspace on the page that builds its referral as a 360X package and pushes it to the bridge (`ode-360x-adapter`), which now runs beside this server and writes an ODE FHIR file. **VERIFIED** in the build: `facade/e2e/ehr_e2e.sh` with a real PostgreSQL 16, the real bridge and a browser; the file equals the one made from the reference package, apart from ids and the time of conversion. **UNVERIFIED:** the live VM, and a push over a public `https` address. Quality: [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md); what it left open: [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). The bridge's own build runs the HL7 validator on its files. Open: neither a nephrologist nor a dentist has reviewed the clinical content. **Not in this sprint:** the dentist's answer coming back to this server, and Direct secure email.
 
 **Not built:** the tester sending UC03 records and summaries; later UC04a interactions as live exchanges; a stand-in plan for Aetna; separate signing identities per seat; profile validation (all checks are structural); SMART sign-in (deferred to January 2027); any action on the screens (they are read-only). Also not built: SMART App Launch for the patient-data base, `Patient/$everything`, bulk export. For UC08 only the referral request is built.
 
@@ -51,7 +51,7 @@ Every pull request and every push to `main` runs the `Build and test` workflow (
 
 ## Data pins
 
-A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `437fab8`** (2026-12-23, `ohia-test-data` pull request 79): the data on the HL7 guide addresses (`http://hl7.org/fhir/us/ode`) and HL7 referral status codes, naming the guide's profiles for documents, photos, visits and findings, with no profile declared on the claims-sharing EOBs. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
+A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **The practice's records (`FACADE_EHR_DATA_REF`) are at `129fd1d`, with the new test NPIs. Every other pin is the same commit, `437fab8`** (2026-12-23, `ohia-test-data` pull request 79): the data on the HL7 guide addresses (`http://hl7.org/fhir/us/ode`) and HL7 referral status codes, naming the guide's profiles for documents, photos, visits and findings, with no profile declared on the claims-sharing EOBs. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
 
 - **VERIFIED on a real, empty HAPI (2026-12-17, recorded then):** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load; all 40 data Bundles (excluding the g10 charts) at data commit `c3ecef1` load.
 - **Not run:** the HL7 validator on those files; Inferno.
