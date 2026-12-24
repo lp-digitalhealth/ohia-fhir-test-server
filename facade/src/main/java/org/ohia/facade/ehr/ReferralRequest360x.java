@@ -82,6 +82,10 @@ final class ReferralRequest360x {
                 throw new BadDataException("The practice has no " + oid + ": 360X needs to know who gave the patient and referral numbers.");
             }
         }
+        // The message names one patient and one author, taken from the order. The visit and the note must agree.
+        same(r.visit, "patient_id", r.patient, "The visit belongs to another patient than the referral.");
+        same(r.note, "visit_id", r.visit, "The note belongs to another visit than the referral.");
+        same(r.note, "clinician_id", r.clinician, "The note was written by another clinician than the one who refers.");
         if (text(r.order, "seen_by").isEmpty()) {
             throw new BadDataException("The referral has no date by which the patient should be seen (seen_by). 360X needs one.");
         }
@@ -93,13 +97,19 @@ final class ReferralRequest360x {
         return new Built(controlId, message, document, zip);
     }
 
+    private static void same(JsonNode row, String column, JsonNode other, String problem) {
+        if (!text(row, column).equals(text(other, "id"))) {
+            throw new BadDataException(problem + " The message would name the wrong person, so it is not built.");
+        }
+    }
+
     // ------------------------------------------------------------------ HL7 v2
 
     private String message(String controlId) {
         List<String> s = new ArrayList<>();
         s.add(String.join("|", "MSH", "^~\\&", "", party(practice), "", party(recipientPractice), utc(now) + "+0000", "", "OMG^O19^OMG_O19",
                 controlId, "P", "2.5.1", "", "", "NE", "NE", "", "@CHARSET@", "", "", "360X"));
-        String phone = text(patient, "phone").replace("-", "");
+        String phone = text(patient, "phone").replaceAll("\\D", "").replaceFirst("^1(?=\\d{10}$)", "");
         s.add(segment("PID", Map.of(1, "1", 3, v2(patient, "patient_number") + "^^^&" + text(practice, "patient_number_oid") + "&ISO^MR",
                 5, v2(patient, "family_name") + "^" + v2(patient, "given_name") + "^^^^^L", 7, date(patient, "birth_date"), 8, v2(patient, "sex"),
                 11, v2(patient, "street") + "^^" + v2(patient, "city") + "^" + v2(patient, "state") + "^" + v2(patient, "zip") + "^USA^H",
@@ -135,7 +145,7 @@ final class ReferralRequest360x {
         return out.toString();
     }
 
-    private static String v2(JsonNode row, String column) {
+    static String v2(JsonNode row, String column) {
         return text(row, column).replace("\\", "\\E\\").replace("|", "\\F\\").replace("^", "\\S\\").replace("&", "\\T\\").replace("~", "\\R\\")
                 .replace("\r\n", "\n").replace('\r', '\n').replace("\n", "\\.br\\");
     }
@@ -164,7 +174,7 @@ final class ReferralRequest360x {
                 code("N", "2.16.840.1.113883.5.25", "Normal", "confidentialityCode"), "<languageCode code=\"en-US\"/>",
                 "<recordTarget><patientRole>" + mrn + address(patient, "HP") + phone(patient, "HP") + "<patient><name use=\"L\"><given>"
                         + x(patient, "given_name") + "</given><family>" + x(patient, "family_name") + "</family></name>" + gender
-                        + "<birthTime value=\"" + date(patient, "birth_date") + "\"/><raceCode nullFlavor=\"ASKU\"/><ethnicGroupCode nullFlavor=\"ASKU\"/>"
+                        + "<birthTime value=\"" + date(patient, "birth_date") + "\"/><raceCode nullFlavor=\"NI\"/><ethnicGroupCode nullFlavor=\"NI\"/>"
                         + language + "</patient>" + organization(practice, "providerOrganization") + "</patientRole></recordTarget>",
                 "<author><time value=\"" + when + "\"/><assignedAuthor>" + npi + code(text(clinician, "specialty_nucc"), NUCC, text(clinician, "specialty"), "code")
                         + address(practice, "WP") + phone(practice, "WP") + "<assignedPerson>" + person(clinician) + "</assignedPerson>"
@@ -195,8 +205,10 @@ final class ReferralRequest360x {
         }
         List<String> insurance = new ArrayList<>();
         for (JsonNode c : record.path("coverage")) {
-            insurance.add(text(c, "kind") + ": " + text(c, "plan") + ". Payer: " + text(c, "payer") + ". Member ID: " + text(c, "member_id")
-                    + ". Valid " + text(c, "valid_from") + " to " + text(c, "valid_to") + ".");
+            String from = text(c, "valid_from");
+            String to = text(c, "valid_to");
+            insurance.add(text(c, "kind") + (text(c, "plan").isEmpty() ? "" : ": " + text(c, "plan")) + ". Payer: " + text(c, "payer") + ". Member ID: "
+                    + text(c, "member_id") + "." + (from.isEmpty() && to.isEmpty() ? "" : " Valid" + (from.isEmpty() ? "" : " " + from) + (to.isEmpty() ? "" : " to " + to) + "."));
         }
         if (!insurance.isEmpty()) {
             sections.add(section("2.16.840.1.113883.10.20.22.2.18", "2015-08-01", "48768-6", "Payers", "Insurance", items(insurance, ""), ""));

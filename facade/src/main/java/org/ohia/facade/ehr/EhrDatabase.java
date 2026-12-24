@@ -12,7 +12,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -38,7 +38,7 @@ public class EhrDatabase {
         HikariDataSource source = ready();
         try {
             return new TransactionTemplate(new DataSourceTransactionManager(source)).execute(status -> work.apply(new JdbcTemplate(source)));
-        } catch (CannotCreateTransactionException | DataAccessResourceFailureException e) {
+        } catch (TransactionException | DataAccessResourceFailureException e) {
             throw unavailable(e);
         }
     }

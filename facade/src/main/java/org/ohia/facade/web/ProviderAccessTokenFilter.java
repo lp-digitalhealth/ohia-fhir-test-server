@@ -34,7 +34,7 @@ public class ProviderAccessTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = RequestPath.of(request);
         if (!(path.equals(BASE) || path.startsWith(BASE + "/"))) {
             return true;
         }

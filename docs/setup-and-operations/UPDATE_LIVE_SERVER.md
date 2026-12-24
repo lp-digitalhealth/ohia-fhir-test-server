@@ -65,7 +65,7 @@ The new release reads new data, so load all of it again.
 ./load_data.sh
 ```
 
-Seven lines should say `PASS`. A line that says `FAIL` gives the reason. The data comes from the public `ohia-test-data` repository, at the one version this release was tested with.
+Eight lines should say `PASS`, or seven and one `SKIP` if `EHR_DB_PASSWORD` is not set in `.env` (the medical practice's records are then off). A line that says `FAIL` gives the reason. The data comes from the public `ohia-test-data` repository, at the one version this release was tested with.
 
 Receipts stored before this update keep the old addresses. They are not converted.
 

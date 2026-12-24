@@ -34,7 +34,7 @@ public class PatientAccessTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = RequestPath.of(request);
         String base = BASES.stream().filter(b -> path.equals(b) || path.startsWith(b + "/")).findFirst().orElse(null);
         if (base == null) {
             return true;

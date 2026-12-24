@@ -99,6 +99,7 @@ public class EhrPushService {
         URI uri = guard.validate(target);
         boolean ownBridge = clientId.equals(own.clientId()) && target.equals(own.url());
         String token = !blank(r.bearerToken()) ? r.bearerToken().trim() : ownBridge ? own.token() : null;
+        OutboundClient.checkToken(token);   // before anything is recorded
 
         UUID id = UUID.randomUUID();
         Instant now = clock.instant();
@@ -110,7 +111,7 @@ public class EhrPushService {
         OutboundClient.Delivery d = outbound.post(uri, built.packageZip(), "application/zip", "application/json", token, MAX_ANSWER, MAX_ANSWER);
         String outcome = d.status() < 0 ? "unreachable" : d.status() >= 200 && d.status() < 300 ? "delivered" : "rejected-by-target";
         database.inTransaction(db -> db.update("UPDATE ehr.outbound_message SET outcome = ?, http_status = ?, answer = ?, error = ?, millis = ? WHERE id = ?",
-                outcome, d.status() < 0 ? null : d.status(), answer(d.excerpt()), d.error(), d.millis(), id));
+                outcome, d.status() < 0 ? null : d.status(), answer(without(token, d.excerpt())), without(token, d.error()), d.millis(), id));
         return messages(referralId, id).get(0);
     }
 
@@ -158,6 +159,11 @@ public class EhrPushService {
         } catch (JsonProcessingException e) {
             return null;
         }
+    }
+
+    /** A bridge that sends the token back must not get it stored or shown. */
+    private static String without(String token, String text) {
+        return blank(token) || text == null ? text : text.replace(token, "[token]");
     }
 
     private static boolean blank(String s) {

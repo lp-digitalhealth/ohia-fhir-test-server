@@ -821,7 +821,7 @@
   // ---------------------------------------------------------------- medical practice (EHR): records without FHIR, pushed as 360X
 
   var ehrOpen = '';
-  var EHR_OUTCOME = { delivered: ['Received by the bridge', 'good'], 'rejected-by-target': ['Refused by the bridge', 'hot'], unreachable: ['Bridge not reached', 'hot'], sending: ['Sent, result not recorded', ''] };
+  var EHR_OUTCOME = { delivered: ['Received by the bridge', 'good'], 'rejected-by-target': ['Refused by the bridge', 'hot'], unreachable: ['No answer from the bridge', 'hot'], sending: ['Sent, result not recorded', ''] };
 
   function clearEhr() {
     ehrOpen = '';
@@ -928,10 +928,11 @@
     pad.appendChild(panel);
     host.appendChild(pad);
 
+    function person(c) { return c.given_name + ' ' + c.family_name + (c.suffix ? ', ' + c.suffix : ''); }
     var order = ehrBlock(panel, 'Referral order');
     order.classList.add('field-grid');
-    field(order, 'Ordered by', r.clinician.given_name + ' ' + r.clinician.family_name + ', ' + r.clinician.suffix);
-    field(order, 'Refer to', r.recipient.given_name + ' ' + r.recipient.family_name + ', ' + r.recipient.suffix + ', ' + r.recipient_practice.name);
+    field(order, 'Ordered by', person(r.clinician));
+    field(order, 'Refer to', person(r.recipient) + ', ' + r.recipient_practice.name);
     field(order, 'Ordered', clock(r.order.ordered_at));
     order.parentNode.appendChild(el('p', r.order.reason, 'pad doc-text'));
 
@@ -1068,6 +1069,8 @@
       } else {
         steps.appendChild(stepLine('fail', (m.http_status ? 'Answer ' + m.http_status : 'No answer'), a.detail ? String(a.detail) : typeof m.answer === 'string' && m.answer ? m.answer : m.error || ''));
       }
+      if (m.outcome === 'unreachable') { steps.appendChild(stepLine('none', 'The bridge may still have received it. Ask before you push again.', '')); }
+      if (m.outcome === 'delivered' && m.error) { steps.appendChild(stepLine('none', m.error, '')); }
       box.appendChild(steps);
       box.appendChild(el('p', 'To ' + m.client_id + ' at ' + m.target_url + '. Message ' + m.control_id + '.', 'muted step-detail'));
       ehrFiles(box, m, false);

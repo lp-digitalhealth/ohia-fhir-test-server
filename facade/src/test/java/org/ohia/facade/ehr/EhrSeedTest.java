@@ -108,6 +108,19 @@ class EhrSeedTest {
     }
 
     @Test
+    void aPatientWithNoEntryLeftKeepsNoOldOnes() throws Exception {
+        change("patient.json", rows -> rows.add(((ObjectNode) rows.get(0).deepCopy()).put("id", "patient-2").put("patient_number", "KHC-2")));
+        change("allergy.json", rows -> rows.add(((ObjectNode) rows.get(0).deepCopy()).put("id", "allergy-2").put("patient_id", "patient-2")));
+        seed().andExpect(status().isOk());
+        String count = "SELECT count(*) FROM ehr.allergy WHERE patient_id = 'patient-2'";
+        assertEquals(1, db.queryForObject(count, Integer.class));
+        EhrFixtures.replaced.remove("allergy.json");
+        seed().andExpect(status().isOk());
+        assertEquals(0, db.queryForObject(count, Integer.class));
+        db.update("DELETE FROM ehr.patient WHERE id = 'patient-2'");
+    }
+
+    @Test
     void aBadFileChangesNothing() throws Exception {
         change("patient.json", rows -> ((ObjectNode) rows.get(0)).put("family_name", "Other"));
         change("referral_order.json", rows -> ((ObjectNode) rows.get(0)).put("refer_to_id", "nobody"));

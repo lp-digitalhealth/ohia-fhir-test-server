@@ -1,6 +1,7 @@
 package org.ohia.facade.ehr;
 
 import static org.ohia.facade.ehr.ReferralRequest360x.text;
+import static org.ohia.facade.ehr.ReferralRequest360x.v2;
 import static org.ohia.facade.ehr.ReferralRequest360x.xml;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -45,13 +46,13 @@ final class XdmPackage {
         this.order = record.path("order");
         this.submitted = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC).format(now);
         JsonNode c = record.path("clinician");
-        this.authors = slot("authorPerson", text(c, "npi") + "^" + text(c, "family_name") + "^" + text(c, "given_name") + "^^^" + text(c, "prefix") + "^^^&"
+        this.authors = slot("authorPerson", v2(c, "npi") + "^" + v2(c, "family_name") + "^" + v2(c, "given_name") + "^^^" + v2(c, "prefix") + "^^^&"
                 + ReferralRequest360x.NPI + "&ISO")
-                + slot("authorInstitution", text(practice, "name") + "^^^^^^^^^" + text(practice, "oid"))
-                + slot("authorTelecommunication", "^^Internet^" + text(practice, "direct_address"));
-        this.sourceId = text(patient, "patient_number") + "^^^&" + text(practice, "patient_number_oid") + "&ISO";
+                + slot("authorInstitution", v2(practice, "name") + "^^^^^^^^^" + v2(practice, "oid"))
+                + slot("authorTelecommunication", "^^Internet^" + v2(practice, "direct_address"));
+        this.sourceId = v2(patient, "patient_number") + "^^^&" + v2(practice, "patient_number_oid") + "&ISO";
         this.referral = slot("urn:ihe:iti:xds:2013:referenceIdList",
-                text(order, "id") + "^^^&" + text(practice, "referral_number_oid") + "&ISO^urn:ihe:iti:xds:2013:referral");
+                v2(order, "id") + "^^^&" + v2(practice, "referral_number_oid") + "&ISO^urn:ihe:iti:xds:2013:referral");
     }
 
     byte[] write(byte[] message, byte[] note, String noteTime) {
@@ -94,12 +95,12 @@ final class XdmPackage {
 
     /** One document. {@code kind}, {@code format} and {@code type} are each a code, its name and its system. */
     private String entry(String id, String file, byte[] content, String created, String mime, String title, String[] kind, String[] format, String[] type) {
-        String person = text(patient, "street") + "^^" + text(patient, "city") + "^" + text(patient, "state") + "^" + text(patient, "zip") + "^USA";
+        String person = v2(patient, "street") + "^^" + v2(patient, "city") + "^" + v2(patient, "state") + "^" + v2(patient, "zip") + "^USA";
         return "<rim:ExtrinsicObject id=\"" + id + "\" objectType=\"urn:uuid:7edca82f-054d-47f2-a032-9b2a5b5186c1\" mimeType=\"" + mime + "\" status=\"" + APPROVED + "\">"
                 + slot("creationTime", created) + slot("hash", sha1(content)) + slot("languageCode", "en-US") + slot("size", String.valueOf(content.length))
                 + slot("sourcePatientId", sourceId)
-                + slot("sourcePatientInfo", "PID-3|" + sourceId, "PID-5|" + text(patient, "family_name") + "^" + text(patient, "given_name") + "^^^",
-                        "PID-7|" + text(patient, "birth_date").replace("-", ""), "PID-8|" + text(patient, "sex"), "PID-11|" + person)
+                + slot("sourcePatientInfo", "PID-3|" + sourceId, "PID-5|" + v2(patient, "family_name") + "^" + v2(patient, "given_name") + "^^^",
+                        "PID-7|" + text(patient, "birth_date").replace("-", ""), "PID-8|" + v2(patient, "sex"), "PID-11|" + person)
                 + slot("URI", file) + referral + label(title)
                 + classification("93606bcf-9494-43ec-9b4e-a7748d1a838d", id, "", authors)
                 + coded("41a5887f-8865-4c09-adf7-e362475b143a", id, kind)
@@ -113,7 +114,7 @@ final class XdmPackage {
 
     private String submissionSet(String id) {
         return "<rim:RegistryPackage id=\"" + id + "\" status=\"" + APPROVED + "\">" + slot("submissionTime", submitted)
-                + slot("intendedRecipient", text(recipientPractice, "name") + "^^^^^^^^^" + text(recipientPractice, "oid") + "||^^Internet^" + text(recipientPractice, "direct_address"))
+                + slot("intendedRecipient", v2(recipientPractice, "name") + "^^^^^^^^^" + v2(recipientPractice, "oid") + "||^^Internet^" + v2(recipientPractice, "direct_address"))
                 + referral + label("Referral " + text(order, "id") + " XDM/1.0/DDM+360x")
                 + classification("a7058bb9-b4e4-4307-ba5b-e3f0ab85e12d", id, "", authors)
                 + coded("aa543740-bdda-424e-8c96-df4873be8500", id, "57133-1", "Referral note", LOINC)

@@ -74,6 +74,9 @@ public class SendService {
             throw new ForbiddenTargetException("The target URL is not in this client's allowed target prefixes.");
         }
         URI uri = guard.validate(target);
+        if (!isBlank(req.targetBearerToken())) {
+            OutboundClient.checkToken(req.targetBearerToken());   // before anything is recorded
+        }
         UseCase useCase = UseCase.parseOrDefault(req.useCase());
 
         ObjectNode packageBundle = reader.readBundle(useCase);

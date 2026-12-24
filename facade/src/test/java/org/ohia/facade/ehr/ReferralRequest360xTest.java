@@ -129,9 +129,30 @@ class ReferralRequest360xTest {
         assertFalse(built.hl7v2().contains("\n"));
         var xml = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(built.document().getBytes(StandardCharsets.UTF_8)));
         assertEquals("O^Neil & \"Søn\" <x>", xml.getElementsByTagName("family").item(0).getTextContent());
-        for (String name : new String[] {"METADATA.XML"}) {
-            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(unzip(built.packageZip()).get(SET + name)));
+        var metadata = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(unzip(built.packageZip()).get(SET + "METADATA.XML")));
+        assertTrue(metadata.getDocumentElement().getTextContent().contains("PID-5|O\\S\\Neil \\T\\ \"Søn\" <x>^Angela^"));
+    }
+
+    @Test
+    void aNoteOrVisitOfSomeoneElseIsRefused() throws Exception {
+        for (String[] c : new String[][] {{"visit", "patient_id", "another patient"}, {"document", "visit_id", "another visit"}, {"document", "clinician_id", "another clinician"}}) {
+            ObjectNode r = record();
+            r.set(c[0], ((ObjectNode) r.get(c[0]).deepCopy()).put(c[1], "someone-else"));
+            assertTrue(assertThrows(BadDataException.class, () -> ReferralRequest360x.build(r, ZONE, NOW)).getMessage().contains(c[2]), c[1]);
         }
+    }
+
+    @Test
+    void anyWayToWriteAPhoneNumberAndMissingInsuranceDetailsWork() throws Exception {
+        for (String phone : new String[] {"(513) 555-0142", "+1 513.555.0142", "513-555-0142"}) {
+            ObjectNode r = record();
+            r.set("patient", ((ObjectNode) r.get("patient").deepCopy()).put("phone", phone));
+            assertTrue(ReferralRequest360x.build(r, ZONE, NOW).hl7v2().contains("|^PRN^PH^^1^513^5550142"), phone);
+        }
+        ObjectNode r = record();
+        ((ObjectNode) r.get("coverage").get(0)).putNull("plan").putNull("valid_to");
+        String document = ReferralRequest360x.build(r, ZONE, NOW).document();
+        assertFalse(document.contains(": . Payer") || document.contains(" to ."), document);
     }
 
     @Test

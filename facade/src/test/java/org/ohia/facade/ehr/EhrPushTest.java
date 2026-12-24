@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -177,6 +178,29 @@ class EhrPushTest {
         push("{}").andExpect(jsonPath("$.outcome").value("rejected-by-target")).andExpect(jsonPath("$.answer", Matchers.hasLength(2003)));
         push("{\"clientId\":\"gone\",\"targetUrl\":\"http://127.0.0.1:1/x\"}").andExpect(jsonPath("$.outcome").value("unreachable")).andExpect(jsonPath("$.error", Matchers.notNullValue()));
         call(get("/ode/ehr/referrals/REF-2027-008/messages")).andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].outcome").value("unreachable"));
+    }
+
+    @Test
+    void aTokenThatNoHeaderCanCarryIsRefusedAndNeverRepeated() throws Exception {
+        String said = push("{\"clientId\":\"other\",\"targetUrl\":\"" + base + "/other\",\"bearerToken\":\"SECRET-A\\nSECRET-B\"}").andExpect(status().isUnprocessableEntity())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(said.contains("SECRET"), said);
+        assertEquals(0, calls);
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM ehr.outbound_message", Integer.class));
+    }
+
+    @Test
+    void aTokenThatTheBridgeSendsBackIsNotStored() throws Exception {
+        answer = "{\"detail\":\"you sent Bearer " + BRIDGE_TOKEN + "\"}";
+        push("{}").andExpect(jsonPath("$.answer.detail").value("you sent Bearer [token]"));
+    }
+
+    /** The connection is cut inside a transaction, as when the database stops. */
+    @Test
+    void aDatabaseThatIsLostDuringTheWorkIsSaidPlainly() {
+        EhrDatabase database = context.getBean(EhrDatabase.class);
+        assertThrows(org.ohia.facade.common.EhrUnavailableException.class, () -> database.inTransaction(j ->
+                db.queryForObject("SELECT pg_terminate_backend(" + j.queryForObject("SELECT pg_backend_pid()", Integer.class) + ")", Boolean.class)));
     }
 
     /** Loading the records again must not remove what was sent. */
