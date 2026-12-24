@@ -26,7 +26,7 @@ Expect `200`. If either is not as expected, see the troubleshooting table at the
 
 1. Go to `https://<server-host>/viewer/`.
 2. Paste the token and click **Load**.
-3. Pick a workspace with the **Workspace** buttons at the top: Developer, Referring practice, Receiving practice, Dental plan, Physician, Family, Story.
+3. Pick a workspace with the **Workspace** buttons at the top: Developer, Referring practice, Medical practice (EHR), Receiving practice, Dental plan, Physician, Family, Story.
 
 ## 3. What each workspace is for
 
@@ -37,6 +37,7 @@ Each "load" button fetches synthetic test data from the `ohia-test-data` reposit
 | **Developer** | The tester's view: automated checks, everything received and sent | Opens on **Tests**. Load the UC07 sample first (see Receiving practice), then choose **You send to us** | The sample as one test session with each test passed or skipped (image-pull tests are skipped for a sample because no sender was called). **Report** gives one table; **Export CSV** downloads it. **We send to you** fills in after a referral has been sent to a registered tester. The tests are structural; they do not validate FHIR profiles |
 | Developer, other tabs | **Received**, **Send a referral**, **Sent**, **All exchanges** | **Received**, then **Open** a row | The receipt: what arrived, what was checked, findings, and every attachment with its kind |
 | **Referring practice** | The sender's side of a referral | Open Joe Castle | **Send this referral**, with **Troubleshoot (nothing is sent)** and **Check this referral** (structural checks and the referral as it would be sent). **Send to a recipient** delivers it inside this server or to a registered partner |
+| **Medical practice (EHR)** | A kidney practice whose system does not use FHIR (UC08) | **Load the practice's records**, then open Angela Brooks | Its own record, and **Preview** or **Push referral**: a 360X package to the bridge, which writes the FHIR file. Pushing needs the bridge set up: `deploy/README.md`, section 9 |
 | Referring practice, **Results returned** | A referral that came back | **Load the UC07 result sample** | Joe Castle's closed referral: summary, treatment performed, follow-up plan, images, and a thank-you note under **Messages** |
 | **Receiving practice** | The treating practice's worklist and patient record | Under "Load a sample": **UC07**, **UC04a** or **UC03 through Connie** | UC07: Joe Castle opens with the referral, requested treatment, tooth chart and radiographs under **Imaging**. UC04a: Sarah Okonkwo, with her two photos. UC03: Timothy Jones, with a route strip showing the pediatric practice, the HIE seat ("Connie") and the dental health center |
 | Receiving practice, **Plan's record** | What the dental plan holds about the patient (Provider Access) | Open the tab, then **Load the plan's data** the first time | Coverage from the plan, history lines without dollar amounts, and what this practice asked the plan. For UC04a it says "Not asked": that plan is not played by this server |

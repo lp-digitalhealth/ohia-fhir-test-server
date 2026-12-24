@@ -17,6 +17,7 @@
       <span class="roles-label">Workspace</span>
       <button type="button" id="role-developer" class="role" aria-pressed="true">Developer</button>
       <button type="button" id="role-referring" class="role" aria-pressed="false">Referring practice</button>
+      <button type="button" id="role-ehr" class="role" aria-pressed="false">Medical practice (EHR)</button>
       <button type="button" id="role-practice" class="role" aria-pressed="false">Receiving practice</button>
       <button type="button" id="role-payer" class="role" aria-pressed="false">Dental plan</button>
       <button type="button" id="role-physician" class="role" aria-pressed="false">Physician</button>
@@ -178,6 +179,28 @@
         <div id="out"></div>
       </div>
     </section>
+  </div>
+
+  <div id="role-view-ehr" class="ehr" hidden>
+    <div class="ehr-bar">
+      <p id="ehr-name" class="ehr-name">Medical practice</p>
+      <p class="ehr-tag">The practice's own record system. It does not use FHIR.</p>
+    </div>
+    <div class="workspace">
+      <aside class="pane worklist" aria-labelledby="ehr-list-h">
+        <div class="pane-head">
+          <h2 id="ehr-list-h">Referral orders</h2>
+          <span class="toolbar"><button type="button" id="ehr-refresh" class="secondary small">Refresh</button></span>
+        </div>
+        <div id="ehr-list"></div>
+        <p class="pane-foot">Synthetic records, read from the practice's own tables. The clinical content has not been reviewed by a clinician.</p>
+      </aside>
+      <section class="pane" aria-labelledby="ehr-h">
+        <h2 id="ehr-h" class="visually-hidden">Referral order</h2>
+        <p id="ehr-empty" class="blank">Select a referral order to see its record and push it.</p>
+        <div id="ehr-card" hidden></div>
+      </section>
+    </div>
   </div>
 
   <div id="role-view-practice" class="workspace" hidden>

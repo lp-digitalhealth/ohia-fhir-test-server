@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## A practice without FHIR pushes its referral as 360X (`facade/`, `deploy/`; 2026-12-24)
+- **Records:** PostgreSQL schema `ehr`, its own user, `POST /ode/admin/seed-ehr`. **Message:** OMG^O19, C-CDA Referral Note and XDM package, from the tables only. **Push:** `/ode/ehr/*`, and the workspace "Medical practice (EHR)". **Bridge:** a new container, reachable only at `POST /360x/inbound`.
+- **Changed behaviour:** a send to a plain `http` address (automated tests only) uses HTTP/1.1. The upgrade to HTTP/2 that Java offers made the bridge's web server refuse the request.
+- **Checked:** see the pull request for issue 152.
+
 ## Data pins on the newest test data (data pins; 2026-12-23)
 - **Pins:** every `*_DATA_REF` names `ohia-test-data` commit `437fab8` (that repository's pull requests 77 and 79). It adds the 360X messages and changes UC08 text. The server loads neither yet, so the data it serves is the same. No server code changes.
 - **Checked:** see the pull request for issue 148.

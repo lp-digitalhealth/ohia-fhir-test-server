@@ -17,6 +17,7 @@ They are not part of `mvn test` because they need Docker, the network and Python
 | `run_uc04a_two_manifests_e2e.py` | one UC04a payload with two ARex manifests, each served by its own stand-in sender |
 | `run_uc07_receive_e2e.py` | the facade receives a UC07 referral and pulls its radiographs |
 | `viewer_check.js`, `ui_check.js`, `roles_check.js` | the page: received receipts and a hostile receipt, Send and Sent tabs, role workspaces |
+| `ehr_e2e.sh` | not in `run_all.sh`; needs no HAPI. A practice without FHIR: records in a real PostgreSQL, a push from the page (`ehr_check.js`) to the real 360X bridge, and its FHIR file compared with the one from the reference package (`ehr_compare.py`). Needs a checkout of `ode-360x-adapter`; its opening comment says what else |
 | `suite_check.js`, `referring_check.js`, `uc04a_check.js` | the Developer Tests tab, the Referring practice workspace, UC04a on the workspaces |
 | `hie_check.js`, `uc03_pa_check.js`, `story_check.js` | the HIE seat (UC03), UC03 prior authorization, the Story workspace |
 | `attachments_check.js`, `first_run_check.js` | non-image attachments; one-click first run from an empty server |

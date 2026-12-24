@@ -46,6 +46,9 @@ expect 401 "patient-data without a token"            "$BASE/patient-data/fhir/Pa
 expect 200 "provider-access capability is open"      "$BASE/provider-access/fhir/metadata"
 expect 401 "provider-access without a token"         "$BASE/provider-access/fhir/Patient"
 expect 401 "HIE seat without a token"                -X POST -H 'Content-Type: application/fhir+json' -d '{}' "$BASE/hie/connie/fhir"
+expect 401 "360X bridge without its token"          -X POST -H 'Content-Type: application/zip' -d x "$BASE/360x/inbound"
+expect 401 "the shared token does not open the bridge" -X POST -H "$auth" -H 'Content-Type: application/zip' -d x "$BASE/360x/inbound"
+expect 401 "the bridge's other addresses are closed" "$BASE/episodes"
 
 # The capability statement must be the facade's own, not HAPI's fallback.
 if curl -s --max-time 30 "$BASE/fhir/metadata" | grep -q 'IMPLEMENTED TODAY'; then

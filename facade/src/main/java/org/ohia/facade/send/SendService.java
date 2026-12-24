@@ -133,7 +133,8 @@ public class SendService {
         return publicBaseUrl;
     }
 
-    static boolean allowedByPrefix(ClientEntry client, String target) {
+    /** Is the address one of those registered for this client, or under one of them? */
+    public static boolean allowedByPrefix(ClientEntry client, String target) {
         for (String prefix : client.allowedTargetPrefixes()) {
             String p = stripTrailingSlashes(prefix);
             if (target.equals(p) || target.startsWith(p + "/")) {

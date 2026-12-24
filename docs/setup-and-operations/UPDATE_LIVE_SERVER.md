@@ -30,7 +30,7 @@ git log -1 --oneline
 
 ```bash
 cd deploy
-docker compose build facade
+docker compose build facade bridge
 ```
 
 The build takes several minutes. If it fails, stop here: the running server is untouched.

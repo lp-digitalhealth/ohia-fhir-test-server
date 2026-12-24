@@ -6,7 +6,7 @@ For the **organizer**: the person who installs and runs the server. You need a L
 
 ## What you are installing
 
-Four containers (and one that prepares the database and ends, `ehr-db-init`), started by one Compose file ([`docker-compose.yml`](docker-compose.yml)):
+Five containers (and one that prepares the database and ends, `ehr-db-init`), started by one Compose file ([`docker-compose.yml`](docker-compose.yml)):
 
 | Container | What it is | Reachable from outside? |
 |---|---|---|
@@ -14,8 +14,9 @@ Four containers (and one that prepares the database and ends, `ehr-db-init`), st
 | `hapi` | HAPI FHIR JPA server (R4), the FHIR store | only through Caddy |
 | `hapi-db` | PostgreSQL 16, the store's database | no |
 | `facade` | Java 21 service built from [`../facade`](../facade): referral sender and receiver (UC03, UC04a, UC07), ARex content server, payer stub, Provider Access and patient-app FHIR bases, the `/viewer/` page | only through Caddy |
+| `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a 360X package and writes an ODE FHIR file | only `POST /360x/inbound`, through Caddy |
 
-Four named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `caddy_data` (certificates) and `caddy_config`.
+Five named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files), `caddy_data` (certificates) and `caddy_config`.
 
 ### What Caddy exposes
 
@@ -29,6 +30,7 @@ Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared
 | `/fhir/*` (everything else) | HAPI | yes |
 | `/ode/*` and `/hie/*` (seeding, send, receipts, tests, identity, health, HIE seat) | facade | yes |
 | `/arex/*` (ARex content, OAuth token endpoint, JWKS) | facade | no: the facade enforces its own ARex tokens |
+| `POST /360x/inbound` (a 360X package) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
 | `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |
 | `/patient-access/fhir/*` (patient-app base) | facade | yes |
@@ -103,6 +105,8 @@ Edit `.env`. It is git-ignored: never commit it, never paste it into chat or an 
 | `POSTGRES_PASSWORD` | yes | a long random password |
 | `API_TOKEN` | yes | the shared bearer token; generate with `openssl rand -hex 32` (hex only, no spaces or quotes) |
 | `EHR_DB_PASSWORD` | no | the password of the database user `ehr`, for the medical practice's own records (UC08); hex only. Empty: that seat answers 503 and everything else works |
+| `BRIDGE_TOKEN` | no | the token that the server and the 360X bridge share; make one as for `API_TOKEN`, and not the same one. Empty: the bridge refuses every push |
+| `BRIDGE_CONTEXT` | no | where the bridge is built from, if not the pinned commit (a folder, or another commit) |
 | `SITE_ADDRESS` | no (default `:80`) | your hostname for HTTPS, or `:80` for plain HTTP |
 | `PUBLIC_BASE_URL` | no (default `http://localhost`) | `https://<server-host>`, or `http://localhost[:port]` locally; no trailing slash, no `/fhir`. Used in links HAPI and the facade return, including ARex image URLs |
 | `HTTP_PORT`, `HTTPS_PORT` | no | host ports (default 80 and 443); change them if those are taken |
@@ -251,6 +255,29 @@ curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/identity
 
 The public key is open at `$BASE/arex/jwks.json`. Guides for testers are in [`../docs/using-the-reference-server/`](../docs/using-the-reference-server/CONNECTING.md). See received referrals at `$BASE/viewer/` or with `curl -s -H "Authorization: Bearer $TOKEN" $BASE/ode/receipts`.
 
+### The 360X bridge
+
+To push the kidney practice's referral (UC08) from the page, the bridge must be registered like any other target. Add this entry to `clients.json`, with your own address. It has no key, because it fetches nothing from this server:
+
+```json
+{
+  "clientId": "ode-360x-bridge",
+  "requestingOrganization": "Organization/ode-360x-bridge",
+  "allowedTargetPrefixes": ["https://<server-host>/360x/inbound"],
+  "jwks": { "keys": [] }
+}
+```
+
+Set `EHR_DB_PASSWORD` and `BRIDGE_TOKEN` in `.env`, run `docker compose up -d`, and load the practice's records. `GET /ode/ehr/bridge` says whether the entry and the token are in place. Then on the page: **Medical practice (EHR)**, open the order, **Push referral**. To see the file that the bridge wrote:
+
+```bash
+docker compose exec bridge cat /out/REF-2027-008.json
+```
+
+- The server calls the bridge at its **public** address, so the host must be able to reach its own public name, and the address must be `https`. A push from a plain-HTTP install is refused (the same rule as for sending a referral).
+- The bridge keeps its list of open referrals in memory. A restart clears the list, not the files. A second push of the same order replaces its file.
+- The push is HTTPS with a shared token. That step is not 360X, which uses Direct secure email.
+
 ## 10. Day to day and updating
 
 Useful commands, from `deploy/`:
@@ -271,7 +298,7 @@ git pull
 ```
 
 ```bash
-docker compose build facade
+docker compose build facade bridge
 ```
 
 ```bash
@@ -291,7 +318,7 @@ docker compose ps
 The facade should be `healthy`. Then re-run any loaders from section 8 whose pin changed, and the checks in section 6.
 
 - **When `deploy/Caddyfile` changes, recreate Caddy.** `git pull` replaces the file, but the container keeps the old copy mounted, so a reload re-reads the old file and new routes keep returning 401 or 404 until Caddy is recreated. Only Caddy restarts; the certificate stays in the `caddy_data` volume and HAPI and the database are untouched. Releases that added routes (patient-app base, Provider Access, payer stub, HIE seat, EOBs) all needed this.
-- **A `.env` from before the practice's records existed** works as it is. To switch them on, add `EHR_DB_PASSWORD`, run `docker compose up -d`, then the loader.
+- **A `.env` from before the practice's records existed** works as it is. To switch them on, add `EHR_DB_PASSWORD`, run `docker compose up -d`, then the loader. For the 360X bridge, also add `BRIDGE_TOKEN` and register it (section 9), and recreate Caddy: its file has a new route.
 - **Keep the `facade_data` volume.** The facade creates its own signing key there on first use (`keys/server-key.json`); losing the volume changes the key testers have registered. It also holds the facade's stored data, receipts and the delivery log.
 - A change to `PUBLIC_BASE_URL` recreates HAPI.
 - If the facade is down, only `/ode`, `/hie`, `/arex`, `/viewer`, the payer, patient-access, patient-data and provider-access paths and `/fhir/ExplanationOfBenefit` return 502. The rest of `/fhir` keeps working, and `/fhir/metadata` falls back to HAPI's own statement.

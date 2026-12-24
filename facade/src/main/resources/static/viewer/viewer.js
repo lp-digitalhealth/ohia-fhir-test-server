@@ -797,7 +797,7 @@
 
   // ---------------------------------------------------------------- roles
 
-  var ROLES = ['developer', 'referring', 'practice', 'payer', 'physician', 'family', 'story'];
+  var ROLES = ['developer', 'referring', 'ehr', 'practice', 'payer', 'physician', 'family', 'story'];
   var currentRole = 'developer';
 
   function showRole(name) {
@@ -811,10 +811,269 @@
     if (!token) { say('Enter the access token first.', true); return; }
     if (name === 'developer') { showView(currentView); }
     if (name === 'referring') { loadOutbox(); }
+    if (name === 'ehr') { loadEhr(); }
     if (name === 'practice') { loadInbox(); }
     if (name === 'payer') { loadPaList(); loadPayer(''); }
     if (name === 'physician') { loadStory(); }
     if (name === 'family') { showFamily(familyWho); }
+  }
+
+  // ---------------------------------------------------------------- medical practice (EHR): records without FHIR, pushed as 360X
+
+  var ehrOpen = '';
+  var EHR_OUTCOME = { delivered: ['Received by the bridge', 'good'], 'rejected-by-target': ['Refused by the bridge', 'hot'], unreachable: ['Bridge not reached', 'hot'], sending: ['Sent, result not recorded', ''] };
+
+  function clearEhr() {
+    ehrOpen = '';
+    clear($('ehr-list'));
+    clear($('ehr-card'));
+    $('ehr-name').textContent = 'Medical practice';
+    $('ehr-card').hidden = true;
+    $('ehr-empty').hidden = false;
+  }
+
+  function getJson(path) { return api(path).then(function (r) { return r.json(); }); }
+
+  function loadEhr() {
+    if (!token) { say('Enter the access token first.', true); return Promise.resolve(); }
+    say('');
+    return getJson('/ode/ehr/referrals').then(function (orders) {
+      var host = $('ehr-list');
+      clear(host);
+      if (!orders.length) {
+        var box = el('div', null, 'pad');
+        box.appendChild(el('p', 'No records yet.', 'empty'));
+        var load = el('button', "Load the practice's records", 'small');
+        load.type = 'button';
+        load.id = 'ehr-load';
+        load.addEventListener('click', function () {
+          load.disabled = true;
+          say("Loading the practice's records...");
+          apiPost('/ode/admin/seed-ehr?useCase=uc08').then(loadEhr).catch(function (e) { load.disabled = false; say(e.message, true); });
+        });
+        box.appendChild(load);
+        host.appendChild(box);
+        return;
+      }
+      var list = el('ul', null, 'work');
+      orders.forEach(function (o) {
+        var open = el('button', null, 'work-row');
+        open.type = 'button';
+        open.setAttribute('data-order', o.id);
+        if (o.id === ehrOpen) { open.setAttribute('aria-current', 'true'); }
+        var top = el('span', null, 'work-top');
+        top.appendChild(el('span', o.patient, 'work-who'));
+        top.appendChild(el('span', clock(o.ordered_at), 'work-when'));
+        open.appendChild(top);
+        open.appendChild(el('span', o.title, 'work-what'));
+        var foot = el('span', null, 'work-foot');
+        foot.appendChild(chip(o.priority, priorityKind(o.priority)));
+        var last = o.last_push && EHR_OUTCOME[o.last_push.outcome];
+        foot.appendChild(last ? chip(last[0], last[1]) : chip('Not pushed yet', 'calm'));
+        foot.appendChild(el('span', 'To ' + o.refer_to, 'work-from'));
+        open.appendChild(foot);
+        open.addEventListener('click', function () { openEhr(o.id); });
+        var li = el('li');
+        li.appendChild(open);
+        list.appendChild(li);
+      });
+      host.appendChild(list);
+    }).catch(function (e) { clear($('ehr-list')); say(e.message, true); });
+  }
+
+  function openEhr(id) {
+    ehrOpen = id;
+    document.querySelectorAll('#ehr-list .work-row').forEach(function (b) {
+      if (b.getAttribute('data-order') === id) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); }
+    });
+    var path = '/ode/ehr/referrals/' + encodeURIComponent(id);
+    return Promise.all([getJson(path), getJson(path + '/messages'), getJson('/ode/ehr/bridge'), getJson('/ode/clients')]).then(function (got) {
+      if (ehrOpen !== id) { return; }   // another one was opened, or the token was forgotten, meanwhile
+      renderEhr(id, got[0], got[1], got[2], got[3]);
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  function ehrBlock(host, title) {
+    var box = el('section', null, 'block');
+    var head = el('div', null, 'block-head');
+    head.appendChild(el('h3', title));
+    box.appendChild(head);
+    var body = el('div', null, 'pad');
+    box.appendChild(body);
+    host.appendChild(box);
+    return body;
+  }
+
+  function renderEhr(id, r, messages, bridge, registered) {
+    var host = $('ehr-card');
+    clear(host);
+    $('ehr-empty').hidden = true;
+    host.hidden = false;
+    $('ehr-name').textContent = r.practice.name;
+    var p = r.patient;
+    var head = el('div', null, 'patient');
+    var names = el('div');
+    names.appendChild(el('p', p.family_name + ', ' + p.given_name, 'patient-name'));
+    names.appendChild(el('p', 'Chart ' + p.patient_number + '  ·  DOB ' + p.birth_date + '  ·  ' + p.sex, 'patient-sub'));
+    names.appendChild(el('p', [p.phone, p.street, p.city + ', ' + p.state + ' ' + p.zip].join('  ·  '), 'patient-contact'));
+    head.appendChild(names);
+    var strip = el('div', null, 'patient-strip');
+    field(strip, 'Order', r.order.id);
+    field(strip, 'Priority', r.order.priority);
+    field(strip, 'To be seen by', r.order.seen_by && day(r.order.seen_by));
+    head.appendChild(strip);
+    host.appendChild(head);
+    var panel = el('div', null, 'rec-panel');
+    var pad = el('div', null, 'rec-panels');
+    pad.appendChild(panel);
+    host.appendChild(pad);
+
+    var order = ehrBlock(panel, 'Referral order');
+    order.classList.add('field-grid');
+    field(order, 'Ordered by', r.clinician.given_name + ' ' + r.clinician.family_name + ', ' + r.clinician.suffix);
+    field(order, 'Refer to', r.recipient.given_name + ' ' + r.recipient.family_name + ', ' + r.recipient.suffix + ', ' + r.recipient_practice.name);
+    field(order, 'Ordered', clock(r.order.ordered_at));
+    order.parentNode.appendChild(el('p', r.order.reason, 'pad doc-text'));
+
+    ehrPush(ehrBlock(panel, 'Push to the bridge'), id, bridge, registered);
+    ehrMessages(panel, messages);
+
+    var note = ehrBlock(panel, 'Visit note, ' + clock(r.document.written_at));
+    note.appendChild(el('p', r.document.history, 'doc-text'));
+    note.appendChild(el('p', r.document.assessment, 'doc-text ehr-gap'));
+    var cols = el('div', null, 'two-col');
+    panel.appendChild(cols);
+    panelTable(cols, 'Problems', ['Problem', 'ICD-10-CM', 'SNOMED CT', 'Since'], r.problem, function (x) { return [x.name, x.icd10, x.snomed, x.onset]; }, 'None recorded.');
+    panelTable(cols, 'Medications', ['Medication', 'RxNorm'], r.medication, function (x) { return [x.name + (x.note ? ' (' + x.note + ')' : ''), x.rxnorm]; }, 'None recorded.');
+    panelTable(cols, 'Allergies', ['Allergy'], r.allergy, function (x) { return [x.name]; }, 'Nothing recorded.');
+    panelTable(cols, 'Insurance', ['Kind', 'Plan', 'Payer', 'Member id'], r.coverage, function (x) { return [x.kind, x.plan, x.payer, x.member_id]; }, 'None recorded.');
+  }
+
+  function ehrPush(body, id, bridge, registered) {
+    body.classList.add('out-send');
+    body.appendChild(el('p', 'The practice builds a 360X package from this record and pushes it over HTTPS to the bridge, which turns it into FHIR for the dentist. 360X itself uses Direct secure email: this push step is not 360X.', 'muted'));
+    var form = el('form', null, 'out-form');
+    form.autocomplete = 'off';
+    function input(label, inputId, node) {
+      var row = el('p', null, 'field');
+      var l = el('label', label);
+      l.htmlFor = inputId;
+      node.id = inputId;
+      row.appendChild(l);
+      row.appendChild(node);
+      return row;
+    }
+    var select = el('select');
+    var own = el('option', "This server's bridge");
+    own.value = '';
+    select.appendChild(own);
+    registered.forEach(function (c) {
+      if (c.clientId === bridge.clientId) { return; }
+      var o = el('option', c.clientId + ' (a registered partner system)');
+      o.value = c.clientId;
+      select.appendChild(o);
+    });
+    form.appendChild(input('Bridge', 'ehr-bridge', select));
+    var problem = !bridge.registered ? 'The organizer must register "' + bridge.clientId + '" with this address first.' : !bridge.tokenSet ? 'The organizer has not set the bridge\u2019s token yet, so it will refuse a push.' : '';
+    var where = el('p', bridge.url + (problem ? '. ' + problem : ''), problem ? 'message error' : 'muted');
+    where.id = 'ehr-where';
+    form.appendChild(where);
+    var other = el('div');
+    var target = el('input');
+    target.type = 'text';
+    target.spellcheck = false;
+    other.appendChild(input('Its address for 360X packages', 'ehr-target', target));
+    var bearer = el('input');
+    bearer.type = 'password';
+    bearer.autocomplete = 'off';
+    other.appendChild(input('Its access token (used for this one push, never stored)', 'ehr-bearer', bearer));
+    form.appendChild(other);
+    var buttons = el('p', null, 'toolbar');
+    var go = el('button', 'Push referral');
+    go.type = 'submit';
+    go.id = 'ehr-push';
+    var look = el('button', 'Preview (nothing is sent)', 'secondary');
+    look.type = 'button';
+    look.id = 'ehr-preview';
+    buttons.appendChild(go);
+    buttons.appendChild(look);
+    form.appendChild(buttons);
+    body.appendChild(form);
+    var result = el('div', null, 'out-result');
+    result.id = 'ehr-result';
+    body.appendChild(result);
+    function sync() {
+      var c = registered.filter(function (x) { return x.clientId === select.value; })[0];
+      other.hidden = !c;
+      where.hidden = !!c;
+      go.disabled = !c && !bridge.registered;
+      target.value = c && c.allowedTargetPrefixes.length ? c.allowedTargetPrefixes[0] : '';
+    }
+    select.addEventListener('change', sync);
+    sync();
+
+    function run(button, words, work) {
+      go.disabled = true;
+      look.disabled = true;
+      clear(result);
+      result.appendChild(el('p', words, 'muted'));
+      return work.then(function (x) { return x.json(); }).catch(function (e) {
+        clear(result);
+        result.appendChild(el('p', e.message, 'message error'));
+      }).then(function (x) { bearer.value = ''; look.disabled = false; go.disabled = !select.value && !bridge.registered; return x; });
+    }
+    var path = '/ode/ehr/referrals/' + encodeURIComponent(id);
+    look.addEventListener('click', function () {
+      run(look, 'Building the message...', apiPost(path + '/preview')).then(function (m) {
+        if (!m) { return; }
+        clear(result);
+        result.appendChild(el('p', 'Built from the record, ' + m.packageBytes + ' bytes as a package. Nothing was sent.', 'out-headline'));
+        ehrFiles(result, m, true);
+      });
+    });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var request = select.value ? { clientId: select.value, targetUrl: target.value.trim(), bearerToken: bearer.value } : {};
+      run(go, 'Building the package and pushing it...', apiPost(path + '/push', request)).then(function (m) {
+        if (m && ehrOpen === id) { openEhr(id).then(loadEhr); }   // the new message is the first in the list of sent messages
+      });
+    });
+  }
+
+  /** The two parts of the package, readable. */
+  function ehrFiles(host, m, open) {
+    [['HL7 v2 order (OMG^O19)', m.hl7v2.replace(/\r/g, '\n')], ['C-CDA document', m.document]].forEach(function (f, i) {
+      var d = el('details', null, 'out-more');
+      d.open = open && i === 0;
+      d.appendChild(el('summary', f[0]));
+      d.appendChild(el('pre', f[1], 'raw'));
+      host.appendChild(d);
+    });
+  }
+
+  function ehrMessages(host, messages) {
+    var body = ehrBlock(host, 'Messages sent');
+    body.id = 'ehr-messages';
+    if (!messages.length) { body.appendChild(el('p', 'Nothing was sent for this order.', 'empty')); return; }
+    messages.forEach(function (m, i) {
+      var words = EHR_OUTCOME[m.outcome];
+      var box = el('div', null, 'out-status');
+      box.setAttribute('data-outcome', m.outcome);
+      box.appendChild(el('p', words[0] + ', ' + clock(m.created_at), 'out-headline' + (m.outcome === 'delivered' || m.outcome === 'sending' ? '' : ' bad')));
+      var a = m.answer && typeof m.answer === 'object' ? m.answer : {};
+      var steps = el('ul', null, 'steps');
+      if (m.outcome === 'delivered') {
+        steps.appendChild(stepLine(a.file ? 'pass' : 'none', a.file ? 'The bridge wrote the FHIR file ' + a.file : 'The bridge named no FHIR file', ''));
+        arr(a.loss_notes).forEach(function (n) { steps.appendChild(stepLine('none', String(n), '')); });
+      } else {
+        steps.appendChild(stepLine('fail', (m.http_status ? 'Answer ' + m.http_status : 'No answer'), a.detail ? String(a.detail) : typeof m.answer === 'string' && m.answer ? m.answer : m.error || ''));
+      }
+      box.appendChild(steps);
+      box.appendChild(el('p', 'To ' + m.client_id + ' at ' + m.target_url + '. Message ' + m.control_id + '.', 'muted step-detail'));
+      ehrFiles(box, m, false);
+      body.appendChild(box);
+      if (i === 0 && messages.length > 1) { body.appendChild(el('p', 'Earlier', 'field-label ehr-gap')); }
+    });
   }
 
   // Opens one received exchange in the developer's view, from any other view.
@@ -3946,6 +4205,7 @@
     $('pa-detail-card').hidden = true;
     clear($('log-list'));
     clear($('inbox'));
+    clearEhr();
     clear($('chart'));
     $('chart-card').hidden = true;
     $('chart-empty').hidden = false;
@@ -3984,6 +4244,7 @@
   $('family-timothy').addEventListener('click', function () { showFamily('timothy'); });
   $('refresh-log').addEventListener('click', loadLog);
   $('refresh-inbox').addEventListener('click', loadInbox);
+  $('ehr-refresh').addEventListener('click', loadEhr);
   $('sample-uc07').addEventListener('click', function () {
     if (!token) { say('Enter the access token first.', true); return; }
     $('sample-uc07').disabled = true;

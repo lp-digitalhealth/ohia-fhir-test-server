@@ -90,12 +90,30 @@ services:
       # without a password only this seat is off.
       FACADE_EHR_JDBC_URL: jdbc:postgresql://hapi-db:5432/hapi
       FACADE_EHR_DB_PASSWORD: ${EHR_DB_PASSWORD:-}
+      # Where the practice pushes its referral: the bridge below, at this server's public address (/360x/inbound).
+      FACADE_EHR_BRIDGE_TOKEN: ${BRIDGE_TOKEN:-}
     volumes:
       - facade_data:/data
       # The tester registry lives at facade/config/clients.json (not in git; see
       # facade/config/clients.example.json). Mounted as a folder so a missing file means
       # "nobody registered" rather than Docker creating a directory in its place.
       - ../facade/config:/config:ro
+
+  # The 360X bridge (ode-360x-adapter, Python): takes a 360X package at /360x/inbound and writes an ODE FHIR file. Built
+  # from a PINNED commit; bump it deliberately. Only that one address is reachable, through Caddy. The bridge checks its
+  # own token: without BRIDGE_TOKEN it refuses every push.
+  bridge:
+    build:
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#898d3725f424dd62b1569b333433f6e9c9ed85db}
+      dockerfile: docker/Dockerfile.python
+    image: ode-360x-bridge:local
+    restart: unless-stopped
+    environment:
+      ODE_ADAPTER_FHIR_BACKEND: file
+      ODE_ADAPTER_OUTPUT_DIR: /out
+      ODE_ADAPTER_INBOUND_TOKEN: ${BRIDGE_TOKEN:-}
+    volumes:
+      - bridge_out:/out
 
   caddy:
     image: ${CADDY_IMAGE:-caddy:2-alpine}
@@ -118,5 +136,6 @@ services:
 volumes:
   pgdata:
   facade_data:
+  bridge_out:
   caddy_data:
   caddy_config:

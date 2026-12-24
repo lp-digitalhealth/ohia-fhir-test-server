@@ -344,9 +344,15 @@ Listed so you can recognise them. They load the pinned test data, trigger sends,
 | `POST /ode/admin/seed-patient-data` | Load the two patient charts served at `/patient-data/fhir` (section 7a). |
 | `POST /ode/admin/seed-story/uc03` | Load the UC03 story. |
 | `POST /ode/admin/seed-ehr?useCase=uc08` | Load the kidney practice's own records (plain tables, no FHIR). A second call changes nothing. 503 when the practice's database is off. |
+| `GET /ode/ehr/referrals`, `/ode/ehr/referrals/{id}` | The kidney practice's referral orders, and one with all its records, by table. |
+| `POST /ode/ehr/referrals/{id}/preview` | The 360X message built from those records: `hl7v2` (OMG^O19) and `document` (C-CDA). Nothing is sent or recorded. |
+| `POST /ode/ehr/referrals/{id}/push` | Build the 360X package (XDM, `application/zip`) and POST it to a bridge. Empty body: this server's own bridge. Or `{"clientId", "targetUrl", "bearerToken"?}` for another registered one; the token is used once and never stored. The same address rules as `/ode/send`. The answer is the record of the push: `outcome` is `delivered`, `rejected-by-target` or `unreachable`. |
+| `GET /ode/ehr/referrals/{id}/messages` | What was sent for an order and what came back, the newest first. |
+| `GET /ode/ehr/bridge` | This server's own bridge: its address, whether it is registered, whether a token is set (never the token). |
 | `POST /ode/admin/load-sample`, `POST /ode/admin/load-sample-pa` | Put this server's own sample referral or prior-authorization request on the receiving side. |
 | `POST /ode/admin/route-sample` | Send the UC03 sample through the HIE seat. |
 | `POST /ode/send*`, `/ode/sends*`, `/ode/manifests*`, `/ode/clients`, `/ode/package*` | See section 3. |
+| `POST /360x/inbound` | The 360X bridge beside this server: takes a 360X package (`application/zip`) and writes an ODE FHIR file. Its own token. A separate service: see the `ode-360x-adapter` repository. |
 | `GET /ode/story/uc03`, `/ode/story/uc03/steps/{n}`, `/ode/practice/uc07/record`, `/ode/practice/uc03/record`, `/ode/hie/sample`, `/ode/payer/plans`, `/ode/payer/assignments`, `/ode/payer/prior-authorizations*` | Read-only views the organizer's web page uses. |
 
 Organizer guides: [ONBOARDING_TESTERS.md](../setup-and-operations/ONBOARDING_TESTERS.md) and [TOUR_OF_THE_PAGE.md](../setup-and-operations/TOUR_OF_THE_PAGE.md). Installing the server: [deploy/README.md](../../deploy/README.md).

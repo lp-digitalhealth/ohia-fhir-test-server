@@ -97,6 +97,7 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "API_TOKEN=$token"
             echo "EHR_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "BRIDGE_TOKEN=$(openssl rand -hex 32)"
             echo "SITE_ADDRESS=:80"
             echo "HTTP_PORT=8080"
             echo "HTTPS_PORT=8443"
@@ -139,6 +140,15 @@ jobs:
           docker compose run --rm ehr-db-init   # on a database in use it changes nothing
           seed | grep -q '"changed":0'
           docker compose exec -T hapi-db psql -U hapi -d hapi -tAc "SELECT count(*) FROM public.hfj_resource"
+      - name: The bridge beside the server takes a 360X package and writes the FHIR file
+        working-directory: deploy
+        run: |
+          set -a; . ./.env; set +a
+          curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/bridge"; echo
+          curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/preview" | grep -q 'OMG^O19'
+          curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
+            --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound"
+          docker compose exec -T bridge cat /out/REF-2027-008.json | grep -q '"ServiceRequest"' && echo "PASS the bridge wrote its file"
       - name: Patient-data base answers searches (real pinned data)
         working-directory: deploy
         run: |
@@ -204,6 +214,27 @@ jobs:
           pip install -q PyJWT cryptography
           npm install --no-save --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
+      - name: The bridge's commit, as deploy/ pins it
+        id: bridge
+        run: |
+          sha=$(grep -oE 'ode-360x-adapter\.git#[0-9a-f]{40}' deploy/docker-compose.yml | cut -d'#' -f2)
+          [ -n "$sha" ] && echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: lp-digitalhealth/ode-360x-adapter
+          ref: ${{ steps.bridge.outputs.sha }}
+          path: bridge
+      - name: A practice without FHIR pushes its referral through the real 360X bridge
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: hapi
+          PGPASSWORD: throwaway
+          PGDATABASE: hapi
+        run: |
+          pip install -q -e "bridge/python[server,fhir]"
+          docker run -d --name e2e-pg -p 5432:5432 -e POSTGRES_USER=hapi -e POSTGRES_PASSWORD=throwaway -e POSTGRES_DB=hapi postgres:16-alpine
+          for i in $(seq 1 30); do psql -tAc 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
+          WORK="$RUNNER_TEMP/e2e/ehr" BRIDGE_DIR="$PWD/bridge" facade/e2e/ehr_e2e.sh
       - name: Run every end-to-end check
         run: |
           facade/e2e/hapi_docker.sh
