@@ -196,8 +196,8 @@ jobs:
           check "the oral evaluation report says treatment is complete" "$(get "DiagnosticReport?patient=$P")" 'd["total"] == 1 and d["entry"][0]["resource"]["conclusionCode"][0]["coding"][0]["code"] == "findings-treatment-complete"'
           task=$(get 'Task?identifier=urn:ohia:referral-id%7CREF-2027-008')
           check "one referral task, completed, with the report as its first output" "$task" 'd["total"] == 1 and d["entry"][0]["resource"]["status"] == "completed" and d["entry"][0]["resource"]["output"][0]["valueReference"]["reference"] == "DiagnosticReport/diagnosticreport-angela-oral-evaluation"'
-          check "its history runs from requested through accepted to completed" "$(get 'Task/task-dental-clearance-referral/_history')" '(x := [e["resource"]["status"] for e in d["entry"]]) and [s for i, s in enumerate(x) if i == 0 or x[i - 1] != s][:3] == ["completed", "accepted", "requested"]'
-          check "the information request belongs to the referral task" "$(get 'Task/task-clinical-information-request')" 'd["status"] == "completed" and d["partOf"][0]["reference"] == "Task/task-dental-clearance-referral"'
+          check "its history runs from requested through accepted to completed" "$(get 'Task/task-oral-evaluation-referral/_history')" '(x := [e["resource"]["status"] for e in d["entry"]]) and [s for i, s in enumerate(x) if i == 0 or x[i - 1] != s][:3] == ["completed", "accepted", "requested"]'
+          check "the information request belongs to the referral task" "$(get 'Task/task-clinical-information-request')" 'd["status"] == "completed" and d["partOf"][0]["reference"] == "Task/task-oral-evaluation-referral"'
           check "its subscriptions are off" "$(get 'Subscription?_count=200')" '[e["resource"]["status"] for e in d["entry"] if "angela" in e["resource"]["id"]] == ["off", "off"]'
       - name: Tester cases against the running server
         working-directory: tester-repo
