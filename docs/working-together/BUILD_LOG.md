@@ -2,6 +2,10 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Data version 25d6583, new UC08 ids (`facade/`, `.github/`; 2026-12-25)
+- **Pins:** all of them are `ohia-test-data` commit `25d6583`. UC08's referral, task and provenance are now `...-oral-evaluation-referral`.
+- **A server that already holds UC08** keeps the old records beside the new ones until they are deleted.
+
 ## Data version 3a4a9a2 (`facade/`; 2026-12-25)
 - **Pins:** all of them are `ohia-test-data` commit `3a4a9a2` (that repository's pull request 121). UC05's prior authorization request now carries what the Da Vinci profile requires. UC02a's changed too; the server does not load that record.
 - **Test copies:** the same files as at `a38e37d`.
