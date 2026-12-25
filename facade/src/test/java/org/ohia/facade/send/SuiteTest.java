@@ -362,6 +362,12 @@ class SuiteTest {
         assertEquals("ClinicalImpression/clinicalimpression-summary-endocrinologist", whatByRecipient.get("Organization/org-yale-diabetes"));
         // each recipient has its own receipt, and the receiving tests judge the closed referral
         assertEquals(2, json("/ode/receipts").size());
+        // the Bundle also holds the image list for the plan: neither doctor's side tries to collect it
+        for (JsonNode r : routes) {
+            JsonNode receipt = json("/ode/receipts/" + r.get("receiptId").asText());
+            assertEquals(0, receipt.get("objects").size(), receipt.toString());
+            assertTrue(receipt.get("findings").toString().contains("MANIFEST_FOR_ANOTHER_ORGANIZATION"));
+        }
         JsonNode run = json("/ode/tests/receiving/" + routes.get(0).get("receiptId").asText());
         assertEquals("pass", result(run, "RCV-6.1"));
         assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());

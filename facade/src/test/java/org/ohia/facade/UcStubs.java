@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * In-JVM stand-ins shared by the integration tests: a data host that serves the real UC07 I1
- * files (copied into src/test/resources/uc07-i1 from ohia-test-data commit 445d4ce) and a HAPI
+ * files (copied into src/test/resources/uc07-i1 from ohia-test-data commit a38e37d) and a HAPI
  * that records what it is sent and serves it back with server-added meta.
  */
 public final class UcStubs {

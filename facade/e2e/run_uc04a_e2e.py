@@ -16,7 +16,7 @@ FACADE = os.environ.get("FACADE", "http://localhost:8091")
 HAPI = os.environ.get("HAPI", "http://localhost:8090/fhir")
 S1 = os.environ["API_TOKEN"]
 PORT = int(os.environ.get("SENDER_PORT", "9200"))
-PIN = "42ddc430a4ae80cb10d29345a60a4bd4795e7937"   # ohia-test-data commit the fixtures come from
+PIN = "a38e37d0c974fe613fd6a064c603ad2a725cf132"   # ohia-test-data commit the fixtures come from
 PKG = "2026-CMS-Connectathon/fhir-resources/purpose-built/uc04a-teledentistry-commercial/interactions/interaction-01"
 LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "test", "resources", "uc04a-i1")
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -53,17 +53,17 @@ print("data source:", origin)
 
 bundle = json.loads(bundle_bytes)
 # E2E_PAYLOAD chooses the payload variant: "authored" (as in the data repository), "no-subscription" (the
-# Subscription removed) or "with-filter" (the Subscription given the backport-filter-criteria extension).
-# Real HAPI 8.12.0 refuses the authored Subscription (HAPI-0011). The facade then stores the rest and reports
-# SUBSCRIPTION_NOT_STORED, so for "authored" we expect 29 stored entries and that one extra finding.
+# Subscription removed) or "no-filter" (the Subscription without its backport-filter-criteria extension, as the data
+# once was). Real HAPI 8.12.0 refuses a Subscription with no filter (HAPI-0011). The facade then stores the rest and
+# reports SUBSCRIPTION_NOT_STORED, so for "no-filter" we expect one entry fewer and that one extra finding.
 VARIANT = os.environ.get("E2E_PAYLOAD", "authored")
 if VARIANT == "no-subscription":
     bundle["entry"] = [e for e in bundle["entry"] if e["resource"]["resourceType"] != "Subscription"]
-elif VARIANT == "with-filter":
+elif VARIANT == "no-filter":
     for e in bundle["entry"]:
         if e["resource"]["resourceType"] == "Subscription":
-            e["resource"]["_criteria"] = {"extension": [{"url": "http://hl7.org/fhir/uv/subscriptions-backport/StructureDefinition/backport-filter-criteria", "valueString": "Task?_id=task-referral-tracking"}]}
-DROPPED = VARIANT == "authored"
+            e["resource"].pop("_criteria", None)
+DROPPED = VARIANT == "no-filter"
 EXPECTED_ENTRIES = len(bundle["entry"]) - (1 if DROPPED else 0)
 EXPECTED_CODES = {"SIGNATURE_PLACEHOLDER", "MANIFEST_EXPIRED_PER_PAYLOAD"} | ({"SUBSCRIPTION_NOT_STORED"} if DROPPED else set())
 print("payload variant:", VARIANT, "| entries:", EXPECTED_ENTRIES)

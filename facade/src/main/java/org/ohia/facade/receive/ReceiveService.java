@@ -128,9 +128,21 @@ public class ReceiveService {
         List<JsonNode> contentEntries = all(resources, "DocumentReference", "arex-content-entry");
         String referralId = referralId(resources);
         List<ArexClient.Finding> findings = new ArrayList<>();
+        boolean forOthers = false;
+        if (useCase == UseCase.UC03) {
+            // a cumulative UC03 Bundle also holds the image list of the dentist's prior authorization, which is the plan's to collect
+            List<JsonNode> mine = manifests.stream().filter(m -> {
+                String asked = ManifestFacts.of(m).requestingOrganization();
+                return asked == null || FhirRefs.same(asked, ourOrganization(useCase));
+            }).toList();
+            forOthers = mine.size() < manifests.size();
+            manifests = mine;
+        }
         boolean several = manifests.size() > 1;
 
-        if (manifests.isEmpty() || contentEntries.isEmpty()) {
+        if (forOthers && manifests.isEmpty()) {
+            findings.add(new ArexClient.Finding("MANIFEST_FOR_ANOTHER_ORGANIZATION", "arex-25", "The payload's ARex manifest names another organization as the one that collects the images. Nothing was pulled."));
+        } else if (manifests.isEmpty() || contentEntries.isEmpty()) {
             findings.add(new ArexClient.Finding("NO_AREX_MANIFEST", "F29", "The payload carries no ARex manifest with content entries; nothing to pull."));
         } else {
             for (JsonNode manifest : manifests) {

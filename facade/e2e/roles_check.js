@@ -83,9 +83,9 @@ function writeHostile() {
   check('the request shows what was asked for, the codes, the tooth, the reason and both dentists',
     chart.includes('D3320') && chart.includes('D2950') && chart.includes('D2740') && chart.includes('Tooth #4') && chart.includes('Periapical abscess without sinus') && chart.includes('Dr. Max Garcia'));
   check('the clinical information is separate and says where it came from', /Arrived electronically from Pediatric Dental Practice/.test(chart) && chart.includes('Nothing on this record was typed in at this practice.'));
-  check('diagnoses, findings, procedures and reports are listed', chart.includes('Diagnoses2') && chart.includes('Findings2') && chart.includes('Completed at the referring practice3') && chart.includes('Imaging reports2'));
+  check('diagnoses, findings, procedures and reports are listed', chart.includes('Diagnoses3') && chart.includes('Findings2') && chart.includes('Completed at the referring practice3') && chart.includes('Imaging reports2'));
   check('the inline clinical note is shown as text', chart.includes('Limited oral evaluation (problem focused)'));
-  check('missing medications are not presented as "none taken"', chart.includes('Medications: not sent') && chart.includes('That is not the same as the patient taking none.'));
+  check('the three asthma medicines are shown', chart.includes('Medications: 3') && chart.includes('Montelukast') && chart.includes('Albuterol'));
   await page.click('#rec-tab-images');
   check('both radiographs are decoded by the browser and named by what they are', (await page.locator('#chart img').count()) === 2 && (await page.locator('#rec-panel-images').innerText()).includes('D0270 Bitewing'));
   await page.locator('#chart button.thumb').first().click();
@@ -101,7 +101,7 @@ function writeHostile() {
   if (await page.locator('#plan-record-load').count()) { await page.click('#plan-record-load'); }
   await page.waitForFunction(() => document.querySelector('#rec-panel-plan').textContent.includes('Claims history at the plan'), null, { timeout: 30000 });
   const planRec = await page.locator('#rec-panel-plan').evaluate((n) => n.textContent);
-  check('the plan answers this practice: attribution, coverage and two earlier visits', planRec.includes('On this practice\u2019s list since') && planRec.includes('2936518473') && planRec.includes('Maximilian Garcia') && planRec.includes('D0274') && planRec.includes('D1110') && (await page.locator('#rec-panel-plan table.grid tr').count()) === 8);
+  check('the plan answers this practice: attribution, coverage and two earlier visits', planRec.includes('On this practice\u2019s list since') && planRec.includes('2900000185') && planRec.includes('Maximilian Garcia') && planRec.includes('D0274') && planRec.includes('D1110') && (await page.locator('#rec-panel-plan table.grid tr').count()) === 8);
   check('each requested procedure is checked against the history, and nothing is on tooth #4', planRec.includes('D3320') && planRec.includes('not in the plan\u2019s history') && planRec.includes('Earlier treatment on tooth #4') && planRec.includes('none on the plan\u2019s record'));
   check('no dollar amount is shown anywhere in the plan\'s record', !planRec.includes('$') && planRec.includes('No dollar amounts'));
   const planAsked = await page.locator('#rec-panel-plan ul.call-list li').allInnerTexts();
@@ -163,6 +163,7 @@ function writeHostile() {
   await page.waitForFunction((m) => document.querySelector('#chart').textContent.includes(m), SCRIPT);
   const bad = await page.locator('#chart').evaluate((n) => n.textContent);
   check('a hostile payload is shown as text in the chart', bad.includes(MARKUP) && bad.includes(SCRIPT));
+  check('missing medications are not presented as "none taken"', bad.includes('Medications: not sent') && bad.includes('That is not the same as the patient taking none.'));
   check('no element was created from sender text', (await page.locator('#chart img, #chart script, #chart svg:not(.teeth), #chart svg.teeth *:not(g):not(title):not(polygon):not(rect):not(text):not(line), #inbox img, #payer-feed img, #payer-feed script').count()) === 0);
   check('nothing ran', (await page.evaluate(() => window.__pwned)) === undefined);
   check('no request left this server', foreign.length === 0, foreign.join(', '));
@@ -176,12 +177,18 @@ function writeHostile() {
   if (await page.locator('#story-load').isVisible()) { await page.click('#story-load'); }
   await page.waitForSelector('#phys-tab-referral', { timeout: 30000 });
   let phys = await page.locator('#physician').evaluate((n) => n.textContent);
-  check('step 1: the referral is sent and no result has come back', phys.includes('Timothy Jones') && phys.includes('REF-2026-UC03-001') && phys.includes('No result yet') && !phys.includes('K05.211'));
+  check('step 1: the referral is sent and no result has come back', phys.includes('Timothy Jones') && phys.includes('REF-2026-UC03-001') && phys.includes('No result yet') && !phys.includes('Aggressive periodontitis'));
   await page.click('#story-step-4');
-  await page.waitForFunction(() => document.querySelector('#physician').textContent.includes('K05.211'));
+  await page.waitForFunction(() => document.querySelector('#physician').textContent.includes('Aggressive periodontitis'));
   phys = await page.locator('#physician').evaluate((n) => n.textContent);
-  check('step 4: the dentist\'s summary, new diagnosis, treatment and care plan are in the chart', phys.includes('Gingivitis has progressed') && phys.includes('D4341') && phys.includes('Six-month periodontal recall') && phys.includes('Referral closed'));
+  check('step 4: the dentist\'s summary, new diagnosis, treatment and care plan are in the chart', phys.includes('Aggressive periodontitis, localized, slight, with bone loss') && phys.includes('D4341') && phys.includes('Six-month periodontal recall') && phys.includes('Referral closed'));
+  const panel = (h) => page.locator('#phys-panel-result section').filter({ has: page.locator('h3', { hasText: h }) }).evaluate((n) => n.textContent);
+  const did = await panel('Done at this visit'); const orders = await panel('Ordered, not done yet'); const care = await panel('care plan');
+  check('step 4: the exam, X-rays and instructions are shown as done, scaling and root planing as ordered only', did.includes('D0150') && did.includes('D0272') && did.includes('D1330') && !did.includes('D4341') && orders.includes('D4341') && orders.includes('lower right, lower left'), did + ' | ' + orders);
+  check('step 4: the care plan names the ordered treatment', care.includes('once the plan approves') && care.includes('ordered'), care);
+  check('step 4: three procedures and one diagnosis came back', phys.includes('3 procedure(s), 1 new diagnosis'));
   check('step 4: the alert raised by the dentist is marked as new from dental, and the other summary is mentioned', phys.includes('New from dental: Active periodontal disease') && phys.includes('pediatric endocrinologist'));
+  check('step 4: nothing runs off the side of the page', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await page.screenshot({ path: path.join(SHOTS, 'physician.png'), fullPage: true });
   await page.click('#role-family');
   // ---- the family's phone for Joe Castle: read live from the plan's patient-access base (UC07 interaction 6)

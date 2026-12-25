@@ -120,7 +120,7 @@ class ReceiveUc07Test {
         JsonNode receipt = ok("uc07", uc07.toString());
         assertEquals("uc07", receipt.get("useCase").asText());
         assertTrue(receipt.get("accepted").asBoolean());
-        assertEquals(37, receipt.get("hapiEntries").asInt());
+        assertEquals(41, receipt.get("hapiEntries").asInt());
         assertTrue(receipt.get("referralId").asText().startsWith("REF-2026-UC07-001"), receipt.get("referralId").asText());
         assertEquals(2, receipt.get("objects").size());
         for (JsonNode o : receipt.get("objects")) {

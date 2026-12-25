@@ -353,7 +353,7 @@ class ArexTest {
         byte[] suffix = mvc.perform(get("/arex/Binary/bin-peri").header("Authorization", "Bearer " + token).header("Range", "bytes=-5"))
                 .andExpect(status().isPartialContent()).andReturn().getResponse().getContentAsByteArray();
         assertArrayEquals(java.util.Arrays.copyOfRange(periapical, len - 5, len), suffix);
-        mvc.perform(get("/arex/Binary/bin-peri").header("Authorization", "Bearer " + token).header("Range", "bytes=500-"))
+        mvc.perform(get("/arex/Binary/bin-peri").header("Authorization", "Bearer " + token).header("Range", "bytes=" + len + "-"))
                 .andExpect(status().isRequestedRangeNotSatisfiable()).andExpect(header().string("Content-Range", "bytes */" + len));
         mvc.perform(get("/arex/Binary/bin-peri").header("Authorization", "Bearer " + token).header("Range", "bytes=a-b"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());

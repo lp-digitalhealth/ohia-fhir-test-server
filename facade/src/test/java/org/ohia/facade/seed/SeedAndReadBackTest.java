@@ -78,7 +78,7 @@ class SeedAndReadBackTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ref").value(UcStubs.REF))
                 .andExpect(jsonPath("$.manifestId").value("arex-manifest-radiographs"))
-                .andExpect(jsonPath("$.resources").value(37))
+                .andExpect(jsonPath("$.resources").value(41))
                 .andExpect(jsonPath("$.payloadsVerified").value(2))
                 .andExpect(jsonPath("$.countsByType.ServiceRequest").value(1))
                 .andExpect(jsonPath("$.countsByType.Task").value(1));
@@ -88,7 +88,7 @@ class SeedAndReadBackTest {
                 "HAPI must get the authored bundle byte for byte");
         assertArrayEquals(fixtureBytes("radiograph-periapical.png"), store.payload("arex-entry-periapical").orElseThrow());
         assertArrayEquals(fixtureBytes("radiograph-bitewing.png"), store.payload("arex-entry-bitewing").orElseThrow());
-        assertEquals(37, store.load().orElseThrow().resources().size());
+        assertEquals(41, store.load().orElseThrow().resources().size());
     }
 
     /** Control: a payload that no longer matches its declared digest must stop the seed before any write. */
@@ -142,7 +142,7 @@ class SeedAndReadBackTest {
         assertNotNull(UcStubs.hapiStore.remove("ServiceRequest/servicerequest-referral"));
         mvc.perform(get("/ode/package/bundle").header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.entry.length()").value(37));
+                .andExpect(jsonPath("$.entry.length()").value(41));
     }
 
     /** A package seeded by a build that kept no copy of the Bundle counts as not seeded, so it is fetched again. */
@@ -161,7 +161,7 @@ class SeedAndReadBackTest {
         mvc.perform(post("/ode/admin/seed").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk());
         mvc.perform(get("/ode/package").header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.seeded").value(true))
-                .andExpect(jsonPath("$.resources").value(37)).andExpect(jsonPath("$.payloads.length()").value(2));
+                .andExpect(jsonPath("$.resources").value(41)).andExpect(jsonPath("$.payloads.length()").value(2));
     }
 
     private static Path newTempDir() {

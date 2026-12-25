@@ -20,7 +20,7 @@ The facade exists because the connectathon testers were all playing the **receiv
 | Source | What it told us |
 |---|---|
 | [`docs/working-together/PLAN.md`](../working-together/PLAN.md) | the decisions already made, the architecture, what is out of scope |
-| the data repo `ohia-test-data` (UC07 folder, `CLAUDE.md`) | the UC07 interaction-1 package already exists as one 37-entry transaction Bundle of idempotent `PUT`s, with real digests over two placeholder PNGs; no loader or validator is committed; logical ids are reused across scenarios |
+| the data repo `ohia-test-data` (UC07 folder, `CLAUDE.md`) | the UC07 interaction-1 package already exists as one 41-entry transaction Bundle of idempotent `PUT`s, with real digests over two placeholder PNGs; no loader or validator is committed; logical ids are reused across scenarios |
 | the `ode-360x-adapter` repo | its sender is for **360X** (HL7 v2 / C-CDA over Direct), so it was **not** reusable for a straight ODE request |
 | the ODE implementation guide (draft 0.1.0) | the initiator and recipient CapabilityStatements, but **no UC07 page** and no exact Bundle shape |
 | the ARex specification (v0.2.0 draft, `http://fhir.onyxhealth.io/us/arex/`) | retrieval **requires** OAuth tokens that expire (see 1.2) |

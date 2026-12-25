@@ -188,8 +188,8 @@ class PatientAccessEndpointTest {
         assertEquals(0, total(search("ExplanationOfBenefit", "identifier", "|DQ-EOB-2026-UC07-002")), "an empty system means an identifier with no system");
         assertEquals(1, total(search("Patient", "identifier", "http://texas.medicaid.gov/beneficiary|TX-MCD-0038211")));
         assertEquals(List.of("org-dentaquest-tx-payer"), ids(search("Organization", "identifier", "urn:ohia:payer-edi-id|CX014")));
-        assertEquals(List.of("org-pediatric-dental-tx-payer"), ids(search("Organization", "identifier", "http://hl7.org/fhir/sid/us-npi|1847736208")));
-        assertEquals(List.of("pract-mary-parker-payer"), ids(search("Practitioner", "identifier", "http://hl7.org/fhir/sid/us-npi|1720384753")));
+        assertEquals(List.of("org-pediatric-dental-tx-payer"), ids(search("Organization", "identifier", "http://hl7.org/fhir/sid/us-npi|2900000177")));
+        assertEquals(List.of("pract-mary-parker-payer"), ids(search("Practitioner", "identifier", "http://hl7.org/fhir/sid/us-npi|2100000209")));
         assertEquals(2, total(search("ExplanationOfBenefit", "type", "http://terminology.hl7.org/CodeSystem/claim-type|oral")));
         assertEquals(2, total(search("ExplanationOfBenefit", "type", "oral")));
         assertEquals(0, total(search("ExplanationOfBenefit", "type", "|oral")));

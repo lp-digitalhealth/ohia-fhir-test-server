@@ -1,6 +1,6 @@
 # UC04a interaction-01 test fixtures
 
-These three files are **unmodified copies** from the public repository `lp-digitalhealth/ohia-test-data` (Apache License 2.0) at commit `42ddc430a4ae80cb10d29345a60a4bd4795e7937`:
+These three files are **unmodified copies** from the public repository `lp-digitalhealth/ohia-test-data` (Apache License 2.0) at commit `a38e37d0c974fe613fd6a064c603ad2a725cf132`:
 
 - `interaction-01-bundle.json` is `2026-CMS-Connectathon/fhir-resources/purpose-built/uc04a-teledentistry-commercial/interactions/interaction-01/interaction-01-bundle.json` (30 `PUT` entries, with the ARex manifest `arex-manifest-intraoral-photos` and two content entries embedded)
 - `intraoral-photo-1.jpg` and `intraoral-photo-2.jpg` are the files in that folder's `arex-payloads/` (632 bytes each; the declared SHA-256 digests match)
