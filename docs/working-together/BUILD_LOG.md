@@ -2,6 +2,10 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Data version 0b8da0b, complete provider records (`facade/`; 2026-12-25)
+- **Pins:** all of them are `ohia-test-data` commit `0b8da0b`. Provider records claim US Core, and the roles repeat their NUCC code as the specialty. The test copies are the same files.
+- **Sprint 5, slice 2 ends here.** Other parts: `ohia-test-data` 124, 128 and 130, and `ode-360x-adapter` 29.
+
 ## Data version 25d6583, new UC08 ids (`facade/`, `.github/`; 2026-12-25)
 - **Pins:** all of them are `ohia-test-data` commit `25d6583`. UC08's referral, task and provenance are now `...-oral-evaluation-referral`.
 - **A server that already holds UC08** keeps the old records beside the new ones until they are deleted.
