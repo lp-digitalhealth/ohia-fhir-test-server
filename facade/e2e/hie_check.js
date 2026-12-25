@@ -80,6 +80,9 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.locator('#outbox .work-row[data-returned]').filter({ hasText: 'Northeast Medical Group' }).click();
   await p.waitForFunction(() => document.querySelector('#ret-summary').textContent.includes('Northeast Medical Group'));
   ok('the pediatrician sees a different summary', (await p.locator('#ret-summary').innerText()).includes('per referral from Northeast Medical Group'));
+  const back = await p.locator('#out').innerText();
+  ok('the visit\'s three procedures show as done, and the scaling and root planing only as ordered', ['D0150', 'D0272', 'D1330'].every((c) => back.slice(back.indexOf('Treatment performed'), back.indexOf('Ordered, not done yet')).includes(c))
+    && back.slice(back.indexOf('Ordered, not done yet'), back.indexOf('Follow-up plan')).includes('D4341') && back.slice(back.indexOf('Follow-up plan')).includes('once the plan approves'), back.slice(back.indexOf('Treatment performed'), back.indexOf('Treatment performed') + 700));
   ok('no script errors', errs.length === 0, errs.join(' ; '));
   await b.close();
   console.log(res.filter(Boolean).length + ' of ' + res.length + ' checks passed');

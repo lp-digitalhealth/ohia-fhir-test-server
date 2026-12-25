@@ -254,7 +254,7 @@ button.thumb img { display: block; width: 160px; max-width: 100%; height: auto; 
 .alerts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
 .alerts-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 4px; }
 .chip.plain { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
-.alerts .chip { text-transform: none; }
+.alerts .chip { text-transform: none; white-space: normal; }
 .provenance strong { color: var(--ok); font-weight: 650; }
 .block table.grid td:nth-child(2) { white-space: nowrap; }
 

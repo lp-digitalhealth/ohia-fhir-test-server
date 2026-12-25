@@ -38,7 +38,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#pa-sample');
   await p.waitForFunction(() => { const i = [...document.querySelectorAll('#pa-detail img')]; return i.length === 2 && i.every(x => x.complete && x.naturalWidth > 0) && document.querySelector('#pa-detail').textContent.includes('Decay extends'); }, null, { timeout: 60000 });
   const pa = await p.locator('#pa-detail').evaluate(n => n.textContent);
-  ok('the plan sees the request: member, practice, three approved lines, the number and validity', pa.includes('Joe Castle') && pa.includes('2936518473') && pa.includes('TX-DQ-PA-2026-061204') && (pa.match(/A1 Certified in total/g) || []).length === 3 && pa.includes('not a guarantee of payment'));
+  ok('the plan sees the request: member, practice, three approved lines, the number and validity', pa.includes('Joe Castle') && pa.includes('2900000185') && pa.includes('TX-DQ-PA-2026-061204') && (pa.match(/A1 Certified in total/g) || []).length === 3 && pa.includes('not a guarantee of payment'));
   ok('with the questionnaire answers, the clinical note as text and both radiographs', pa.includes('Is the tooth restorable') && pa.includes('Documentation answers') && pa.includes('3 of 3 received') && (await p.locator('#pa-detail img').count()) === 2);
   ok('and the page says what kind of decision it was', pa.includes('fixed-answer stub') && pa.includes('No practice submitted it'));
   await p.screenshot({ path: out + '/plan-pa-review.png', fullPage: true });

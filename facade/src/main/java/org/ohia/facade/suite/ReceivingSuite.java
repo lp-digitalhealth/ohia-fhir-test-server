@@ -143,7 +143,7 @@ public class ReceivingSuite {
         List<Group> groups = new ArrayList<>();
         groups.add(new Group("RCV-1", G1, describe("RCV-1"), delivery(r, resources)));
         if ("uc03".equals(r.useCase())) {
-            String none = "UC03 carries no attachments, so there is no attachment list and nothing to collect.";
+            String none = "This UC03 message has no attachments for this recipient, so there is nothing to collect.";
             groups.add(new Group("RCV-2", G2, describe("RCV-2"), List.of(MANIFEST, ENTRIES, EXPIRY, REQUESTER, SIGNATURE).stream().map(d -> test(d, SKIP, none)).toList()));
             groups.add(new Group("RCV-3", G3, describe("RCV-3"), List.of(DISCOVERY, TOKEN, PUBLISHED, OBJECTS).stream().map(d -> test(d, SKIP, none)).toList()));
         } else {

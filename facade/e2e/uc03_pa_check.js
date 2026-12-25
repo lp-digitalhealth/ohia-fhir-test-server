@@ -21,6 +21,7 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const auth = await flat('#rec-panel-auth');
   ok('the practice asks the Connecticut stand-in about the treatment ordered at the visit, and it answers that D4341 needs authorization',
     auth.includes('authorization is required') && auth.includes('D4341') && auth.includes('/cds-services/ctdhp-d4341-pa-check') && !auth.includes('DentaQuest'), auth.slice(0, 500));
+  ok('the plan\'s diagnosis question is answered from the dentist\'s order, not the referral', auth.includes('Aggressive periodontitis') && !auth.includes('K05.00'));
   ok('it shows the two parties that handle a request, with nothing submitted yet', (await p.locator('#auth-hops .step').count()) === 2
     && (await flat('#auth-hops')).includes('BeneCare') && (await flat('#auth-hops')).includes('Gainwell') && (await flat('#auth-hops')).includes('No request submitted yet'));
   ok('the plan\'s documentation questions are listed', auth.includes('Scaling & Root Planing') && auth.includes('/payer/fhir/Questionnaire/$questionnaire-package'), auth.slice(auth.indexOf('HUSKY B / CTDHP'), auth.indexOf('HUSKY B / CTDHP') + 500));
@@ -32,6 +33,10 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const plan = await flat('#pa-detail');
   ok('the plan\'s side shows the request assigned by BeneCare and approved by Gainwell, with the published number',
     plan.includes('Timothy') && plan.includes('D4341') && plan.includes('BeneCare') && plan.includes('Gainwell') && plan.includes('BC-ASSIGN-') && plan.includes('separate addresses'), plan.slice(0, 400));
+  const dx = await p.locator('#pa-detail section').filter({ has: p.locator('h3', { hasText: 'Diagnoses' }) }).innerText();
+  ok('the plan sees the diagnosis as text, with no code', dx.includes('Aggressive periodontitis, localized, slight') && !/K05/.test(dx), dx);
+  ok('both bitewings are on file with the plan', !plan.includes('not received') && (await p.locator('#pa-detail img').count()) === 2);
+  ok('each line shows its area of the mouth', plan.includes('Lower right quadrant') && plan.includes('Lower left quadrant'));
   await p.screenshot({ path: out + '/uc03-pa-plan.png', fullPage: true });
 
   await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row'); await p.click('#inbox .work-row');

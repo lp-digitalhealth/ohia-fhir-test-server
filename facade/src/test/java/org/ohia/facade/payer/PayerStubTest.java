@@ -85,6 +85,8 @@ class PayerStubTest {
         r.add("facade.payer.sample-bundle", () -> "i2/interaction-02-bundle.json");
         r.add("facade.payer.ctdhp-questionnaire", () -> "q/questionnaire-ctdhp-d4341-pa-dtr.json");
         r.add("facade.payer.ctdhp-sample-bundle", () -> "i3/uc03-interaction-03-bundle.json");
+        r.add("facade.payer.ctdhp-sample-payloads.arex-entry-pa-bitewing-right", () -> "p/radiograph-pa-bitewing.png");
+        r.add("facade.payer.ctdhp-sample-payloads.arex-entry-pa-bitewing-left", () -> "p/radiograph-pa-bitewing.png");
         r.add("facade.payer.sample-payloads.arex-entry-pa-periapical", () -> "p/radiograph-pa-periapical.png");
         r.add("facade.payer.sample-payloads.arex-entry-pa-bitewing", () -> "p/radiograph-pa-bitewing.png");
         r.add("facade.payer.sample-payloads.arex-entry-pa-narrative", () -> "p/clinical-note-pa-narrative.txt");
@@ -203,7 +205,7 @@ class PayerStubTest {
         assertEquals("TX-DQ-PA-2026-061204", record.get("preAuthRef").asText(), "the sample keeps the number the UC07 data gives it, so the later claims match");
         assertEquals("complete", record.get("state").asText());
         assertEquals("[\"D3320\",\"D2950\",\"D2740\"]", record.get("codes").toString());
-        assertEquals("2936518473", record.get("practiceNpi").asText());
+        assertEquals("2900000185", record.get("practiceNpi").asText());
         assertTrue(record.get("memberIds").toString().contains("TX-MCD-0038211"));
         assertEquals(java.time.LocalDate.parse(record.get("validFrom").asText()).plusDays(180).toString(), record.get("validTo").asText());
         assertEquals(3, record.get("documents").size());
@@ -322,7 +324,7 @@ class PayerStubTest {
         assertEquals(1, answer.get("cards").size());
         assertTrue(answer.get("cards").get(0).get("summary").asText().contains("D4341"));
         assertTrue(answer.get("cards").get(0).get("source").get("label").asText().contains("HUSKY"));
-        assertTrue(answer.toString().contains("https://ohia.test/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr"));
+        assertTrue(answer.toString().contains("https://ctdhp.example.org/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr"));
         // each plan answers for its own procedures only
         assertEquals(0, M.readTree(mvc.perform(post("/cds-services/ctdhp-d4341-pa-check").header("Authorization", AUTH).contentType("application/json").content(hook("D3320")))
                 .andReturn().getResponse().getContentAsString()).get("cards").size());
@@ -332,7 +334,7 @@ class PayerStubTest {
         // its questionnaire: by id, and as a package by the address the card gave
         mvc.perform(get("/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr").header("Authorization", AUTH)).andExpect(status().isOk());
         String pack = mvc.perform(post("/payer/fhir/Questionnaire/$questionnaire-package").header("Authorization", AUTH).contentType("application/fhir+json")
-                .content("{\"resourceType\":\"Parameters\",\"parameter\":[{\"name\":\"questionnaire\",\"valueCanonical\":\"https://ohia.test/payer/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr\"}]}"))
+                .content("{\"resourceType\":\"Parameters\",\"parameter\":[{\"name\":\"questionnaire\",\"valueCanonical\":\"https://ctdhp.example.org/fhir/Questionnaire/questionnaire-ctdhp-d4341-pa-dtr\"}]}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(pack.contains("PackageBundle") && pack.contains("questionnaire-ctdhp-d4341-pa-dtr"));
         assertEquals(2, M.readTree(mvc.perform(get("/payer/fhir/Questionnaire").header("Authorization", AUTH)).andReturn().getResponse().getContentAsString()).get("total").asInt());
@@ -349,8 +351,13 @@ class PayerStubTest {
         assertTrue(record.get("hops").get(0).asText().contains("BeneCare") && record.get("hops").get(1).asText().contains("Gainwell"));
         assertTrue(record.get("hops").get(0).asText().contains("BC-ASSIGN-"));
         assertTrue(record.get("notes").toString().contains("separate addresses"));
-        assertEquals(java.time.LocalDate.parse(record.get("validFrom").asText()).plusDays(92).toString(), record.get("validTo").asText());
+        assertEquals(java.time.LocalDate.parse(record.get("validFrom").asText()).plusDays(91).toString(), record.get("validTo").asText());
         assertEquals(List.of("D4341", "D4341"), M.convertValue(record.get("codes"), List.class));
+        // both bitewings are on file with the plan
+        assertEquals(2, record.get("documents").size());
+        for (JsonNode d : record.get("documents")) {
+            assertEquals("saved", d.get("status").asText(), d.toString());
+        }
         // the first plan's sample is unchanged, and an unknown plan is refused
         assertEquals("dentaquest", loadSample().get("plan").asText());
         mvc.perform(post("/ode/admin/load-sample-pa?plan=other").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());

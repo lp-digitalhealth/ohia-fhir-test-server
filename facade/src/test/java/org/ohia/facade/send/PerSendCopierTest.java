@@ -55,8 +55,8 @@ class PerSendCopierTest {
                 kept++;
             }
         }
-        assertEquals(22, renamed);
-        assertEquals(15, kept);
+        assertEquals(23, renamed);
+        assertEquals(18, kept);
     }
 
     @Test
@@ -128,7 +128,7 @@ class PerSendCopierTest {
         for (PerSendCopier.Entry e : copy.entries()) {
             assertTrue(e.originalEntryId().startsWith("arex-entry-"), e.originalEntryId());
             assertEquals("image/png", e.contentType());
-            assertTrue(e.size() == 137 || e.size() == 140);
+            assertTrue(e.size() == 284723 || e.size() == 287778);
             assertTrue(e.sha256().matches("[0-9a-f]{64}"));
             assertTrue(sent.contains(e.sha256()), "the declared digest must still be in the sent entry");
             assertFalse(e.binaryId().contains("REF"), "opaque ids must not carry the referral id");

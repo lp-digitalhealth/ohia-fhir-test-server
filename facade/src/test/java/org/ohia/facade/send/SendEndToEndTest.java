@@ -125,7 +125,7 @@ class SendEndToEndTest {
         assertTrue(got.contentType().startsWith("application/fhir+json"));
         JsonNode bundle = UcStubs.M.readTree(got.body());
         assertEquals("transaction", bundle.get("type").asText());
-        assertEquals(37, bundle.get("entry").size());
+        assertEquals(41, bundle.get("entry").size());
 
         String referralId = record.get("referralId").asText();
         assertTrue(referralId.startsWith("REF-2026-UC07-001-"), referralId);

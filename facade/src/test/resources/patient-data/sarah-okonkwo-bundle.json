@@ -137,7 +137,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1487263091"
+            "value": "2900000102"
           }
         ],
         "active": true,
@@ -199,7 +199,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "3456789122"
+            "value": "2900000201"
           }
         ],
         "active": true,
@@ -252,7 +252,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1629384755"
+            "value": "2900000094"
           }
         ],
         "active": true,
@@ -457,7 +457,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "4567891237"
+            "value": "2100000233"
           }
         ],
         "active": true,
@@ -496,7 +496,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1821304957"
+            "value": "2100000118"
           }
         ],
         "active": true,
@@ -552,7 +552,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1710293840"
+            "value": "2100000100"
           }
         ],
         "active": true,
@@ -1080,7 +1080,7 @@
         },
         "note": [
           {
-            "text": "Newly identified in-office diagnosis: the periapical radiograph revealed early periapical pathology not visible in the virtual assessment. CODE CORRECTION (project verification discipline): the source use-case document labels this 'K04.5 — Periapical abscess without sinus', but ICD-10-CM K04.5 is 'Chronic apical periodontitis'; 'Periapical abscess without sinus' is K04.7 (consistent with the code used in UC02a's claims-sharing EOB). K04.7 is used here per the clinical narrative ('periapical rarefaction consistent with periapical abscess'). Tooth #9 uses the ADA Universal Numbering System; FDI is deliberately NOT asserted."
+            "text": "Newly identified in-office diagnosis: the periapical radiograph revealed early periapical pathology not visible in the virtual assessment. The clinical narrative reads 'periapical rarefaction consistent with periapical abscess'. Dentists do not assign diagnosis codes, so the finding carries text only. Tooth #9 uses the ADA Universal Numbering System; FDI is deliberately NOT asserted."
           }
         ]
       },
@@ -1208,6 +1208,11 @@
               "system": "http://loinc.org",
               "code": "62443-7",
               "display": "Single view Teeth Document XR"
+            },
+            {
+              "system": "http://www.ada.org/cdt",
+              "code": "D0220",
+              "display": "Intraoral - periapical first radiographic image"
             }
           ],
           "text": "Periapical radiograph, tooth #9 (CDT D0220)"
@@ -1364,7 +1369,7 @@
           {
             "attachment": {
               "contentType": "text/plain",
-              "data": "VmlydHVhbCBkZW50YWwgYXNzZXNzbWVudCwgMjAyNi0wNy0xNCwgRHIuIE1hcmN1cyBXZWJiLCBERFMgKE1lcmlkaWFuIFRlbGVkZW50YWwpLiBGaW5kaW5nczogc2VlIE9ic2VydmF0aW9uL29ic2VydmF0aW9uLXN5bXB0b21zLiBQcm92aXNpb25hbCBkaWFnbm9zaXM6IGlycmV2ZXJzaWJsZSBwdWxwaXRpcyAoSUNELTEwLUNNIEswNC4wMSksIHRvb3RoICM5IChBREEgVW5pdmVyc2FsKS4=",
+              "data": "VmlydHVhbCBkZW50YWwgYXNzZXNzbWVudCwgMjAyNi0wNy0xNCwgRHIuIE1hcmN1cyBXZWJiLCBERFMgKE1lcmlkaWFuIFRlbGVkZW50YWwpLiBGaW5kaW5nczogc2VlIE9ic2VydmF0aW9uL29ic2VydmF0aW9uLXN5bXB0b21zLiBQcm92aXNpb25hbCBkaWFnbm9zaXM6IGlycmV2ZXJzaWJsZSBwdWxwaXRpcywgdG9vdGggIzkgKEFEQSBVbml2ZXJzYWwpLg==",
               "title": "Virtual dental assessment — Sarah Okonkwo, 2026-07-14",
               "creation": "2026-07-14"
             }
@@ -2672,7 +2677,7 @@
         "id": "sarah-vital-resp-rate",
         "meta": {
           "profile": [
-            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-resprate"
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-respiratory-rate"
           ]
         },
         "status": "final",

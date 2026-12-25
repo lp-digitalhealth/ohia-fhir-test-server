@@ -2,6 +2,14 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Every data set on one version, and the new UC03 on the page (`facade/`; 2026-12-25)
+- **Pins:** all of them are `ohia-test-data` commit `a38e37d` (that repository's pull request 118). The test copies are the files of that commit.
+- **Page:** the doctors' views list what was done apart from what was only ordered, and the care plan names the ordered treatment. The plan's view shows a dental diagnosis as text, from the order behind the request.
+- **Plan:** the Connecticut sample has its two bitewings on file.
+- **Receiving:** a UC03 Bundle can hold the image list of the dentist's prior authorization. That list is for the plan, so the doctors' side no longer tries to collect it (`MANIFEST_FOR_ANOTHER_ORGANIZATION`).
+- **UC04a:** the published Subscription now has its filter, so HAPI stores all 30 records.
+- **Checked:** all Java tests, and every check in `e2e/run_all.sh` on a real HAPI. **Not checked:** `ehr_e2e.sh` on this machine, and the live server.
+
 ## UC08 (oral evaluation before kidney transplant) in the FHIR store (`facade/`, `deploy/`; 2026-12-24)
 - **New:** `POST /ode/admin/seed-interactions/uc08` loads UC08 interactions 2 to 6 into HAPI in story order, and `deploy/load_data.sh` loads them as its tenth set. Read them at `/fhir`. The page has no view of them.
 - **Not loaded:** interactions 1 and 7, and UC08B; the test data has no files for them. The `in-progress` task and the referral that the kidney practice closes are in no Bundle, so the referral stays `active`.

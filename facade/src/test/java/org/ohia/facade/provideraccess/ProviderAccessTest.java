@@ -37,8 +37,8 @@ class ProviderAccessTest {
 
     static final String TOKEN = "unit-test-token-123";
     static final String BASE = "/provider-access/fhir";
-    static final String GARCIA_PRACTICE = "2936518473";
-    static final String OTHER_PRACTICE = "1720384753"; // a real-looking NPI that is on no list here
+    static final String GARCIA_PRACTICE = "2900000185";
+    static final String OTHER_PRACTICE = "2100000209"; // a real-looking NPI that is on no list here
     static final Path dataDir = tempDir();
     static final ObjectMapper M = new ObjectMapper();
     static volatile byte[] served;
@@ -127,7 +127,7 @@ class ProviderAccessTest {
     void aCallerThatDoesNotNameItsPracticeIsRefused() throws Exception {
         mvc.perform(as(null, "/Patient")).andExpect(status().isForbidden()).andExpect(jsonPath("$.issue[0].code").value("forbidden"));
         mvc.perform(as("12345", "/Patient")).andExpect(status().isForbidden());
-        mvc.perform(as("29365184731", "/ExplanationOfBenefit/eob-recall-visit-2026-01-c4bb-basis")).andExpect(status().isForbidden());
+        mvc.perform(as("29000001851", "/ExplanationOfBenefit/eob-recall-visit-2026-01-c4bb-basis")).andExpect(status().isForbidden());
     }
 
     @Test

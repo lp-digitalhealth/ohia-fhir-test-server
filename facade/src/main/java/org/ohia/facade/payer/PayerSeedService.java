@@ -108,9 +108,7 @@ public class PayerSeedService {
             }
         }
         Map<String, byte[]> documents = new HashMap<>();
-        if (first) {
-            props.samplePayloads().forEach((entryId, path) -> documents.put(entryId, fetch(path)));
-        }
+        (first ? props.samplePayloads() : props.ctdhpSamplePayloads()).forEach((entryId, path) -> documents.put(entryId, fetch(path)));
         questionnaire(rule);
         if (!first) {
             // the Connecticut sample goes the way a practice's request does: to BeneCare, which assigns it to Gainwell

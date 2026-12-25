@@ -15,7 +15,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1847736208"
+            "value": "2900000177"
           }
         ],
         "active": true,
@@ -62,7 +62,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "2936518473"
+            "value": "2900000185"
           }
         ],
         "active": true,
@@ -202,7 +202,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1720384753"
+            "value": "2100000209"
           }
         ],
         "active": true,
@@ -253,7 +253,7 @@
         "identifier": [
           {
             "system": "http://hl7.org/fhir/sid/us-npi",
-            "value": "1839204769"
+            "value": "2100000217"
           }
         ],
         "active": true,
@@ -433,7 +433,7 @@
           },
           {
             "linkId": "2",
-            "text": "Diagnoses (ICD-10-CM)",
+            "text": "Diagnoses",
             "type": "string",
             "required": true
           },
@@ -704,7 +704,7 @@
               {
                 "system": "http://nucc.org/provider-taxonomy",
                 "code": "1223P0221X",
-                "display": "Dentist — Pediatric Dentistry"
+                "display": "Pediatric Dentistry"
               }
             ]
           }
@@ -715,7 +715,7 @@
               {
                 "system": "http://nucc.org/provider-taxonomy",
                 "code": "1223P0221X",
-                "display": "Dentist — Pediatric Dentistry"
+                "display": "Pediatric Dentistry"
               }
             ]
           }
@@ -759,7 +759,7 @@
               {
                 "system": "http://nucc.org/provider-taxonomy",
                 "code": "1223G0001X",
-                "display": "Dentist — General Practice"
+                "display": "General Practice Dentistry"
               }
             ]
           }
@@ -770,7 +770,7 @@
               {
                 "system": "http://nucc.org/provider-taxonomy",
                 "code": "1223G0001X",
-                "display": "Dentist — General Practice"
+                "display": "General Practice Dentistry"
               }
             ]
           }
@@ -882,15 +882,15 @@
                     },
                     {
                       "url": "value",
-                      "valueString": "557bd0ccba0ee74ab9b5e29b8d5502d0dabd78e749df12e1f5e12fec6ba3eb5c"
+                      "valueString": "67e1598742398481a6644bf0af00aeae70835468d13b0845c74b1a6c67f00e0c"
                     }
                   ]
                 }
               ],
               "contentType": "image/png",
               "url": "https://pediatricdental.example.org/arex/Binary/arex-entry-bitewing",
-              "size": 140,
-              "title": "Bitewing radiograph (synthetic placeholder image)"
+              "size": 287778,
+              "title": "Bitewing radiograph (sample image, not this patient; a periapical radiograph stands in for the bitewing)"
             }
           }
         ]
@@ -938,15 +938,15 @@
                     },
                     {
                       "url": "value",
-                      "valueString": "41a48cf902e317a82283c2b953583a39cdae262d1357df2f136f60cb36df5a21"
+                      "valueString": "4e032dc9bb07e234ae72c5c704300ab24c0139593ffc024b15cd2ac935c29aea"
                     }
                   ]
                 }
               ],
               "contentType": "image/png",
               "url": "https://pediatricdental.example.org/arex/Binary/arex-entry-periapical",
-              "size": 137,
-              "title": "Periapical radiograph, tooth #4 (synthetic placeholder image)"
+              "size": 284723,
+              "title": "Periapical radiograph, tooth #4 (sample image, not this patient)"
             }
           }
         ]
@@ -1031,7 +1031,7 @@
         ],
         "note": [
           {
-            "text": "ASSUMPTIONS: the expiry (14 days after publication) is borrowed from the I2 manifest window in the narrative; the manifest identifier and the arex.example URLs are synthetic. The payload files in arex-payloads/ are 8x8 placeholder PNGs, not radiographs; the digests are real SHA-256 over those files."
+            "text": "ASSUMPTIONS: the expiry (14 days after publication) is borrowed from the I2 manifest window in the narrative; the manifest identifier and the arex.example URLs are synthetic. The payload files in arex-payloads/ are sample radiographs from the DenPAR dataset (CC BY 4.0, watermarked SAMPLE; see fhir-resources/sample-images/ATTRIBUTION.md), not this patient's; the digests are real SHA-256 over those files."
           }
         ]
       },
@@ -1217,7 +1217,7 @@
         "recordedDate": "2026-07-08T09:30:00-05:00",
         "note": [
           {
-            "text": "Code and description as given in the UC07 narrative (MOB decay extending to the pulp, tooth #4). OPEN: the project notes K02.53 needs a dentist's confirmation (a smooth-surface code, K02.63, may fit better)."
+            "text": "Description as given in the UC07 narrative (MOB decay extending to the pulp, tooth #4). Dentists do not assign diagnosis codes, so the finding carries text only."
           }
         ]
       },
@@ -1292,6 +1292,209 @@
       "request": {
         "method": "PUT",
         "url": "Condition/condition-periapical-abscess-tooth4"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:075985ce-d60f-5bfb-9275-89acf910df57",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-asthma",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns"
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item",
+                "display": "Problem List Item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "J45.909",
+              "display": "Unspecified asthma, uncomplicated"
+            }
+          ],
+          "text": "Asthma"
+        },
+        "subject": {
+          "reference": "Patient/patient-joe-castle",
+          "display": "Joe Castle"
+        },
+        "encounter": {
+          "reference": "Encounter/encounter-eval"
+        },
+        "recordedDate": "2026-07-08",
+        "recorder": {
+          "reference": "PractitionerRole/practrole-mary-parker",
+          "display": "Dr. Mary Parker, DDS"
+        },
+        "asserter": {
+          "reference": "RelatedPerson/relatedperson-linda-castle",
+          "display": "Linda Castle (mother and legal guardian)"
+        },
+        "note": [
+          {
+            "text": "On Joe's record at Dr. Parker's practice and sent with the referral, so Dr. Garcia can weigh it before treatment. Reported by Joe's mother. Owner-supplied fact (2026-11-30). Onset, severity and the prescriber are not recorded: none were given."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/condition-asthma"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:ed2dfe31-26b7-5fdd-9fbb-6e9cd60d907e",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "medicationstatement-fluticasone",
+        "status": "active",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "41126",
+              "display": "fluticasone"
+            }
+          ],
+          "text": "Fluticasone inhaler (daily controller)"
+        },
+        "subject": {
+          "reference": "Patient/patient-joe-castle",
+          "display": "Joe Castle"
+        },
+        "context": {
+          "reference": "Encounter/encounter-eval"
+        },
+        "dateAsserted": "2026-07-08",
+        "informationSource": {
+          "reference": "RelatedPerson/relatedperson-linda-castle",
+          "display": "Linda Castle (mother and legal guardian)"
+        },
+        "reasonReference": [
+          {
+            "reference": "Condition/condition-asthma",
+            "display": "Asthma"
+          }
+        ],
+        "dosage": [
+          {
+            "text": "Inhaled, daily controller. Strength and dose not recorded."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/medicationstatement-fluticasone"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a1e7a57c-5e19-53d2-96bd-9c95b4531ea0",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "medicationstatement-montelukast",
+        "status": "active",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "88249",
+              "display": "montelukast"
+            }
+          ],
+          "text": "Montelukast (daily controller)"
+        },
+        "subject": {
+          "reference": "Patient/patient-joe-castle",
+          "display": "Joe Castle"
+        },
+        "context": {
+          "reference": "Encounter/encounter-eval"
+        },
+        "dateAsserted": "2026-07-08",
+        "informationSource": {
+          "reference": "RelatedPerson/relatedperson-linda-castle",
+          "display": "Linda Castle (mother and legal guardian)"
+        },
+        "reasonReference": [
+          {
+            "reference": "Condition/condition-asthma",
+            "display": "Asthma"
+          }
+        ],
+        "dosage": [
+          {
+            "text": "By mouth, daily. Strength not recorded."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/medicationstatement-montelukast"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fbc34e6a-17c7-56d4-b4c2-2a360df0238c",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "medicationstatement-albuterol",
+        "status": "active",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "435",
+              "display": "albuterol"
+            }
+          ],
+          "text": "Albuterol rescue inhaler"
+        },
+        "subject": {
+          "reference": "Patient/patient-joe-castle",
+          "display": "Joe Castle"
+        },
+        "context": {
+          "reference": "Encounter/encounter-eval"
+        },
+        "dateAsserted": "2026-07-08",
+        "informationSource": {
+          "reference": "RelatedPerson/relatedperson-linda-castle",
+          "display": "Linda Castle (mother and legal guardian)"
+        },
+        "reasonReference": [
+          {
+            "reference": "Condition/condition-asthma",
+            "display": "Asthma"
+          }
+        ],
+        "dosage": [
+          {
+            "text": "Rescue inhaler, as needed for asthma symptoms. Strength not recorded.",
+            "asNeededBoolean": true
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/medicationstatement-albuterol"
       }
     },
     {
@@ -1403,8 +1606,20 @@
       "resource": {
         "resourceType": "DocumentReference",
         "id": "documentref-clinical-notes",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/ode/StructureDefinition/ode-referral-documentreference"
+          ]
+        },
         "status": "current",
         "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "34109-9",
+              "display": "Note"
+            }
+          ],
           "text": "Clinical notes — limited oral evaluation"
         },
         "category": [
@@ -1450,8 +1665,20 @@
       "resource": {
         "resourceType": "DocumentReference",
         "id": "documentref-treatment-plan",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/ode/StructureDefinition/ode-referral-documentreference"
+          ]
+        },
         "status": "current",
         "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "34109-9",
+              "display": "Note"
+            }
+          ],
           "text": "Proposed treatment plan"
         },
         "category": [
@@ -1652,6 +1879,11 @@
       "resource": {
         "resourceType": "Observation",
         "id": "observation-mob-decay",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/ode/StructureDefinition/ode-observation"
+          ]
+        },
         "status": "final",
         "category": [
           {
@@ -1710,6 +1942,11 @@
       "resource": {
         "resourceType": "Observation",
         "id": "observation-periapical-radiolucency",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/ode/StructureDefinition/ode-observation"
+          ]
+        },
         "status": "final",
         "category": [
           {
@@ -1950,7 +2187,7 @@
             "type": {
               "coding": [
                 {
-                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type",
                   "code": "transmitter",
                   "display": "Transmitter"
                 }
@@ -2109,6 +2346,22 @@
           },
           {
             "reference": "Observation/observation-periapical-radiolucency"
+          },
+          {
+            "reference": "Condition/condition-asthma",
+            "display": "Medical history: asthma"
+          },
+          {
+            "reference": "MedicationStatement/medicationstatement-fluticasone",
+            "display": "Current medication: fluticasone inhaler (daily controller)"
+          },
+          {
+            "reference": "MedicationStatement/medicationstatement-montelukast",
+            "display": "Current medication: montelukast (daily controller)"
+          },
+          {
+            "reference": "MedicationStatement/medicationstatement-albuterol",
+            "display": "Current medication: albuterol rescue inhaler"
           }
         ],
         "note": [
@@ -2226,15 +2479,15 @@
                     },
                     {
                       "url": "value",
-                      "valueString": "557bd0ccba0ee74ab9b5e29b8d5502d0dabd78e749df12e1f5e12fec6ba3eb5c"
+                      "valueString": "67e1598742398481a6644bf0af00aeae70835468d13b0845c74b1a6c67f00e0c"
                     }
                   ]
                 }
               ],
               "contentType": "image/png",
               "url": "https://restorativedental.example.org/arex/Binary/arex-entry-pa-bitewing",
-              "size": 140,
-              "title": "Bitewing radiograph (synthetic placeholder image)"
+              "size": 287778,
+              "title": "Bitewing radiograph (sample image, not this patient; a periapical radiograph stands in for the bitewing)"
             }
           }
         ]
@@ -2276,14 +2529,14 @@
                     },
                     {
                       "url": "value",
-                      "valueString": "b0cd2940785121b69cbb074f154d08c033c78e13fac06e8c6cebf4dee16a95b4"
+                      "valueString": "60c75646d9cb352f595648360c030f8ae1b276e576f7e217aa4c04f21a9609f8"
                     }
                   ]
                 }
               ],
               "contentType": "text/plain",
               "url": "https://restorativedental.example.org/arex/Binary/arex-entry-pa-narrative",
-              "size": 500,
+              "size": 483,
               "title": "Clinical note: medical necessity for D3320, D2950, D2740 (synthetic)"
             }
           }
@@ -2332,15 +2585,15 @@
                     },
                     {
                       "url": "value",
-                      "valueString": "41a48cf902e317a82283c2b953583a39cdae262d1357df2f136f60cb36df5a21"
+                      "valueString": "4e032dc9bb07e234ae72c5c704300ab24c0139593ffc024b15cd2ac935c29aea"
                     }
                   ]
                 }
               ],
               "contentType": "image/png",
               "url": "https://restorativedental.example.org/arex/Binary/arex-entry-pa-periapical",
-              "size": 137,
-              "title": "Periapical radiograph, tooth #4 (synthetic placeholder image)"
+              "size": 284723,
+              "title": "Periapical radiograph, tooth #4 (sample image, not this patient)"
             }
           }
         ]
@@ -2430,7 +2683,7 @@
         ],
         "note": [
           {
-            "text": "ASSUMPTIONS: manifest identifier, PA request identifier and arex.example URLs are synthetic; the availability window (2026-07-10 to 2026-07-24) is from the narrative. The requesting organization is DentaQuest, the party that retrieves the content. The two images are the same synthetic placeholder PNGs as in interaction 1; the digests are real SHA-256 over the files in arex-payloads/."
+            "text": "ASSUMPTIONS: manifest identifier, PA request identifier and arex.example URLs are synthetic; the availability window (2026-07-10 to 2026-07-24) is from the narrative. The requesting organization is DentaQuest, the party that retrieves the content. The two images are the same sample radiographs as in interaction 1 (DenPAR dataset, CC BY 4.0, watermarked SAMPLE; not this patient's); the digests are real SHA-256 over the files in arex-payloads/."
           }
         ]
       },
@@ -2634,42 +2887,6 @@
             }
           }
         ],
-        "diagnosis": [
-          {
-            "sequence": 1,
-            "diagnosisCodeableConcept": {
-              "coding": [
-                {
-                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
-                  "code": "K02.53",
-                  "display": "Dental caries on pit and fissure surface penetrating into the pulp"
-                }
-              ]
-            },
-            "type": [
-              {
-                "coding": [
-                  {
-                    "system": "http://hl7.org/fhir/us/davinci-pas/CodeSystem/PASTempCodes",
-                    "code": "principal"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "sequence": 2,
-            "diagnosisCodeableConcept": {
-              "coding": [
-                {
-                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
-                  "code": "K04.7",
-                  "display": "Periapical abscess without sinus"
-                }
-              ]
-            }
-          }
-        ],
         "insurance": [
           {
             "sequence": 1,
@@ -2711,10 +2928,6 @@
             "sequence": 1,
             "careTeamSequence": [
               1
-            ],
-            "diagnosisSequence": [
-              1,
-              2
             ],
             "category": {
               "coding": [
@@ -2788,10 +3001,6 @@
             "careTeamSequence": [
               1
             ],
-            "diagnosisSequence": [
-              1,
-              2
-            ],
             "category": {
               "coding": [
                 {
@@ -2863,10 +3072,6 @@
             "sequence": 3,
             "careTeamSequence": [
               1
-            ],
-            "diagnosisSequence": [
-              1,
-              2
             ],
             "category": {
               "coding": [
@@ -3151,10 +3356,10 @@
           },
           {
             "linkId": "2",
-            "text": "Diagnoses (ICD-10-CM)",
+            "text": "Diagnoses",
             "answer": [
               {
-                "valueString": "K02.53; K04.7"
+                "valueString": "Dental caries on pit and fissure surface penetrating into the pulp; periapical abscess without sinus"
               }
             ]
           },
