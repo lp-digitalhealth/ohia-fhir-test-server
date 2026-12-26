@@ -6,6 +6,7 @@ The slice-by-slice record of what was built, newest first, with what was checked
 - **Database:** `V3__us_core_columns.sql` adds race, ethnicity, birth sex; status and end of a problem; status, dose, directions, dates and prescriber of a drug; code, reaction and status of an allergy; group, plan and insured person; the practice's NPI and the clinician's phone. It runs by itself when the practice's records are first used.
 - **Message:** it carries each of them if it is filled. An empty column adds nothing: Angela's message is still the reference message, apart from ids.
 - **Corrected:** for a child, the message said that the insured person is the patient's child. It now says parent.
+- **Pins:** all data pins are `ohia-test-data` commit `e3014eb` (its pull requests 138 and 140). The bridge is pinned after its pull request 51.
 - **Checked:** the Java tests; in the build, a value in every column goes through the real bridge and is looked for in the FHIR file. By hand: 0 errors in HL7's C-CDA rules for that note, and in HL7's validator for that file. **Not checked:** the Docker containers. Not deployed.
 
 ## The bridge of sprint 5, slice 3 (`facade/`, `deploy/`; 2026-12-26)
