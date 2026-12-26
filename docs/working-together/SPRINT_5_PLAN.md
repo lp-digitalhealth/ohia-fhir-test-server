@@ -148,9 +148,10 @@ Every change: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publi
 | 5.2 | The guide does not say who must record who wrote, sent and converted a referral | See the decision on [Provenance in the guide](#provenance-in-the-guide) |
 | 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | **Decided 2026-12-26:** [both stay](#medication-statements-in-the-guide). The guide tells every receiver to look in both places |
 | 5.4 | The oral evaluation report example has the category "Radiology" | Correct it |
-| 5.5 | HCPCS is named with `http`, other sources use `https` | Check the official address and use it |
+| 5.5 | HCPCS is named with `http`, other sources use `https` | **Checked 2026-12-26: no change.** HL7's terminology (7.5.0) marks the `http` address as the preferred one |
 | 5.6 | A dentist's referral to a doctor "should" carry an ICD-10 code once it reaches a medical system | **Decided 2026-12-26: that is a matter for the bridge, not for the dentist.** Say so, and ask nothing of the dentist's system |
 | 5.7 | The guide shows no open code for a dentist's diagnosis | **Decided 2026-12-26:** offer SNOMED CT, optional, beside the text. Only codes that were looked up |
+| 5.8 | Two profiles, dental to dental and dental to medical, say that SNODENT SHOULD be added to the requested service. That does not fit 5.7 | **Decided 2026-12-26:** take it out of both |
 
 ### Noted: planned ODE extensions
 
@@ -173,7 +174,8 @@ The audit found no validator error that comes from an oral extension: the files 
 
 | # | Work | Done when |
 |---|---|---|
-| 6.1 | Write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
+| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
+| 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
 | 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
 | 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
@@ -349,6 +351,11 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | UC01: the second periapical film is `D0230`. UC05: the place of service stays "office" | 2026-12-26 |
 | March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
 | The owner submits the dental issue to Da Vinci | 2026-12-26 |
+| The guide says nothing about the word "urgent". We made that word up; no partner sent it | 2026-12-26 |
+| No trial by outside teams in sprint 6: that is what a Connectathon is for | 2026-12-26 |
+| SNODENT is taken out of both referral profiles | 2026-12-26 |
+| **The clinicians' original descriptions are kept in every use case.** Codes and their official names are for informaticists. They may stand beside the words for clarity, never in their place. A dentist is never made to code | 2026-12-26 |
+| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is in the backlog of [sprint 6](SPRINT_6_PLAN.md#slice-8-icd-10-codes-for-a-medical-receiver) | 2026-12-26 |
 
 ---
 

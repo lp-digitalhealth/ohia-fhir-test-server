@@ -9,7 +9,7 @@
 | Slice | What | Notes |
 |---|---|---|
 | **5** | The guide (`ode-ig`) | Every decision is made, but see "Still open" |
-| 6 | Onboarding guide for the bridge | No trial by an outside team |
+| 6 | The bridge's architecture document (with Mermaid diagrams) and its usage document, which is the onboarding guide | No trial by an outside team |
 | 8 | UC07's documents | Take out "sensitivity to cold". Add the exam code: show it to the owner in the pull request first |
 
 Sprint 6 follows. The clinical review is now its slice 7. The live server is updated after it.
@@ -28,6 +28,7 @@ Sprint 6 follows. The clinical review is now its slice 7. The live server is upd
 
 - Never change a 360X message to make the bridge pass. If one looks wrong, show the owner.
 - Never invent a code. Dentists do not code diagnoses: dental findings are text. SNOMED CT is optional beside the text. A medical diagnosis has a medical code. Dental claims are CDT only.
+- The clinicians' original descriptions are kept in every use case. A code or its official name stands beside the words, never in their place.
 - No CDT codes in the guide. In test data, no new CDT code without asking.
 - A date tells how urgent a referral is, never a word. "Urgent" belongs to a prior authorization request.
 - Extensions stay optional. No modifier extensions. Validator errors that come only from oral extensions are listed apart.
@@ -56,8 +57,7 @@ Sprint 6 follows. The clinical review is now its slice 7. The live server is upd
 
 ## Still open with the owner
 
-- **The to-be-seen-by date in the guide.** It was explained; no answer yet. Proposal: two sentences and one example.
-- **Sprint 6 asks that two outside teams try the bridge.** The owner said that a trial is not important for this sprint. Does that also hold for sprint 6?
+- Two open points were answered on 2026-12-26: the guide says nothing about "urgent", and no outside team tries the bridge in sprint 6.
 - The Google Doc of UC08 still has the old "urgent" text. The owner shares the new one and marks the old one.
 - The issue about dental codes in Da Vinci's prior authorization profile: the owner submits it.
 
