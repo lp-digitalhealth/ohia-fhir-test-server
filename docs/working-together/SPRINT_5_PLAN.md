@@ -1,6 +1,6 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 4 are done (2026-12-26). Next: slice 5.** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 6 are done (2026-12-26), except for running the bridge's usage guide on Windows (6.1). Still open: slice 8, and the [faults that slice 6 found](#faults-found-in-slice-6).** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
 
 **What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
@@ -140,6 +140,8 @@ How many of these to do is [a decision](#how-much-of-the-us-core-slice-to-do). *
 
 ## Slice 5. The guide (`ode-ig`)
 
+**Done 2026-12-26** (`ode-ig` pull requests 35, 37, 40 and 41).
+
 Every change: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publisher with HL7's template.
 
 | # | Finding | Work |
@@ -174,9 +176,9 @@ The audit found no validator error that comes from an oral extension: the files 
 
 | # | Work | Done when |
 |---|---|---|
-| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
-| 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code |
-| 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
+| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows. **Written** (bridge pull request 62), run on Linux with Python and Docker. **Still open: a run on Windows** |
+| 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code. **Done** (bridge pull request 62) |
+| 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree. **Done** (bridge pull request 62) |
 | 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
 | 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
 | 6.5 | A trial by someone who has never seen the bridge | **Not in this sprint** (owner, 2026-12-26) |
@@ -189,6 +191,18 @@ The audit found no validator error that comes from an oral extension: the files 
 | A practice system that sends 360X | Send us a package, read the answer | What the bridge does and does not do; that this push is not 360X's own way of sending (Direct secure email); getting a token; sending the sample package; what a package must contain; reading the answer |
 | A dental system that receives FHIR | Get the result and trust it | Where the file goes; what is in it; how to read "How the bridge read this referral"; where the original note is; what is coded and what is only words |
 | All | Get unstuck | Each refusal (401, 413, 415, 422), what causes it and what to do; a checklist before the event; how to report a problem **without sending patient data** |
+
+### Faults found in slice 6
+
+Found by running and reading the bridge for its documents. They are written down there, and not fixed. When they are fixed is the owner's decision.
+
+| # | Fault | Issue |
+|---|---|---|
+| 6.6 | **Wrong patient.** A message about one patient with a letter about another is accepted without a warning. Answers and cancellations are checked too weakly | [issue 64](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/64) |
+| 6.7 | A referral from the dentist can not be sent as a real 360X package, but its FHIR file is written. "Urgent" becomes a FHIR priority there | [issue 63](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/63) |
+| 6.8 | With a HAPI server, a change of status does not arrive and the inbox is empty | [issue 61](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/61) |
+
+Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8.8 of [sprint 6](SPRINT_6_PLAN.md)).
 
 ## Slice 8. UC07's documents
 
@@ -352,6 +366,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
 | The owner submits the dental issue to Da Vinci | 2026-12-26 |
 | The guide says nothing about the word "urgent". We made that word up; no partner sent it | 2026-12-26 |
+| **The bridge is Python only.** .NET and Java are out of scope and stay as they were: they refuse every 360X message. This replaces the decision of 2026-12-24 to repair them | 2026-12-26 |
 | No trial by outside teams in sprint 6: that is what a Connectathon is for | 2026-12-26 |
 | SNODENT is taken out of both referral profiles | 2026-12-26 |
 | **The clinicians' original descriptions are kept in every use case.** Codes and their official names are for informaticists. They may stand beside the words for clarity, never in their place. A dentist is never made to code | 2026-12-26 |
