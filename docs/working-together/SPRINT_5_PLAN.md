@@ -355,7 +355,8 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | The guide says nothing about the word "urgent". We made that word up; no partner sent it | 2026-12-26 |
 | No trial by outside teams in sprint 6: that is what a Connectathon is for | 2026-12-26 |
 | SNODENT is taken out of both referral profiles | 2026-12-26 |
-| The bridge should map text, SNOMED CT and CDT to ICD-10-CM. It is in the backlog of [sprint 6](SPRINT_6_PLAN.md#slice-8-icd-10-codes-for-a-medical-receiver) | 2026-12-26 |
+| **The clinicians' original descriptions are kept in every use case.** Codes and their official names are for informaticists. They may stand beside the words for clarity, never in their place. A dentist is never made to code | 2026-12-26 |
+| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is in the backlog of [sprint 6](SPRINT_6_PLAN.md#slice-8-icd-10-codes-for-a-medical-receiver) | 2026-12-26 |
 
 ---
 

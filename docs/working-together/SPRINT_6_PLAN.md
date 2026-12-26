@@ -120,19 +120,35 @@ Added to the backlog by the owner on 2026-12-26. Its place in the order is open:
 
 **Today** the bridge maps no diagnosis from text, SNOMED CT or CDT to ICD-10-CM. It passes on the codes it is given. A dentist does not code a diagnosis, so a medical system gets words only.
 
-**What does not change.** The dentist's system is asked for nothing. A referral between dentists and a dental claim carry no ICD code.
+**What the owner asks for.** A CDT code alone does not give a diagnosis. **The CDT code together with the dentist's own description can.** The bridge takes both from the referral and gives them to a service inside the bridge. That service is connected to an AI or to an advanced analytics engine. It returns the likely ICD-10-CM code and how certain it is.
+
+```mermaid
+flowchart LR
+    R["Dentist's referral"] --> C["Collect: the dentist's words,<br/>CDT code, tooth, SNOMED CT code if any"]
+    C --> S["Code service<br/>inside the bridge"]
+    S <--> E["AI or<br/>analytics engine"]
+    S --> K["Likely ICD-10-CM code<br/>and certainty"]
+    K --> M["Referral to the medical system:<br/>words unchanged, code beside them"]
+```
+
+**What does not change.** The dentist's words go on exactly as written, and the dentist's system is asked for nothing. A referral between dentists and a dental claim carry no ICD code.
 
 | # | Work | Done when |
 |---|---|---|
-| 8.1 | **SNOMED CT to ICD-10-CM**, with the map of the US National Library of Medicine | Each code comes from a named version of the map. Where the map asks for more facts (the patient's age, for example), the bridge does not guess |
-| 8.2 | **Text to ICD-10-CM** | Words that fit exactly one looked-up term give a code. All other words stay text, and the notes say so |
-| 8.3 | **CDT to ICD-10-CM** | See [the decision](#what-a-cdt-code-may-lead-to) |
-| 8.4 | Keep the dentist's words and codes beside every added code. Provenance says that the bridge added it, from what, and with which version of which map | A reader can tell an added code from one that a clinician chose |
-| 8.5 | Add codes only for a medical receiver | A test shows that a referral between dentists gets none |
-| 8.6 | Repair: a diagnosis from a code system the bridge does not know is labelled ICD-10-CM today (`fhir_to_ccda.py`, `referral_fhir.py`; found by reading the code, not yet by a test) | It keeps its own name, or goes out as text. A test fails without the repair |
-| 8.7 | The cases go into the shared test kit | All languages give the same codes |
+| 8.1 | Collect the dentist's words, the CDT code, the tooth, and a SNOMED CT code if there is one | A CDT code without a description gives no ICD code, and the notes say so |
+| 8.2 | The code service: one interface, and behind it the engine that the owning team chooses. Built like the bridge's other plugins | Another engine can be used without a change to the rest of the bridge |
+| 8.3 | A first engine, and a stand-in for tests that needs no network | The bridge's build runs without the engine |
+| 8.4 | The answer: the likely code, the certainty, and the name and version of the engine | A code that is not in the current ICD-10-CM list is refused |
+| 8.5 | Put the code beside the dentist's words. Provenance says that the bridge added it and from what. Decide where the certainty goes: FHIR has no element for it in a code | The words are the same, letter for letter. A reader can tell an added code from one that a clinician chose |
+| 8.6 | If the engine is away, slow or unsure, the referral still goes out, with the words only | A test for each case |
+| 8.7 | Measure it: cases with the right code, agreed with a dentist and a medical coder | The share of right codes is known at each level of certainty |
+| 8.8 | Repair: a diagnosis from a code system the bridge does not know is labelled ICD-10-CM today (`fhir_to_ccda.py`, `referral_fhir.py`; found by reading the code, not yet by a test) | It keeps its own name, or goes out as text. A test fails without the repair |
+| 8.9 | The cases go into the shared test kit | All languages treat the same answer in the same way |
 
-**To check first: the licences.** The library's map may be used by those who hold a licence for SNOMED CT and ICD-10-CM. CDT belongs to the American Dental Association (ADA), which sells licences for its own maps. No map is put in the repository before its terms are known. Each team that owns a bridge may need its own licence.
+**To check first**
+
+- **Patient data.** A dentist's description is patient data. If the engine is outside the team's own systems, the team needs an agreement with its supplier. The bridge sends only what the engine needs: no name, birth date or number.
+- **Licences.** The US National Library of Medicine has a map from SNOMED CT to ICD-10-CM, for holders of both licences. CDT belongs to the American Dental Association, which sells licences for its own maps. An engine may use them only under their terms.
 
 Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapping_projects/snomedct_to_icd10cm.html), [ADA licences](https://www.ada.org/publications/ada-store-products/licensing-for-commercial-users).
 
@@ -140,24 +156,23 @@ Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapp
 
 ## Decisions needed from the owner
 
-### Who confirms an added ICD-10 code
+### What happens with a likely code
 
-**Needed before slice 8.** The library's map is meant to suggest codes that a person confirms.
-
-| Choice | What it means |
-|---|---|
-| **The bridge marks each added code as a suggestion, and a person at the medical practice confirms it (recommended)** | Nobody takes it for a clinician's diagnosis. One more step for the practice |
-| The bridge adds the code as final | No extra step. A wrong code can reach a medical record or a claim, and nobody has looked at it |
-
-### What a CDT code may lead to
-
-**Needed before 8.3.** A CDT code says what is to be done, not why. An extraction can follow decay, a fracture or gum disease. The ADA publishes a list of ICD-10-CM codes suggested for each CDT code.
+**Needed before slice 8.** The engine returns a code and a certainty. Someone must say what is done with it.
 
 | Choice | What it means |
 |---|---|
-| **Use CDT only to choose between codes that the dentist's words or SNOMED CT code already allow (recommended)** | No diagnosis is made up from a procedure. A referral with only a CDT code gets no ICD code |
-| Offer the ADA's list to a person, who picks one | Helps when there is nothing else. Needs a screen and the ADA's permission |
-| Take a code from the list without asking | Always gives a code. It states a diagnosis that nobody made |
+| **Every code goes out marked as likely, with its certainty, and a person at the medical practice confirms it. Below a limit, only the words go out (recommended)** | Nobody takes it for a clinician's diagnosis. The limit is set after 8.7 has measured it. One more step for the practice |
+| Above the limit the code goes out as final | No extra step. A wrong code can reach a medical record or a claim, and nobody has looked at it |
+
+### Which engine comes first
+
+**Needed before 8.3.**
+
+| Choice | What it means |
+|---|---|
+| **An engine that runs inside the team's own systems (recommended)** | No patient data leaves. The team must run it |
+| An AI service on the internet | Less to run. Needs an agreement on patient data with its supplier |
 
 ### Which language first
 

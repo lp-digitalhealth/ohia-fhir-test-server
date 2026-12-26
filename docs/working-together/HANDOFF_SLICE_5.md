@@ -28,6 +28,7 @@ Sprint 6 follows. The clinical review is now its slice 7. The live server is upd
 
 - Never change a 360X message to make the bridge pass. If one looks wrong, show the owner.
 - Never invent a code. Dentists do not code diagnoses: dental findings are text. SNOMED CT is optional beside the text. A medical diagnosis has a medical code. Dental claims are CDT only.
+- The clinicians' original descriptions are kept in every use case. A code or its official name stands beside the words, never in their place.
 - No CDT codes in the guide. In test data, no new CDT code without asking.
 - A date tells how urgent a referral is, never a word. "Urgent" belongs to a prior authorization request.
 - Extensions stay optional. No modifier extensions. Validator errors that come only from oral extensions are listed apart.
