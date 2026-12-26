@@ -144,6 +144,29 @@ class EhrSeedTest {
     }
 
     @Test
+    void whatContradictsItselfIsRefused() throws Exception {
+        for (String[] c : new String[][] {
+                {"patient", "race_code", "white"}, {"patient", "ethnicity_code", "2106-3"}, {"patient", "birth_sex", "female"},
+                {"coverage", "insured_family_name", "Allen"},           // the patient is the insured person
+                {"problem", "ended", "2026-11-05"},                     // and still active
+                {"medication", "status", "taken"}, {"medication", "dose_unit", "mg"}, {"medication", "prescribed_on", "2025-02-27"},
+                {"medication", "prescriber_id", "nobody"}, {"allergy", "code", "723"}, {"allergy", "reaction", "Hives"}}) {
+            EhrFixtures.replaced.clear();
+            change(c[0] + ".json", rows -> ((ObjectNode) rows.get(0)).put(c[1], c[2]));
+            seed().andExpect(status().isUnprocessableEntity());
+        }
+    }
+
+    @Test
+    void aDrugComesWithItsPrescriberAndNobodyIfNoneIsNamed() throws Exception {
+        String someone = JSON.readTree(EhrFixtures.file("clinician.json")).get(0).get("id").asText();
+        change("medication.json", rows -> ((ObjectNode) rows.get(0)).put("prescriber_id", someone));
+        seed().andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/ode/ehr/referrals/REF-2027-008").header("Authorization", EhrFixtures.AUTH))
+                .andExpect(jsonPath("$.medication[0].prescriber.npi").isNotEmpty()).andExpect(jsonPath("$.medication[1].prescriber").value(Matchers.nullValue()));
+    }
+
+    @Test
     void thePracticesUserCannotSeeHapisTables() {
         JdbcTemplate ehr = EhrFixtures.asEhr(url);
         assertEquals(1, ehr.queryForObject("SELECT count(*) FROM ehr.patient", Integer.class));

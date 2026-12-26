@@ -167,7 +167,7 @@ facade:
     password: ${FACADE_EHR_DB_PASSWORD:}
     # Loaded by POST /ode/admin/seed-ehr from a PINNED commit of the data repository, never a moving branch.
     data-base-url: ${FACADE_EHR_DATA_BASE_URL:https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data}
-    data-ref: ${FACADE_EHR_DATA_REF:a24abe4e0f6f498736725aa806435633d83149b9}
+    data-ref: ${FACADE_EHR_DATA_REF:bcc56389b928b45d5fef3e1641c272e24bcebab1}
     records-path: 2026-CMS-Connectathon/360x/uc08-kidney-records
     time-zone: ${FACADE_EHR_TIME_ZONE:America/New_York}
     # Where a pushed referral goes when no other bridge is named. The client-id must be in the tester registry, with this

@@ -101,6 +101,33 @@ class ReferralRequest360xTest {
         }
     }
 
+    /** Each value of a column that the story leaves empty, and what of it must be in the message or the note. */
+    @Test
+    void aValueInEachNewColumnIsSent() throws Exception {
+        ObjectNode r = record();
+        ((ObjectNode) r.get("clinician")).put("phone", "513-555-0177");
+        ((ObjectNode) r.get("patient")).put("race_code", "2106-3").put("race", "White").put("ethnicity_code", "2186-5").put("ethnicity", "Not Hispanic or Latino").put("birth_sex", "F");
+        ((ObjectNode) r.at("/coverage/0")).put("relationship", "child").put("group_number", "GRP-77").put("plan_number", "PLN-9")
+                .put("insured_given_name", "Ruth").put("insured_family_name", "Allen").put("insured_birth_date", "1941-05-06");
+        ((ObjectNode) r.at("/problem/0")).put("status", "resolved").put("ended", "2026-11-05");
+        ((ObjectNode) r.at("/problem/1")).put("status", "inactive");
+        ObjectNode drug = (ObjectNode) r.at("/medication/0");
+        drug.put("dose", 5).put("dose_unit", "mg").put("directions", "One every morning").put("started", "2025-03-01").put("prescribed_on", "2025-02-27");
+        drug.set("prescriber", ((ObjectNode) r.get("recipient").deepCopy()).put("family_name", "Wren"));
+        ((ObjectNode) r.at("/medication/1")).put("status", "stopped").put("ended", "2026-10-01");
+        ((ObjectNode) r.at("/allergy/0")).put("none_known", false).put("name", "Penicillin").put("code", "764146007").put("code_system", "SNOMED CT").put("code_name", "Penicillin")
+                .put("reaction", "Hives").put("reaction_snomed", "126485001").put("reaction_snomed_name", "Urticaria").put("status", "inactive");
+        ReferralRequest360x.Built built = ReferralRequest360x.build(r, ZONE, NOW);
+        String in1 = built.hl7v2().lines().filter(l -> l.startsWith("IN1|1|")).findFirst().orElseThrow();
+        for (String sent : new String[] {"PLN-9^Humana Medicare Advantage", "|GRP-77|", "|Allen^Ruth", "|PAR^Parent^HL70063|19410506"}) {
+            assertTrue(in1.contains(sent), sent + " in " + in1);
+        }
+        for (String sent : new String[] {"513-555-0177", "2106-3", "2186-5", "76689-9", "GRP-77", "20261105", "73425007", "One every morning", "20250301", "20250227", "Wren", "20261001",
+                "<doseQuantity value=\"5\" unit=\"mg\"/>", "764146007", "Hives", "126485001", "extension=\"2900000219\""}) {
+            assertTrue(built.document().contains(sent), sent);
+        }
+    }
+
     @Test
     void theMetadataDescribesTheFilesThatAreInThePackage() throws Exception {
         ReferralRequest360x.Built built = ReferralRequest360x.build(record(), ZONE, NOW);

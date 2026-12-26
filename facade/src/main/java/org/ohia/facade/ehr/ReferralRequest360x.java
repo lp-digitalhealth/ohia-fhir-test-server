@@ -35,8 +35,12 @@ final class ReferralRequest360x {
     private static final String RXNORM = "2.16.840.1.113883.6.88";
     private static final String NUCC = "2.16.840.1.113883.6.101";
     static final String NPI = "2.16.840.1.113883.4.6";
-    /** HL7 table 0063, by the word in the insurance record. */
-    private static final Map<String, String> RELATIONSHIP = Map.of("self", "SEL^Self^HL70063", "spouse", "SPO^Spouse^HL70063", "child", "CHD^Child^HL70063");
+    private static final String CDC_RACE = "2.16.840.1.113883.6.238";
+    /** HL7 table 0063. The record says who the patient is to the insured person, IN1-17 the other way round. */
+    private static final Map<String, String> RELATIONSHIP = Map.of("self", "SEL^Self^HL70063", "spouse", "SPO^Spouse^HL70063", "child", "PAR^Parent^HL70063");
+    private static final Map<String, String> INSURED_IS = Map.of("spouse", "spouse", "child", "parent");
+    /** C-CDA's status of a drug, by the word in the record. */
+    private static final Map<String, String> DRUG_STATUS = Map.of("on-hold", "suspended", "stopped", "aborted", "completed", "completed");
     private static final DateTimeFormatter UTC_SECONDS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);
     private static final DateTimeFormatter CDA_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmssxx");
 
@@ -114,10 +118,12 @@ final class ReferralRequest360x {
                 13, phone.length() == 10 ? "^PRN^PH^^1^" + phone.substring(0, 3) + "^" + phone.substring(3) : "")));
         int n = 1;
         for (JsonNode c : record.path("coverage")) {
-            s.add(segment("IN1", Map.of(1, String.valueOf(n++), 2, "^" + v2(c, "plan"),
-                    3, v2(c, "payer_number") + "^^^&" + text(c, "payer_number_oid") + "&ISO^" + v2(c, "payer_number_type"), 4, v2(c, "payer"),
-                    12, date(c, "valid_from"), 13, date(c, "valid_to"),
-                    17, RELATIONSHIP.getOrDefault(text(c, "relationship"), "^" + v2(c, "relationship")), 36, v2(c, "member_id"))));
+            String insured = text(c, "insured_family_name").isEmpty() ? "" : v2(c, "insured_family_name") + "^" + v2(c, "insured_given_name") + "^^^^^L";
+            s.add(segment("IN1", Map.ofEntries(Map.entry(1, String.valueOf(n++)), Map.entry(2, v2(c, "plan_number") + "^" + v2(c, "plan")),
+                    Map.entry(3, v2(c, "payer_number") + "^^^&" + text(c, "payer_number_oid") + "&ISO^" + v2(c, "payer_number_type")),
+                    Map.entry(4, v2(c, "payer")), Map.entry(8, v2(c, "group_number")), Map.entry(12, date(c, "valid_from")), Map.entry(13, date(c, "valid_to")),
+                    Map.entry(16, insured), Map.entry(17, RELATIONSHIP.getOrDefault(text(c, "relationship"), "^" + v2(c, "relationship"))),
+                    Map.entry(18, date(c, "insured_birth_date")), Map.entry(36, v2(c, "member_id")))));
         }
         String referral = v2(order, "id") + "^^" + text(practice, "referral_number_oid") + "^ISO";
         String orderer = v2(clinician, "npi") + "^" + v2(clinician, "family_name") + "^" + v2(clinician, "given_name") + "^^^" + v2(clinician, "prefix")
@@ -153,6 +159,7 @@ final class ReferralRequest360x {
     private String referralNote() {
         String mrn = "<id root=\"" + text(practice, "patient_number_oid") + "\" extension=\"" + x(patient, "patient_number") + "\"/>";
         String npi = "<id root=\"" + NPI + "\" extension=\"" + x(clinician, "npi") + "\"/>";
+        String own = phone(text(clinician, "phone").isEmpty() ? practice : clinician, "WP");
         String when = CDA_TIME.format(local(note, "written_at"));
         String sex = text(patient, "sex");
         String gender = switch (sex) {
@@ -172,18 +179,18 @@ final class ReferralRequest360x {
                 code("N", "2.16.840.1.113883.5.25", "Normal", "confidentialityCode"), "<languageCode code=\"en-US\"/>",
                 "<recordTarget><patientRole>" + mrn + address(patient, "HP") + phone(patient, "HP") + "<patient><name use=\"L\"><given>"
                         + x(patient, "given_name") + "</given><family>" + x(patient, "family_name") + "</family></name>" + gender
-                        + "<birthTime value=\"" + date(patient, "birth_date") + "\"/><raceCode nullFlavor=\"NI\"/><ethnicGroupCode nullFlavor=\"NI\"/>"
-                        + language + "</patient>" + organization(practice, "providerOrganization") + "</patientRole></recordTarget>",
+                        + "<birthTime value=\"" + date(patient, "birth_date") + "\"/>" + background("raceCode", "race")
+                        + background("ethnicGroupCode", "ethnicity") + language + "</patient>" + organization(practice, "providerOrganization") + "</patientRole></recordTarget>",
                 "<author><time value=\"" + when + "\"/><assignedAuthor>" + npi + code(text(clinician, "specialty_nucc"), NUCC, text(clinician, "specialty"), "code")
-                        + address(practice, "WP") + phone(practice, "WP") + "<assignedPerson>" + person(clinician) + "</assignedPerson>"
+                        + address(practice, "WP") + own + "<assignedPerson>" + person(clinician) + "</assignedPerson>"
                         + organization(practice, "representedOrganization") + "</assignedAuthor></author>",
                 "<custodian><assignedCustodian>" + organization(practice, "representedCustodianOrganization") + "</assignedCustodian></custodian>",
                 "<informationRecipient><intendedRecipient><informationRecipient>" + person(recipient) + "</informationRecipient><receivedOrganization><name>"
                         + x(recipientPractice, "name") + "</name></receivedOrganization></intendedRecipient></informationRecipient>",
                 "<legalAuthenticator><time value=\"" + when + "\"/><signatureCode code=\"S\"/><assignedEntity>" + npi + address(practice, "WP")
-                        + phone(practice, "WP") + "<assignedPerson>" + person(clinician) + "</assignedPerson></assignedEntity></legalAuthenticator>",
+                        + own + "<assignedPerson>" + person(clinician) + "</assignedPerson></assignedEntity></legalAuthenticator>",
                 "<participant typeCode=\"CALLBCK\"><time value=\"" + day + "\"/><associatedEntity classCode=\"ASSIGNED\">" + npi + address(practice, "WP")
-                        + phone(practice, "WP") + "<associatedPerson>" + person(clinician) + "</associatedPerson><scopingOrganization><name>"
+                        + own + "<associatedPerson>" + person(clinician) + "</associatedPerson><scopingOrganization><name>"
                         + x(practice, "name") + "</name></scopingOrganization></associatedEntity></participant>",
                 "<componentOf><encompassingEncounter><id root=\"" + idOf("visit", text(visit, "id")) + "\"/><effectiveTime><low value=\""
                         + CDA_TIME.format(local(visit, "started_at")) + "\"/></effectiveTime><location><healthCareFacility><id root=\"" + text(practice, "oid")
@@ -197,19 +204,25 @@ final class ReferralRequest360x {
         sections.add(problems());
         sections.add(medications());
         sections.add(allergies());
+        if (!text(patient, "birth_sex").isEmpty()) {
+            sections.add(birthSex());
+        }
         if (!text(note, "assessment").isEmpty()) {
             sections.add(section("2.16.840.1.113883.10.20.22.2.9", "2014-06-09", "51847-2", "Assessment and plan", "Assessment and Plan",
-                    items(List.of(text(note, "assessment").split("\n")), ""), ""));
+                    items(List.of(text(note, "assessment").split("\n"))), ""));
         }
         List<String> insurance = new ArrayList<>();
         for (JsonNode c : record.path("coverage")) {
             String from = text(c, "valid_from");
             String to = text(c, "valid_to");
             insurance.add(text(c, "kind") + (text(c, "plan").isEmpty() ? "" : ": " + text(c, "plan")) + ". Payer: " + text(c, "payer") + ". Member ID: "
-                    + text(c, "member_id") + "." + (from.isEmpty() && to.isEmpty() ? "" : " Valid" + (from.isEmpty() ? "" : " " + from) + (to.isEmpty() ? "" : " to " + to) + "."));
+                    + text(c, "member_id") + "." + (from.isEmpty() && to.isEmpty() ? "" : " Valid" + (from.isEmpty() ? "" : " " + from) + (to.isEmpty() ? "" : " to " + to) + ".")
+                    + (text(c, "group_number").isEmpty() ? "" : " Group: " + text(c, "group_number") + ".")
+                    + (text(c, "insured_family_name").isEmpty() ? "" : " Insured person: " + (text(c, "insured_given_name") + " " + text(c, "insured_family_name")).strip()
+                            + " (the patient's " + INSURED_IS.getOrDefault(text(c, "relationship"), "relative") + ")."));
         }
         if (!insurance.isEmpty()) {
-            sections.add(section("2.16.840.1.113883.10.20.22.2.18", "2015-08-01", "48768-6", "Payers", "Insurance", items(insurance, ""), ""));
+            sections.add(section("2.16.840.1.113883.10.20.22.2.18", "2015-08-01", "48768-6", "Payers", "Insurance", items(insurance), ""));
         }
         out.add("<component><structuredBody>\n" + String.join("\n", sections.stream().map(s -> "<component>" + s + "</component>").toList())
                 + "\n</structuredBody></component>");
@@ -237,14 +250,24 @@ final class ReferralRequest360x {
             String value = text(p, "snomed").isEmpty() ? "<value xsi:type=\"CD\" nullFlavor=\"OTH\">" + inner + "</value>"
                     : "<value xsi:type=\"CD\" code=\"" + x(p, "snomed") + "\" codeSystem=\"" + SNOMED + "\" displayName=\"" + x(p, "snomed_name") + "\">" + inner + "</value>";
             String onset = text(p, "onset").isEmpty() ? "<low nullFlavor=\"UNK\"/>" : "<low value=\"" + text(p, "onset").replace("-", "") + "\"/>";
+            // C-CDA: a last day, also one that is not known, says that the problem is over.
+            String end = !text(p, "status").equals("resolved") ? "" : text(p, "ended").isEmpty() ? "<high nullFlavor=\"UNK\"/>"
+                    : "<high value=\"" + text(p, "ended").replace("-", "") + "\"/>";
             return "<entry typeCode=\"DRIV\"><act classCode=\"ACT\" moodCode=\"EVN\">" + template("2.16.840.1.113883.10.20.22.4.3", "2015-08-01")
                     + "<id root=\"" + idOf("concern", text(p, "id")) + "\"/>" + code("CONC", "2.16.840.1.113883.5.6", "Concern", "code")
                     + "<statusCode code=\"active\"/><effectiveTime><low value=\"" + day + "\"/></effectiveTime>" + author()
                     + "<entryRelationship typeCode=\"SUBJ\"><observation classCode=\"OBS\" moodCode=\"EVN\">" + template("2.16.840.1.113883.10.20.22.4.4", "2015-08-01")
                     + "<id root=\"" + idOf("problem", text(p, "id")) + "\"/><code code=\"55607006\" codeSystem=\"" + SNOMED + "\" displayName=\"Problem\">"
                     + code("75326-9", LOINC, "Problem", "translation") + "</code><text>" + ref + "</text><statusCode code=\"completed\"/><effectiveTime>" + onset
-                    + "</effectiveTime>" + value + author() + "</observation></entryRelationship></act></entry>";
+                    + end + "</effectiveTime>" + value + author() + inactive(p, "2.16.840.1.113883.10.20.22.4.6") + "</observation></entryRelationship></act></entry>";
         });
+    }
+
+    /** Only "inactive" needs an entry of its own: "active" is what an entry without one says, and an end date says "resolved". */
+    private static String inactive(JsonNode row, String template) {
+        return !text(row, "status").equals("inactive") ? "" : "<entryRelationship typeCode=\"REFR\"><observation classCode=\"OBS\" moodCode=\"EVN\">"
+                + template(template, null) + code("33999-4", LOINC, "Status", "code") + "<statusCode code=\"completed\"/>"
+                + "<value xsi:type=\"CD\" code=\"73425007\" codeSystem=\"" + SNOMED + "\" displayName=\"Inactive\"/></observation></entryRelationship>";
     }
 
     private String medications() {
@@ -254,26 +277,98 @@ final class ReferralRequest360x {
             String original = "<originalText>" + ref + "</originalText>";
             String drug = text(m, "rxnorm").isEmpty() ? "<code nullFlavor=\"OTH\">" + original + "</code>"
                     : "<code code=\"" + x(m, "rxnorm") + "\" codeSystem=\"" + RXNORM + "\" displayName=\"" + x(m, "rxnorm_name") + "\">" + original + "</code>";
+            String from = text(m, "started").isEmpty() ? "<low nullFlavor=\"UNK\"/>" : "<low value=\"" + date(m, "started") + "\"/>";
+            String to = text(m, "ended").isEmpty() ? "" : "<high value=\"" + date(m, "ended") + "\"/>";
+            String dose = text(m, "dose").isEmpty() ? "<doseQuantity nullFlavor=\"UNK\"/>" : "<doseQuantity value=\"" + m.get("dose").decimalValue().toPlainString() + "\""
+                    + (text(m, "dose_unit").isEmpty() ? "" : " unit=\"" + x(m, "dose_unit") + "\"") + "/>";
             return "<entry typeCode=\"DRIV\"><substanceAdministration classCode=\"SBADM\" moodCode=\"EVN\">" + template("2.16.840.1.113883.10.20.22.4.16", "2014-06-09")
-                    + "<id root=\"" + idOf("medication", text(m, "id")) + "\"/><text>" + ref + "</text><statusCode code=\"active\"/>"
-                    + "<effectiveTime xsi:type=\"IVL_TS\"><low nullFlavor=\"UNK\"/></effectiveTime><doseQuantity nullFlavor=\"UNK\"/>"
+                    + "<id root=\"" + idOf("medication", text(m, "id")) + "\"/><text>" + ref + "</text><statusCode code=\"" + DRUG_STATUS.getOrDefault(text(m, "status"), "active") + "\"/>"
+                    + "<effectiveTime xsi:type=\"IVL_TS\">" + from + to + "</effectiveTime>" + dose
                     + "<consumable><manufacturedProduct classCode=\"MANU\">" + template("2.16.840.1.113883.10.20.22.4.23", "2014-06-09")
-                    + "<manufacturedMaterial>" + drug + "</manufacturedMaterial></manufacturedProduct></consumable>" + author() + "</substanceAdministration></entry>";
+                    + "<manufacturedMaterial>" + drug + "</manufacturedMaterial></manufacturedProduct></consumable>" + author() + directions(m, i + 1) + prescription(m)
+                    + "</substanceAdministration></entry>";
         });
+    }
+
+    /** The words on the label, in C-CDA's own place for them. */
+    private static String directions(JsonNode m, int number) {
+        return text(m, "directions").isEmpty() ? "" : "<entryRelationship typeCode=\"COMP\"><substanceAdministration classCode=\"SBADM\" moodCode=\""
+                + "EVN\">" + template("2.16.840.1.113883.10.20.22.4.147", null) + code("76662-6", LOINC, "Instructions Medication", "code")
+                + "<text><reference value=\"#directions" + number + "\"/></text><consumable><manufacturedProduct><manufacturedLabeledDrug nullFlavor=\"NA\"/>"
+                + "</manufacturedProduct></consumable></substanceAdministration></entryRelationship>";
+    }
+
+    /** Who prescribed the drug, and when. Only if the record says so: who wrote the list need not be the prescriber. */
+    private String prescription(JsonNode m) {
+        JsonNode by = m.path("prescriber");
+        if (text(by, "npi").isEmpty()) {
+            return "";
+        }
+        String on = text(m, "prescribed_on").isEmpty() ? "<time nullFlavor=\"UNK\"/>" : "<time value=\"" + date(m, "prescribed_on") + "\"/>";
+        return "<entryRelationship typeCode=\"REFR\"><supply classCode=\"SPLY\" moodCode=\"INT\">" + template("2.16.840.1.113883.10.20.22.4.17", "2014-06-09")
+                + "<id root=\"" + idOf("prescription", text(m, "id")) + "\"/><statusCode code=\"completed\"/><author>" + template("2.16.840.1.113883.10.20.22.4.119", null)
+                + on + "<assignedAuthor><id root=\"" + NPI + "\" extension=\"" + x(by, "npi") + "\"/>" + code(text(by, "specialty_nucc"), NUCC, text(by, "specialty"), "code")
+                + "<assignedPerson>" + person(by) + "</assignedPerson></assignedAuthor></author></supply></entryRelationship>";
+    }
+
+    /** What a person reads after the name of a problem or a drug. An empty column adds nothing. */
+    private static List<String> details(JsonNode row) {
+        List<String> out = new ArrayList<>();
+        if (!text(row, "note").isEmpty()) {
+            out.add(text(row, "note"));
+        }
+        if (!text(row, "dose").isEmpty()) {
+            out.add("dose " + (row.get("dose").decimalValue().toPlainString() + " " + text(row, "dose_unit")).strip());
+        }
+        if (!text(row, "started").isEmpty()) {
+            out.add("since " + text(row, "started"));
+        }
+        if (!List.of("", "active").contains(text(row, "status"))) {
+            out.add(text(row, "status"));
+        }
+        if (!text(row, "ended").isEmpty()) {
+            out.add("until " + text(row, "ended"));
+        }
+        if (!text(row.path("prescriber"), "npi").isEmpty()) {
+            out.add("prescribed by " + text(row.path("prescriber"), "given_name") + " " + text(row.path("prescriber"), "family_name")
+                    + (text(row, "prescribed_on").isEmpty() ? "" : " on " + text(row, "prescribed_on")));
+        }
+        return out;
+    }
+
+    private String background(String tag, String column) {
+        String value = text(patient, column + "_code");
+        return List.of("", "ASKU", "UNK").contains(value) ? "<" + tag + " nullFlavor=\"" + (value.isEmpty() ? "NI" : value) + "\"/>"
+                : code(value, CDC_RACE, text(patient, column), tag);
+    }
+
+    private String birthSex() {
+        String sex = text(patient, "birth_sex");
+        String words = sex.equals("F") ? "Female" : sex.equals("M") ? "Male" : "Unknown";
+        String value = sex.equals("UNK") ? "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>"
+                : "<value xsi:type=\"CD\" code=\"" + sex + "\" codeSystem=\"2.16.840.1.113883.5.1\" displayName=\"" + words + "\"/>";
+        return section("2.16.840.1.113883.10.20.22.2.17", "2015-08-01", "29762-2", "Social history", "Social History",
+                "<paragraph ID=\"birthsex\">Birth sex: " + words + "</paragraph>",
+                "<entry><observation classCode=\"OBS\" moodCode=\"EVN\"><templateId root=\"2.16.840.1.113883.10.20.22.4.200\" extension=\"2016-06-01\"/>"
+                        + code("76689-9", LOINC, "Sex assigned at birth", "code") + "<text><reference value=\"#birthsex\"/></text><statusCode code=\"completed\"/>"
+                        + "<effectiveTime value=\"" + day + "\"/>" + value + "</observation></entry>");
     }
 
     /** A problem or medication list: each item's words in the text, and an entry that points to them. */
     private String listSection(String table, String root, String extension, String loinc, String loincName, String title, IntFunction<String> entry) {
-        List<String> lines = new ArrayList<>();
+        StringBuilder lines = new StringBuilder("<list>");
         StringBuilder entries = new StringBuilder();
+        int n = 0;
         for (JsonNode row : record.path(table)) {
-            entries.append(entry.apply(lines.size()));
-            lines.add(text(row, "name") + (text(row, "note").isEmpty() ? "" : " (" + text(row, "note") + ")"));
+            entries.append(entry.apply(n++));
+            List<String> details = details(row);
+            lines.append("<item ID=\"").append(table).append(n).append("\">").append(xml(text(row, "name") + (details.isEmpty() ? "" : " (" + String.join("; ", details) + ")")))
+                    .append(text(row, "directions").isEmpty() ? "" : ". <content ID=\"directions" + n + "\">" + x(row, "directions") + "</content>").append("</item>");
         }
-        if (lines.isEmpty()) {
+        if (n == 0) {
             throw new BadDataException("The record has no " + table + " entry. A Referral Note must have at least one.");
         }
-        return section(root, extension, loinc, loincName, title, items(lines, table), entries.toString());
+        return section(root, extension, loinc, loincName, title, lines.append("</list>").toString(), entries.toString());
     }
 
     private String allergies() {
@@ -284,25 +379,46 @@ final class ReferralRequest360x {
             String id = n == 1 ? "allergy" : "allergy" + n;
             n++;
             boolean none = a.path("none_known").asBoolean();
-            words.append("<paragraph ID=\"").append(id).append("\">").append(x(a, "name")).append(".</paragraph>");
-            // The table has no code for the substance of an allergy, so it goes as the practice's words.
-            String substance = none ? "<code nullFlavor=\"NA\"/>" : "<code nullFlavor=\"OTH\"><originalText><reference value=\"#" + id + "\"/></originalText></code>";
+            String status = text(a, "status");
+            String reaction = text(a, "reaction").isEmpty() ? "" : " Reaction: <content ID=\"" + id + "-reaction\">" + x(a, "reaction") + "</content>.";
+            String more = reaction + (List.of("", "active").contains(status) ? "" : " Status: " + status + ".");
+            words.append("<paragraph ID=\"").append(id).append("\">").append(more.isEmpty() ? x(a, "name") : "<content ID=\"" + id + "-name\">" + x(a, "name") + "</content>")
+                    .append(".").append(more).append("</paragraph>");
+            String original = "<originalText><reference value=\"#" + id + (more.isEmpty() ? "" : "-name") + "\"/></originalText>";
+            String substance = none ? "<code nullFlavor=\"NA\"/>" : text(a, "code").isEmpty() ? "<code nullFlavor=\"OTH\">" + original + "</code>"
+                    : "<code code=\"" + x(a, "code") + "\" codeSystem=\"" + (text(a, "code_system").equals("RxNorm") ? RXNORM : SNOMED) + "\" displayName=\""
+                            + x(a, "code_name") + "\">" + original + "</code>";
             entries.append("<entry typeCode=\"DRIV\"><act classCode=\"ACT\" moodCode=\"EVN\">").append(template("2.16.840.1.113883.10.20.22.4.30", "2015-08-01"))
                     .append("<id root=\"").append(idOf("allergy-concern", text(a, "id"))).append("\"/>").append(code("CONC", "2.16.840.1.113883.5.6", "Concern", "code"))
                     .append("<statusCode code=\"active\"/><effectiveTime><low value=\"").append(day).append("\"/></effectiveTime>").append(author())
                     .append("<entryRelationship typeCode=\"SUBJ\"><observation classCode=\"OBS\" moodCode=\"EVN\"").append(none ? " negationInd=\"true\"" : "").append(">")
                     .append(template("2.16.840.1.113883.10.20.22.4.7", "2014-06-09")).append("<id root=\"").append(idOf("allergy", text(a, "id"))).append("\"/>")
                     .append(code("ASSERTION", "2.16.840.1.113883.5.4", "Assertion", "code")).append("<text><reference value=\"#").append(id)
-                    .append("\"/></text><statusCode code=\"completed\"/><effectiveTime><low nullFlavor=\"").append(none ? "NA" : "UNK").append("\"/></effectiveTime>")
+                    .append("\"/></text><statusCode code=\"completed\"/><effectiveTime><low nullFlavor=\"").append(none ? "NA" : "UNK").append("\"/>")
+                    .append(status.equals("resolved") ? "<high nullFlavor=\"UNK\"/>" : "").append("</effectiveTime>")
                     .append(none ? "<value xsi:type=\"CD\" code=\"416098002\" codeSystem=\"" + SNOMED + "\" displayName=\"Allergy to drug\"/>"
                             : "<value xsi:type=\"CD\" code=\"419199007\" codeSystem=\"" + SNOMED + "\" displayName=\"Allergy to substance\"/>")
                     .append(author()).append("<participant typeCode=\"CSM\"><participantRole classCode=\"MANU\"><playingEntity classCode=\"MMAT\">").append(substance)
-                    .append("</playingEntity></participantRole></participant></observation></entryRelationship></act></entry>");
+                    .append("</playingEntity></participantRole></participant>").append(inactive(a, "2.16.840.1.113883.10.20.22.4.28")).append(reaction(a, id))
+                    .append("</observation></entryRelationship></act></entry>");
         }
         if (n == 1) {
             throw new BadDataException("The record says nothing about allergies. A Referral Note must say which there are, or that none are known.");
         }
         return section("2.16.840.1.113883.10.20.22.2.6.1", "2015-08-01", "48765-2", "Allergies and adverse reactions", "Allergies", words.toString(), entries.toString());
+    }
+
+    private String reaction(JsonNode a, String id) {
+        if (text(a, "reaction").isEmpty()) {
+            return "";
+        }
+        String ref = "<reference value=\"#" + id + "-reaction\"/>";
+        String value = text(a, "reaction_snomed").isEmpty() ? "nullFlavor=\"OTH\"" : "code=\"" + x(a, "reaction_snomed") + "\" codeSystem=\"" + SNOMED + "\" displayName=\""
+                + (text(a, "reaction_snomed_name").isEmpty() ? x(a, "reaction") : x(a, "reaction_snomed_name")) + "\"";
+        return "<entryRelationship typeCode=\"MFST\" inversionInd=\"true\"><observation classCode=\"OBS\" moodCode=\"EVN\">" + template("2.16.840.1.113883.10.20.22.4.9", "2014-06-09")
+                + "<id root=\"" + idOf("reaction", text(a, "id")) + "\"/>" + code("ASSERTION", "2.16.840.1.113883.5.4", "Assertion", "code") + "<text>" + ref
+                + "</text><statusCode code=\"completed\"/><effectiveTime><low nullFlavor=\"UNK\"/></effectiveTime><value xsi:type=\"CD\" " + value + "><originalText>" + ref
+                + "</originalText></value></observation></entryRelationship>";
     }
 
     private String author() {
@@ -320,11 +436,10 @@ final class ReferralRequest360x {
         return "<section>" + template(root, extension) + code(loinc, LOINC, loincName, "code") + "<title>" + title + "</title>\n<text>" + text + "</text>" + entries + "</section>";
     }
 
-    private static String items(List<String> lines, String prefix) {
+    private static String items(List<String> lines) {
         StringBuilder out = new StringBuilder("<list>");
-        int i = 1;
         for (String line : lines) {
-            out.append(prefix.isEmpty() ? "<item>" : "<item ID=\"" + prefix + i++ + "\">").append(xml(line)).append("</item>");
+            out.append("<item>").append(xml(line)).append("</item>");
         }
         return out.append("</list>").toString();
     }
@@ -339,7 +454,8 @@ final class ReferralRequest360x {
     }
 
     private static String organization(JsonNode o, String tag) {
-        return "<" + tag + "><id root=\"" + text(o, "oid") + "\"/><name>" + x(o, "name") + "</name>" + phone(o, "WP") + address(o, "WP") + "</" + tag + ">";
+        String npi = text(o, "npi").isEmpty() ? "" : "<id root=\"" + NPI + "\" extension=\"" + x(o, "npi") + "\"/>";
+        return "<" + tag + "><id root=\"" + text(o, "oid") + "\"/>" + npi + "<name>" + x(o, "name") + "</name>" + phone(o, "WP") + address(o, "WP") + "</" + tag + ">";
     }
 
     private static String address(JsonNode o, String use) {
