@@ -122,7 +122,7 @@ final class ReferralRequest360x {
             s.add(segment("IN1", Map.ofEntries(Map.entry(1, String.valueOf(n++)), Map.entry(2, v2(c, "plan_number") + "^" + v2(c, "plan")),
                     Map.entry(3, v2(c, "payer_number") + "^^^&" + text(c, "payer_number_oid") + "&ISO^" + v2(c, "payer_number_type")),
                     Map.entry(4, v2(c, "payer")), Map.entry(8, v2(c, "group_number")), Map.entry(12, date(c, "valid_from")), Map.entry(13, date(c, "valid_to")),
-                    Map.entry(16, insured), Map.entry(17, RELATIONSHIP.getOrDefault(text(c, "relationship"), "^" + v2(c, "relationship"))),
+                    Map.entry(16, insured), Map.entry(17, RELATIONSHIP.getOrDefault(text(c, "relationship"), "")),
                     Map.entry(18, date(c, "insured_birth_date")), Map.entry(36, v2(c, "member_id")))));
         }
         String referral = v2(order, "id") + "^^" + text(practice, "referral_number_oid") + "^ISO";
@@ -246,12 +246,12 @@ final class ReferralRequest360x {
             JsonNode p = record.path("problem").get(i);
             String ref = "<reference value=\"#problem" + (i + 1) + "\"/>";
             String icd = text(p, "icd10").isEmpty() ? "" : code(text(p, "icd10"), ICD10, text(p, "name"), "translation");
-            String inner = "<originalText>" + ref + "</originalText>" + icd;
+            String inner = "<originalText>" + name("problem", i + 1, p) + "</originalText>" + icd;
             String value = text(p, "snomed").isEmpty() ? "<value xsi:type=\"CD\" nullFlavor=\"OTH\">" + inner + "</value>"
                     : "<value xsi:type=\"CD\" code=\"" + x(p, "snomed") + "\" codeSystem=\"" + SNOMED + "\" displayName=\"" + x(p, "snomed_name") + "\">" + inner + "</value>";
             String onset = text(p, "onset").isEmpty() ? "<low nullFlavor=\"UNK\"/>" : "<low value=\"" + text(p, "onset").replace("-", "") + "\"/>";
             // C-CDA: a last day, also one that is not known, says that the problem is over.
-            String end = !text(p, "status").equals("resolved") ? "" : text(p, "ended").isEmpty() ? "<high nullFlavor=\"UNK\"/>"
+            String end = text(p, "ended").isEmpty() ? text(p, "status").equals("resolved") ? "<high nullFlavor=\"UNK\"/>" : ""
                     : "<high value=\"" + text(p, "ended").replace("-", "") + "\"/>";
             return "<entry typeCode=\"DRIV\"><act classCode=\"ACT\" moodCode=\"EVN\">" + template("2.16.840.1.113883.10.20.22.4.3", "2015-08-01")
                     + "<id root=\"" + idOf("concern", text(p, "id")) + "\"/>" + code("CONC", "2.16.840.1.113883.5.6", "Concern", "code")
@@ -274,7 +274,7 @@ final class ReferralRequest360x {
         return listSection("medication", "2.16.840.1.113883.10.20.22.2.1.1", "2014-06-09", "10160-0", "History of medication use", "Medications", i -> {
             JsonNode m = record.path("medication").get(i);
             String ref = "<reference value=\"#medication" + (i + 1) + "\"/>";
-            String original = "<originalText>" + ref + "</originalText>";
+            String original = "<originalText>" + name("medication", i + 1, m) + "</originalText>";
             String drug = text(m, "rxnorm").isEmpty() ? "<code nullFlavor=\"OTH\">" + original + "</code>"
                     : "<code code=\"" + x(m, "rxnorm") + "\" codeSystem=\"" + RXNORM + "\" displayName=\"" + x(m, "rxnorm_name") + "\">" + original + "</code>";
             String from = text(m, "started").isEmpty() ? "<low nullFlavor=\"UNK\"/>" : "<low value=\"" + date(m, "started") + "\"/>";
@@ -309,6 +309,15 @@ final class ReferralRequest360x {
                 + "<id root=\"" + idOf("prescription", text(m, "id")) + "\"/><statusCode code=\"completed\"/><author>" + template("2.16.840.1.113883.10.20.22.4.119", null)
                 + on + "<assignedAuthor><id root=\"" + NPI + "\" extension=\"" + x(by, "npi") + "\"/>" + code(text(by, "specialty_nucc"), NUCC, text(by, "specialty"), "code")
                 + "<assignedPerson>" + person(by) + "</assignedPerson></assignedAuthor></author></supply></entryRelationship>";
+    }
+
+    /** Where the name of a problem or a drug stands: in an element of its own if the line says more about it than a note. */
+    private static String name(String table, int number, JsonNode row) {
+        return "<reference value=\"#" + table + number + (saysMore(row) ? "-name" : "") + "\"/>";
+    }
+
+    private static boolean saysMore(JsonNode row) {
+        return !text(row, "directions").isEmpty() || details(row).size() > (text(row, "note").isEmpty() ? 0 : 1);
     }
 
     /** What a person reads after the name of a problem or a drug. An empty column adds nothing. */
@@ -362,7 +371,8 @@ final class ReferralRequest360x {
         for (JsonNode row : record.path(table)) {
             entries.append(entry.apply(n++));
             List<String> details = details(row);
-            lines.append("<item ID=\"").append(table).append(n).append("\">").append(xml(text(row, "name") + (details.isEmpty() ? "" : " (" + String.join("; ", details) + ")")))
+            lines.append("<item ID=\"").append(table).append(n).append("\">").append(saysMore(row) ? "<content ID=\"" + table + n + "-name\">" + x(row, "name") + "</content>" : x(row, "name"))
+                    .append(xml(details.isEmpty() ? "" : " (" + String.join("; ", details) + ")"))
                     .append(text(row, "directions").isEmpty() ? "" : ". <content ID=\"directions" + n + "\">" + x(row, "directions") + "</content>").append("</item>");
         }
         if (n == 0) {

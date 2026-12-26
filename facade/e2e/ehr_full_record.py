@@ -41,6 +41,7 @@ checks = {
     "an inactive problem": status(one("Condition", "Z99.2")) == "inactive",
     "an active problem": status(one("Condition", "Z79.4")) == "active",
     "dose and unit": "5" in text(how.get("doseAndRate")) and '"mg"' in text(how.get("doseAndRate")),
+    "the name of a drug or problem is only its name": (drug.get("medicationCodeableConcept") or {}).get("text") == "Amlodipine" and one("Condition", "N18.6")["code"].get("text") == "End-stage renal disease",
     "directions": how.get("text") == "One tablet every morning",
     "first day of a drug": "2025-03-01" in text(how.get("timing")),
     "prescriber": numbers(prescriber) == ["2100000233"],

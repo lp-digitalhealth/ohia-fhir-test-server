@@ -146,14 +146,22 @@ class EhrSeedTest {
     @Test
     void whatContradictsItselfIsRefused() throws Exception {
         for (String[] c : new String[][] {
+                {"coverage", "relationship", "Child"}, {"problem", "ended", "2026-13-99", "status", "resolved"}, {"problem", "ended", "2026-11-05", "status", null},
+                {"problem", "onset", "2026-12", "ended", "2026-11-05", "status", "resolved"}, {"medication", "started", "2026-02-01", "ended", "2026-01-01"},
+                {"medication", "dose", "NaN"}, {"medication", "dose", "1", "dose_unit", "tablet(s) daily"}, {"allergy", "status", "resolved"},
+                {"patient", "race", "White"}, {"patient", "race_code", "2106-3"},
                 {"patient", "race_code", "white"}, {"patient", "ethnicity_code", "2106-3"}, {"patient", "birth_sex", "female"},
                 {"coverage", "insured_family_name", "Allen"},           // the patient is the insured person
                 {"problem", "ended", "2026-11-05"},                     // and still active
                 {"medication", "status", "taken"}, {"medication", "dose_unit", "mg"}, {"medication", "prescribed_on", "2025-02-27"},
                 {"medication", "prescriber_id", "nobody"}, {"allergy", "code", "723"}, {"allergy", "reaction", "Hives"}}) {
             EhrFixtures.replaced.clear();
-            change(c[0] + ".json", rows -> ((ObjectNode) rows.get(0)).put(c[1], c[2]));
-            seed().andExpect(status().isUnprocessableEntity());
+            change(c[0] + ".json", rows -> {
+                for (int i = 1; i < c.length; i += 2) {
+                    ((ObjectNode) rows.get(0)).put(c[i], c[i + 1]);
+                }
+            });
+            assertEquals(422, seed().andReturn().getResponse().getStatus(), String.join(" ", java.util.Arrays.toString(c)));
         }
     }
 

@@ -12,8 +12,9 @@ ALTER TABLE ehr.patient
     ADD COLUMN ethnicity_code text CHECK (ethnicity_code IN ('2135-2', '2186-5', 'ASKU', 'UNK')),
     ADD COLUMN ethnicity text,
     ADD COLUMN birth_sex text CHECK (birth_sex IN ('F', 'M', 'UNK')),
-    ADD CHECK (race IS NULL OR race_code IS NOT NULL),
-    ADD CHECK (ethnicity IS NULL OR ethnicity_code IS NOT NULL);
+    -- A category has its words; "asked" and "not known" have none.
+    ADD CHECK ((race IS NULL) = (coalesce(race_code, 'UNK') IN ('ASKU', 'UNK'))),
+    ADD CHECK ((ethnicity IS NULL) = (coalesce(ethnicity_code, 'UNK') IN ('ASKU', 'UNK')));
 
 COMMENT ON COLUMN ehr.coverage.relationship IS 'who the patient is to the insured person: self, spouse or child';
 ALTER TABLE ehr.coverage
@@ -22,23 +23,27 @@ ALTER TABLE ehr.coverage
     ADD COLUMN insured_given_name text,               -- the insured person, if that is not the patient
     ADD COLUMN insured_family_name text,
     ADD COLUMN insured_birth_date date,
+    ADD CHECK (relationship IN ('self', 'spouse', 'child')),
     ADD CHECK (relationship <> 'self' OR num_nonnulls(insured_given_name, insured_family_name, insured_birth_date) = 0),
     ADD CHECK (insured_family_name IS NOT NULL OR num_nonnulls(insured_given_name, insured_birth_date) = 0);
 
 ALTER TABLE ehr.problem
     ADD COLUMN status text CHECK (status IN ('active', 'inactive', 'resolved')),
-    ADD COLUMN ended text CHECK (ended ~ '^\d{4}(-\d{2}(-\d{2})?)?$'),
-    ADD CHECK (ended IS NULL OR status = 'resolved');
+    ADD COLUMN ended text CHECK (ended ~ '^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$'),
+    ADD CHECK (ended IS NULL OR status IS NOT DISTINCT FROM 'resolved'),
+    -- Compared as exactly as both are known.
+    ADD CHECK (left(ended, length(onset)) >= left(onset, length(ended)));
 
 ALTER TABLE ehr.medication
     ADD COLUMN status text CHECK (status IN ('active', 'on-hold', 'stopped', 'completed')),
-    ADD COLUMN dose numeric CHECK (dose > 0),         -- for one time
-    ADD COLUMN dose_unit text,                        -- UCUM; empty for a count, such as one tablet
+    ADD COLUMN dose numeric CHECK (dose > 0 AND dose < 1000000),         -- for one time
+    ADD COLUMN dose_unit text CHECK (dose_unit !~ '\s'),                        -- UCUM; empty for a count, such as one tablet
     ADD COLUMN directions text,
     ADD COLUMN started date,
     ADD COLUMN ended date,
     ADD COLUMN prescriber_id text REFERENCES ehr.clinician,   -- only if it is known; not whoever wrote the list
     ADD COLUMN prescribed_on date,
+    ADD CHECK (ended >= started),
     ADD CHECK (dose_unit IS NULL OR dose IS NOT NULL),
     ADD CHECK (prescribed_on IS NULL OR prescriber_id IS NOT NULL);
 
@@ -52,4 +57,5 @@ ALTER TABLE ehr.allergy
     ADD COLUMN status text CHECK (status IN ('active', 'inactive', 'resolved')),
     ADD CHECK (num_nonnulls(code, code_system, code_name) IN (0, 3)),
     ADD CHECK (reaction IS NOT NULL OR reaction_snomed IS NULL),
-    ADD CHECK (NOT none_known OR num_nonnulls(code, reaction) = 0);
+    ADD CHECK (NOT none_known OR num_nonnulls(code, reaction) = 0),
+    ADD CHECK (NOT none_known OR coalesce(status, 'active') = 'active');
