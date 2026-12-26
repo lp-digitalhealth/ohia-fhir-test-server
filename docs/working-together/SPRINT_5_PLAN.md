@@ -54,12 +54,12 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 
 | # | Finding | Work | Done when |
 |---|---|---|---|
-| 3.1 | Referrals are held in memory. After a restart the bridge does not know them | Keep them. See the decision on [where the bridge keeps its referrals](#where-the-bridge-keeps-its-referrals) | A cancellation that arrives after a restart finds its referral |
+| 3.1 | Referrals are held in memory. After a restart the bridge does not know them | **Done** (bridge pull requests 31 and 34): a small record of each referral, and an audit log | A cancellation that arrives after a restart finds its referral |
 | 3.2 | Nothing on the server's page stops a person from pushing the same order twice | The page asks before it pushes an order that was already received | A second push needs a second yes |
 | 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | Read them all, if they are about the same patient. Say from which document each fact came | Two notes in one package: no fact is lost, none appears twice |
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
-| 3.6 | The order leaves out three facts that the practice's records have: the urgency (`TQ1-9`), the time of the order (`ORC-9`) and the patient's language (`PID-15`) | See the decision on [facts missing from the order](#facts-missing-from-the-order) | The server sends them, the bridge carries them, the reference message has them |
+| 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We believe that HL7 v2.5.1 does not define `OBR-4`, component 14, which we send | Check against the 360X text | Kept with its source named, or corrected |
 | 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
@@ -82,7 +82,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
 | 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
-| 3.15 | Urgency, time of the order and language (3.6) each have a place in the v2 guide: `priority`, `authoredOn`, `communication.language` | Follow it |
+| 3.15 | Time of the order and language (3.6) each have a place in the v2 guide: `authoredOn`, `communication.language` | Read them when another sender's order has them. Our own messages do not change |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | Follow the guide, without creating a fact twice when the note has it too |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
 | 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
@@ -239,13 +239,17 @@ Each one says what it is about, what the choices are, and what each choice leads
 
 ### Facts missing from the order
 
-**Needed before slice 3.** The practice's records hold the urgency, the time of the order and the patient's language. The HL7 v2 order carries none of them. Urgency and language are in the attached note, the time of the order is nowhere. Adding them changes the reference messages, which the rules allow only with your word.
+**Decided 2026-12-25: leave the reference messages as they are.**
 
-| Choice | What it means |
+This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2) states urgency as a date: "When a referral request has an associated urgency, this date/time field shall reflect the date or time by which the referral shall be performed" (`TQ1-8`). The sender turns words like "urgent" into that date, because they mean different things in different places. Angela Brooks's order has it: February 16, 2027.
+
+| Fact | Where it is |
 |---|---|
-| **Add all three (recommended)** | A system that reads only the order knows how urgent it is. The reference messages, the server and the bridge change together |
-| Add the urgency only | The one with clinical weight. The time of the order stays lost |
-| Leave them | A receiver that reads only the order treats an urgent referral as an ordinary one |
+| Urgency | The date in the order. The word "urgent" is in the attached note |
+| Time of the order | Here the same as the time the message was sent |
+| Language | In the attached note |
+
+**Known limits.** A system that does not follow 360X can read the empty priority field (`TQ1-9`) as routine: that is the default in HL7 v2. The 360X text was read through a search, not in the document itself. ONC's project page says that 360X became final text in August 2024. We build to Rev. 1.2 (2021) and have not seen a later version.
 
 ### Race, ethnicity and birth sex
 
@@ -353,6 +357,9 @@ Each one says what it is about, what the choices are, and what each choice leads
 | **The bridge is packaged for, or owned by, the team that needs it** | 2026-12-24 |
 | **Java and .NET are repaired in a sprint of their own.** This replaces "Python only" from sprint 4 | 2026-12-24 |
 | The bridge runs beside the server; a shared token | Start of sprint 4 |
+| The bridge keeps its referrals in a file on its own disk: a small record, without clinical content | 2026-12-25 |
+| The bridge has an audit log without clinical content. An exception to "no new features" | 2026-12-25 |
+| The reference 360X messages stay as they are: urgency is the date to be seen by | 2026-12-25 |
 
 ---
 
