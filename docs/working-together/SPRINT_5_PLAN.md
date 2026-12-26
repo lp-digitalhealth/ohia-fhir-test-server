@@ -55,16 +55,16 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | # | Finding | Work | Done when |
 |---|---|---|---|
 | 3.1 | Referrals are held in memory. After a restart the bridge does not know them | **Done** (bridge pull requests 31 and 34): a small record of each referral, and an audit log | A cancellation that arrives after a restart finds its referral |
-| 3.2 | Nothing on the server's page stops a person from pushing the same order twice | The page asks before it pushes an order that was already received | A second push needs a second yes |
-| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | Read them all, if they are about the same patient. Say from which document each fact came. A letter or a form beside them stays attached, for a person to read | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
+| 3.2 | Nothing on the server's page stops a person from pushing the same order twice | **Built** (server pull request 181): the page asks before it pushes an order that the bridge received, or may have received | A second push needs a second yes |
+| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | **Built** (bridge pull request 45): every C-CDA about the same patient is read, and each fact says which note it is from. Nothing is merged. If two notes do not agree, a person is told. A letter or a form beside them stays attached | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
 | 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
-| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
+| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Built** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. They are repaired in [sprint 6](SPRINT_6_PLAN.md) | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
-| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Partly done** (bridge pull request 27): the reviewer's notes are now tests. Left: the same for the order (HL7 v2) and for the answers going back | Each fault becomes a test |
+| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Built** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person | Each fault becomes a test |
 
 ### Does the bridge follow HL7's mapping guides?
 
@@ -81,11 +81,13 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 |---|---|---|
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
-| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race, ethnicity and birth sex, when the sender gives them (decided 2026-12-26) |
+| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Built** (bridge pull requests 27 and 45). Race, ethnicity and birth sex are carried when the sender gives them (decided 2026-12-26) |
 | 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. **Decided 2026-12-26: a date tells how urgent a referral is, never a word** | A flag is passed on as written and is not read as a priority. The time and the language are read. A date that can not be read is quoted, and never reported as "not urgent". `ode-360x-adapter` pull request 38 | Tested with only a letter, only a form, and a coded note |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
-| 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
-| 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
+| 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | **Built** (bridge pull request 45). It stays in `occurrencePeriod.end`. The guide uses a Timing, which is for something that repeats, and a referral is one visit |
+| 3.18 | Nobody can see where we follow the guides and where not | **Built** (bridge pull request 45): `spec/mapping/v2-to-fhir.md` in the bridge, with a test for each row |
+| 3.19 | If the FHIR server fails after a cancellation is confirmed, the referral stays open there (bridge issue 32) | **Built** (bridge pull request 46): the same answer can be given again. No second message is sent |
+| 3.20 | "Priority: urgent" in a note became a FHIR priority | **Built** (bridge pull request 45): text only, as in the order. A date tells how urgent a referral is |
 
 **Where we differ on purpose.** Each needs a line in that table:
 
