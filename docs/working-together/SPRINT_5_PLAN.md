@@ -81,7 +81,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 |---|---|---|
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
-| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
+| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race, ethnicity and birth sex, when the sender gives them (decided 2026-12-26) |
 | 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. **Decided 2026-12-26: a date tells how urgent a referral is, never a word** | A flag is passed on as written and is not read as a priority. The time and the language are read. A date that can not be read is quoted, and never reported as "not urgent". `ode-360x-adapter` pull request 38 | Tested with only a letter, only a form, and a coded note |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
@@ -130,6 +130,7 @@ No mandatory US Core element is missing today. This slice carries more as data.
 | 4.6 | Encounter | Class, type, end, reason, visit number | Same |
 | 4.7 | ServiceRequest | Claims only the ODE profile, has no date for the service in UC08, and only a general referral code goes out | Add the date. Claim US Core as well if the validator agrees. No CDT codes |
 | 4.8 | Practitioner, Organization | Clinician's phone; the practice's own NPI | Add. The registry already has the practice's number |
+| 4.9 | Referrals in UC01 and UC04a | They say "urgent" beside a date | Take the word out of the data and the documents and keep the date, as in UC08. UC01's radiation order is not a referral and stays |
 
 How many of these to do is [a decision](#how-much-of-the-us-core-slice-to-do). **Done when** a value in every new column arrives in the FHIR file, an empty column adds nothing, and HL7's validator shows 0 errors.
 
@@ -274,7 +275,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 | | Parts |
 |---|---|
-| In this sprint | 4.1 to 4.5 and 4.8 |
+| In this sprint | 4.1 to 4.5 and 4.8, and the referral dates in 4.9 |
 | Later, no sprint yet | Visits (4.6) and the order (4.7) |
 
 ### Provenance in the guide
@@ -401,7 +402,7 @@ These were known before the audit and are not findings. They stay on their own l
 
 # Sprint done when
 
-1. Every numbered item is fixed and merged, or has a decision from the owner beside it.
+1. Every numbered item of slices 1 to 6 and 8 is fixed and merged, or has a decision from the owner beside it.
 2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
 3. A person who had never seen the bridge got a referral through it with the onboarding guide alone.
 4. The live server runs the new version, and a referral was pushed through it.

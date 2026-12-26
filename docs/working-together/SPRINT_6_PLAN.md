@@ -4,7 +4,7 @@
 
 **Goal:** a team can take the bridge in Python, Java or .NET, install it as a package, prove that it works, and look after it without us.
 
-**Why after sprint 5.** Sprint 5 changes what the bridge does: it closes the gaps against HL7's mapping guides, and the experts correct the clinical content. Porting before that means building the same faults twice more, and correcting each of them three times.
+**Why after sprint 5.** Sprint 5 changes what the bridge does: it closes the gaps against HL7's mapping guides. Porting before that means building the same faults twice more, and correcting each of them three times. The experts may answer later: their corrections go into the shared test kit, and so into every version.
 
 ## Where each version stands
 
@@ -111,14 +111,7 @@ Someone who wrote none of the code tries notes and messages that are not in the 
 
 ### The licence
 
-A team cannot own the bridge without knowing what it may do with it. **Today the repository contradicts itself:** the README and the Python package say Apache 2.0 "(confirm)", and the file `LICENSE` holds the text of CC0 1.0.
-
-| Choice | What it means |
-|---|---|
-| **Apache 2.0 (recommended)** | Common for health software. Anyone may use and sell it, must keep the notices, and gets a licence to contributors' patents |
-| CC0 1.0 | No conditions at all, and it says expressly that no patent rights are given. Some companies do not accept it for software |
-
-This is a legal question. Please have it confirmed by whoever advises OHIA on such matters.
+**Decided 2026-12-26: Apache 2.0** (`ode-360x-adapter` pull request 41).
 
 ### What OHIA promises
 
@@ -141,4 +134,4 @@ This is a legal question. Please have it confirmed by whoever advises OHIA on su
 1. Python, .NET and Java pass the same kit in full, with 0 errors from HL7's validator.
 2. Each one installs from its package on a clean machine.
 3. Two teams, one on .NET and one on Java, each took a package and got a referral through it with the guide alone.
-4. The licence is settled, and each version has a named team or the mark "not looked after".
+4. Each version has a named team or the mark "not looked after".
