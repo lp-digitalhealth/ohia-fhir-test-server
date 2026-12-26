@@ -9,7 +9,7 @@
 | Slice | What | Notes |
 |---|---|---|
 | **5** | The guide (`ode-ig`) | Every decision is made, but see "Still open" |
-| 6 | Onboarding guide for the bridge | No trial by an outside team |
+| 6 | The bridge's architecture document (with Mermaid diagrams) and its usage document, which is the onboarding guide | No trial by an outside team |
 | 8 | UC07's documents | Take out "sensitivity to cold". Add the exam code: show it to the owner in the pull request first |
 
 Sprint 6 follows. The clinical review is now its slice 7. The live server is updated after it.

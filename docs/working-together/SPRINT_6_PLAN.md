@@ -94,7 +94,7 @@ Someone who wrote none of the code tries notes and messages that are not in the 
 
 ### Slice 7. Clinical review
 
-Moved here from sprint 5 by the owner on 2026-12-26. It comes last. No other slice waits for it. While the experts read, the messages do not change.
+Moved here from sprint 5 by the owner on 2026-12-26. It comes after slices 1 to 6. No other slice waits for it. While the experts read, the messages do not change.
 
 | # | Work | Done when |
 |---|---|---|
@@ -135,7 +135,7 @@ flowchart LR
 
 | # | Work | Done when |
 |---|---|---|
-| 8.1 | Collect the dentist's words, the CDT code, the tooth, and a SNOMED CT code if there is one | A CDT code without a description gives no ICD code, and the notes say so |
+| 8.1 | Collect the dentist's words, the CDT code, the tooth, and a SNOMED CT code if there is one | A CDT code without a description gives no ICD code, and the notes say so. Words without a CDT code are passed on, with a lower certainty expected. The guide allows a CDT code on a dental-to-medical referral but does not mention it: decide whether it should |
 | 8.2 | The code service: one interface, and behind it the engine that the owning team chooses. Built like the bridge's other plugins | Another engine can be used without a change to the rest of the bridge |
 | 8.3 | A first engine, and a stand-in for tests that needs no network | The bridge's build runs without the engine |
 | 8.4 | The answer: the likely code, the certainty, and the name and version of the engine | A code that is not in the current ICD-10-CM list is refused |
@@ -213,6 +213,7 @@ Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapp
 
 1. Python, .NET and Java pass the same kit in full, with 0 errors from HL7's validator.
 2. Each one installs from its package on a clean machine.
-3. Each version has a named team or the mark "not looked after".
+3. Slice 8 is done, or the owner has moved it to a later sprint.
+4. Each version has a named team or the mark "not looked after".
 
 No trial by outside teams is asked for: that is what a Connectathon is for (owner, 2026-12-26).

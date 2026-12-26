@@ -174,9 +174,8 @@ The audit found no validator error that comes from an oral extension: the files 
 
 | # | Work | Done when |
 |---|---|---|
-| 6.1 | Write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
+| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
 | 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code |
-| 6.1b | **A usage document** for the bridge (owner, 2026-12-26). This is the guide of 6.1 | As 6.1 |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
 | 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
 | 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
