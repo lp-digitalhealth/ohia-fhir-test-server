@@ -23,7 +23,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 
 **Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then shows that it works outside our own machines. The content that goes to the experts does not change while they read it.
 
-**The risk in it.** If the experts find something large, it is found late. Two things reduce that: the invitation goes out at the start of the sprint, so that a date is fixed, and their corrections have time set aside in slice 7.
+**The experts are not on the critical path (owner, 2026-12-26).** They review the finished work at the end. No slice waits for them, and the sprint can close without them. Until both have said yes, the content is labelled "not clinically reviewed". If they find something large, it is found late: their corrections are then work of their own.
 
 ---
 
@@ -61,7 +61,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
-| 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
+| 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
 | 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Partly done** (bridge pull request 27): the reviewer's notes are now tests. Left: the same for the order (HL7 v2) and for the answers going back | Each fault becomes a test |
@@ -202,11 +202,11 @@ No new CDT codes without the owner's word.
 
 ## Slice 7. Clinical review
 
-It starts when parts A and B are merged. From then on the messages do not change until the experts have answered.
+It starts when parts A and B are merged. Nothing in the sprint waits for it. While the experts read, the messages do not change.
 
 | # | Work | Done when |
 |---|---|---|
-| 7.1 | At the **start of the sprint**, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
+| 7.1 | When the work is finished, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
 | 7.2 | Prepare one package for each: the letter as a person reads it, the lists, and the FHIR result side by side, with the questions below. No FHIR knowledge needed | The owner has read it first |
 | 7.3 | Two or three de-identified referral notes from real systems, converted, and compared line by line with their notes | Each fact that is lost or wrong becomes a test and is fixed |
 | 7.4 | Build in their corrections, and show them the result | Both say yes. Only then may the content be called clinically reviewed |
@@ -266,21 +266,16 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### Race, ethnicity and birth sex
 
-**Needed before slice 4.** Today they stay in the original note, and the file says so. On 2026-12-24 you agreed to carry race and ethnicity with US Core's own extensions in a later sprint. Birth sex was not part of that.
-
-| Choice | What it means |
-|---|---|
-| **All three, only when the sender gives a value (recommended)** | Meets what US Core expects of a system that has the data. These are US Core's extensions, not oral ones |
-| Race and ethnicity only | As agreed. Birth sex stays in the note |
+**Decided 2026-12-26: all three, when the sender gives them.** They use US Core's own extensions, not oral ones. What was not sent is not written.
 
 ### How much of the US Core slice to do
 
-**Needed before slice 4.** It has eight parts and is the largest slice after the bridge.
+**Decided 2026-12-26:** patient, problems, medications, allergies, coverage and provider.
 
-| Choice | What it means |
+| | Parts |
 |---|---|
-| **Patient, problems, medications and allergies: 4.1 to 4.4 (recommended)** | The facts that a dentist acts on. The rest goes to a later sprint |
-| All eight | Complete. The onboarding guide and the experts wait longer |
+| In this sprint | 4.1 to 4.5 and 4.8 |
+| Later, no sprint yet | Visits (4.6) and the order (4.7) |
 
 ### Provenance in the guide
 
@@ -358,7 +353,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### The date of the Connectathon
 
-**Needed now.** Without it nobody can say whether all eight slices fit. If they do not, the first to drop are the US Core slice and the guide. The bridge, its onboarding guide and the experts stay.
+**The owner looks after it (2026-12-26).** The sprint does not plan by it.
 
 ### Already decided
 
@@ -373,6 +368,14 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | The bridge keeps its referrals in a file on its own disk: a small record, without clinical content | 2026-12-25 |
 | The bridge has an audit log without clinical content. An exception to "no new features" | 2026-12-25 |
 | The reference 360X messages stay as they are: urgency is the date to be seen by | 2026-12-25 |
+| The bridge's license is Apache 2.0 | 2026-12-26 |
+| Each team sets during setup how long the bridge keeps a closed referral. The default is 90 days | 2026-12-26 |
+| ONC's 360X samples are tested in sprint 7 | 2026-12-26 |
+| Race, ethnicity and birth sex are carried when sent | 2026-12-26 |
+| US Core: patient, problems, medications, allergies, coverage and provider in this sprint | 2026-12-26 |
+| **All referrals work the same: a date, never the word "urgent".** UC01 and UC04a follow UC08. UC01's radiation order is not a referral and stays | 2026-12-26 |
+| The experts are not on the critical path | 2026-12-26 |
+| The Connectathon date is the owner's to manage | 2026-12-26 |
 
 ---
 
@@ -402,4 +405,5 @@ These were known before the audit and are not findings. They stay on their own l
 2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
 3. A person who had never seen the bridge got a referral through it with the onboarding guide alone.
 4. The live server runs the new version, and a referral was pushed through it.
-5. Both experts have said yes to the final content.
+
+The clinical review comes after that. Until both experts have said yes, the content may not be called clinically reviewed.
