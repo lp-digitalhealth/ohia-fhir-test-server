@@ -171,8 +171,8 @@ The audit found no validator error that comes from an oral extension: the files 
 |---|---|---|
 | 6.1 | Write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
-| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26) |
-| 6.4 | Push a referral from the live page to its own bridge over public `https` | With 6.3, after sprint 6 |
+| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
+| 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
 | 6.5 | A trial by someone who has never seen the bridge | **Not in this sprint** (owner, 2026-12-26) |
 
 **What the guide covers**
@@ -197,7 +197,7 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.5 | The documents have not been compared with the FHIR data. The stakeholder matrix still says that interactions 3 and 5 have no data; they have | Compare every date, code, amount and name. Correct the matrix | Each difference is fixed, or shown to the owner |
 | 8.6 | HL7's validator has not run on UC07 | Run it on all six interactions. If the data changes, the server's UC07 pins move after the merge | 0 errors, apart from the prior authorization until [its decision](#prior-authorization-claims-and-the-da-vinci-profile) is made |
 | 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no document |
-| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request | Each exam has its code |
+| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request. UC01 also gets `D0230` for its second periapical film | Each exam has its code |
 
 No new CDT codes without the owner's word.
 
@@ -221,7 +221,7 @@ It starts when parts A and B are merged. Nothing in the sprint waits for it. Whi
 | For | Question | What we do today |
 |---|---|---|
 | Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
-| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, now that its SNOMED CT code is inactive? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
+| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, with SNOMED's replacement code beside it, *Chronic kidney disease stage 5*? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
 | Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
 | Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
 | Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
@@ -383,7 +383,7 @@ These were known before the audit and are not findings. They stay on their own l
 | Item | Where |
 |---|---|
 | The dentist's answer coming back to the practice; Direct secure email; the ADA diagnosis product | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) |
-| The other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
+| Apart from 4.9 and 8.8, the other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
 | ARex: signature, resumed downloads, withdrawn manifests, audit events, sample expiry | Issues 139 to 142; `ohia-test-data` issue 73 |
 | Java and .NET; packages for each language | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
 | The temporary OID root | `ode-ig` issue 19 |
