@@ -60,7 +60,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
-| 3.7 | We believe that HL7 v2.5.1 does not define `OBR-4`, component 14, which we send | Check against the 360X text | Kept with its source named, or corrected |
+| 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
 | 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
@@ -83,7 +83,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
 | 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
 | 3.15 | Time of the order and language (3.6) each have a place in the v2 guide: `authoredOn`, `communication.language` | Read them when another sender's order has them. Our own messages do not change |
-| 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | Follow the guide, without creating a fact twice when the note has it too |
+| 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
 | 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
 
@@ -249,7 +249,15 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | Time of the order | Here the same as the time the message was sent |
 | Language | In the attached note |
 
-**Known limits.** A system that does not follow 360X can read the empty priority field (`TQ1-9`) as routine: that is the default in HL7 v2. The 360X text was read through a search, not in the document itself. ONC's project page says that 360X became final text in August 2024. We build to Rev. 1.2 (2021) and have not seen a later version.
+**Checked in 360X's own documents on 2026-12-26:** the supplement (Rev. 1.2, Table 3.55.4-4) and the HL7 v2 field guide that it links to (*HL7 V2 message Payload Definition*, February 2022).
+
+| Field | The field guide |
+|---|---|
+| Date to be seen by (`TQ1-8`) | Required when the referral is urgent. Without urgency, the whole segment should be left out |
+| Priority (`TQ1-9`) | Optional. A flag such as "urgent" may be sent as well as the date, never instead of it. 360X names no codes for it |
+| Time of the order (`ORC-9`), language (`PID-15`) | Optional |
+
+**Known limits.** A system that does not follow 360X can read the empty priority field as routine: that is the default in HL7 v2. ONC's project page says that 360X became final text in August 2024. We build to Rev. 1.2 and have not seen a later version.
 
 ### Race, ethnicity and birth sex
 
