@@ -47,6 +47,35 @@ const { FACADE, API_TOKEN } = process.env;
   await p.waitForFunction(() => document.querySelectorAll('#ehr-messages .out-status').length === 2);
   ok('"Push again" pushes it once more', (await p.locator('#ehr-messages .out-status').first().getAttribute('data-outcome')) === 'delivered', await p.locator('#ehr-messages').innerText());
 
+  // The bridge has the order, and its answer does not arrive: the page asks before the next push.
+  const noErrors = errs.length;
+  await p.click('#ehr-push');
+  await p.waitForSelector('#ehr-push-again');
+  await p.route('**/messages', async r => { const got = await r.fetch(); const all = await got.json(); r.fulfill({ response: got, json: all.slice(0, 1) }); });
+  await p.route('**/push', async r => { await r.fetch(); r.fulfill({ status: 504, body: '' }); });
+  const again = p.waitForResponse(r => r.url().endsWith('/messages'));
+  await p.click('#ehr-push-again');
+  await p.waitForSelector('#ehr-result .message.error');
+  await (await again).finished();
+  await p.click('#ehr-push');
+  await p.waitForSelector('#ehr-again');
+  ok('a push whose answer was lost asks as well', true);
+  await p.unroute('**/push'); await p.unroute('**/messages');
+  for (const [status, asks] of [[504, true], [422, false]]) {
+    await p.route('**/messages', async r => { const got = await r.fetch(); const one = (await got.json())[0]; r.fulfill({ response: got, json: [{ ...one, outcome: 'rejected-by-target', http_status: status }] }); });
+    await p.route('**/push', r => r.fulfill({ status: 422, contentType: 'application/json', body: '{}' }));
+    const loaded = p.waitForResponse(r => r.url().endsWith('/messages'));
+    await p.click('#ehr-list .work-row');
+    await (await loaded).finished();
+    await p.waitForSelector('#ehr-messages .out-status[data-outcome="rejected-by-target"]');
+    await p.click('#ehr-push');
+    await p.waitForSelector(asks ? '#ehr-again' : '#ehr-result .message.error');
+    ok(asks ? 'an answer of 504 may come after the bridge has the order: the page asks' : 'an order that the bridge refused is pushed without a question', (await p.locator('#ehr-again').count()) === (asks ? 1 : 0));
+    await p.unroute('**/push'); await p.unroute('**/messages');
+  }
+  errs.splice(noErrors, errs.length, ...errs.slice(noErrors).filter(e => !/50\d|422/.test(e)));   // the browser logs the answers made here
+  await p.click('#ehr-list .work-row');
+
   await p.setViewportSize({ width: 390, height: 800 });
   ok('it fits a phone', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await p.click('#forget');

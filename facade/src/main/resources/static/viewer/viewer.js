@@ -1035,7 +1035,8 @@
     /** The last push that this bridge received, or may have received. */
     function earlier() {
       var to = select.value || bridge.clientId;
-      return messages.filter(function (m) { return m.client_id === to && m.outcome !== 'rejected-by-target'; })[0];
+      // 500 and above can come from what stands before the bridge, after the bridge received the order
+      return messages.filter(function (m) { return m.client_id === to && (m.outcome !== 'rejected-by-target' || m.http_status >= 500); })[0];
     }
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -1067,7 +1068,12 @@
     function push() {
       var request = select.value ? { clientId: select.value, targetUrl: target.value.trim(), bearerToken: bearer.value } : {};
       run(go, 'Building the package and pushing it...', apiPost(path + '/push', request)).then(function (m) {
-        if (m && ehrOpen === id) { openEhr(id).then(loadEhr); }   // the new message is the first in the list of sent messages
+        if (ehrOpen !== id) { return; }
+        if (m) { openEhr(id).then(loadEhr); return; }   // the new message is the first in the list of sent messages
+        // The answer was lost, and the order may be on its way. The error stays on the page; the next push has to ask.
+        getJson(path + '/messages').then(function (now) { messages = now; }, function () {
+          messages = [{ client_id: request.clientId || bridge.clientId, outcome: 'sending', created_at: new Date().toISOString() }].concat(messages);
+        });
       });
     }
   }
