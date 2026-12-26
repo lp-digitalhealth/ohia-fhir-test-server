@@ -17,13 +17,13 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | | 3. The bridge | It survives a restart, follows HL7's two mapping guides, and says what it leaves out | L |
 | | 4. US Core 6.1.0, the optional parts | Facts US Core has a place for are carried as data, not only in the note | L |
 | | 5. The guide (`ode-ig`) | The guide asks for what our own data now does | M |
-| **B. Ready for others** | 6. Onboarding guide for the bridge, and a trial | A team that has never seen the bridge gets a referral through it with the guide alone | M |
+| **B. Ready for others** | 6. Onboarding guide for the bridge | A team can install and own the bridge with the guide alone | M |
 | | 8. UC07's documents (runs beside slices 2 to 5, once slice 1 is merged) | UC07 reads and tests like UC01, UC05 and UC08 | M |
 | **C. The experts** | 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
 
-**Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then shows that it works outside our own machines. The content that goes to the experts does not change while they read it.
+**Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then tells an outside team how to use it. The content that goes to the experts does not change while they read it.
 
-**The risk in it.** If the experts find something large, it is found late. Two things reduce that: the invitation goes out at the start of the sprint, so that a date is fixed, and their corrections have time set aside in slice 7.
+**The experts are not on the critical path (owner, 2026-12-26).** They review the finished work at the end. No slice waits for them, and the sprint can close without them. Until both have said yes, the content is labelled "not clinically reviewed". If they find something large, it is found late: their corrections are then work of their own.
 
 ---
 
@@ -55,16 +55,16 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | # | Finding | Work | Done when |
 |---|---|---|---|
 | 3.1 | Referrals are held in memory. After a restart the bridge does not know them | **Done** (bridge pull requests 31 and 34): a small record of each referral, and an audit log | A cancellation that arrives after a restart finds its referral |
-| 3.2 | Nothing on the server's page stops a person from pushing the same order twice | The page asks before it pushes an order that was already received | A second push needs a second yes |
-| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | Read them all, if they are about the same patient. Say from which document each fact came. A letter or a form beside them stays attached, for a person to read | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
+| 3.2 | Nothing on the server's page stops a person from pushing the same order twice | **Built** (server pull request 181): the page asks before it pushes an order that the bridge received, or may have received | A second push needs a second yes |
+| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | **Built** (bridge pull request 45): every C-CDA about the same patient is read, and each fact says which note it is from. Only what two notes say in exactly the same way is joined. An older note is named as older, and keeps its own medication list. If two notes do not agree, a person is told. A letter or a form beside them stays attached | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
-| 3.8 | HL7's published 360X samples were never tested (bridge issue 13). Their site could not be reached | The owner allows the site, or puts the files where we can read them | The samples are tests |
-| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | They are repaired in [sprint 6](SPRINT_6_PLAN.md). Until then: a warning at the top of each README, and both refuse a 360X message with a clear reason | Nobody can mistake one for a working 360X bridge |
+| 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
+| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Built** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. They are repaired in [sprint 6](SPRINT_6_PLAN.md) | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
-| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Partly done** (bridge pull request 27): the reviewer's notes are now tests. Left: the same for the order (HL7 v2) and for the answers going back | Each fault becomes a test |
+| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Built** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person. The review of slice 3 found the same kind of fault in the answers to the doctor, see 3.21 | Each fault becomes a test |
 
 ### Does the bridge follow HL7's mapping guides?
 
@@ -81,11 +81,14 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 |---|---|---|
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
-| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
+| 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Built** (bridge pull requests 27 and 45). Race, ethnicity and birth sex are carried when the sender gives them (decided 2026-12-26) |
 | 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. **Decided 2026-12-26: a date tells how urgent a referral is, never a word** | A flag is passed on as written and is not read as a priority. The time and the language are read. A date that can not be read is quoted, and never reported as "not urgent". `ode-360x-adapter` pull request 38 | Tested with only a letter, only a form, and a coded note |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
-| 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
-| 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
+| 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | **Built** (bridge pull request 45). It stays in `occurrencePeriod.end`. The guide uses a Timing, which is for something that repeats, and a referral is one visit |
+| 3.18 | Nobody can see where we follow the guides and where not | **Built** (bridge pull request 45): `spec/mapping/v2-to-fhir.md` in the bridge, with a test for each row |
+| 3.19 | If the FHIR server fails after a cancellation is confirmed, the referral stays open there (bridge issue 32) | **Built** (bridge pull request 46): the same answer can be given again. No second message is sent |
+| 3.20 | "Priority: urgent" in a note became a FHIR priority | **Built** (bridge pull request 45): text only, as in the order. A date tells how urgent a referral is |
+| 3.21 | **Found in the review of slice 3:** in the answer to the doctor, a procedure that was not done read as done, and most kinds of results were left out without a word | **Built** (bridge pull request 49): every result is one line with its status. What cannot be sent is told. An answer about another patient is refused |
 
 **Where we differ on purpose.** Each needs a line in that table:
 
@@ -130,6 +133,7 @@ No mandatory US Core element is missing today. This slice carries more as data.
 | 4.6 | Encounter | Class, type, end, reason, visit number | Same |
 | 4.7 | ServiceRequest | Claims only the ODE profile, has no date for the service in UC08, and only a general referral code goes out | Add the date. Claim US Core as well if the validator agrees. No CDT codes |
 | 4.8 | Practitioner, Organization | Clinician's phone; the practice's own NPI | Add. The registry already has the practice's number |
+| 4.9 | Referrals in UC01 and UC04a | They say "urgent" beside a date | Take the word out of the data and the documents and keep the date, as in UC08. UC01's radiation order is not a referral and stays |
 
 How many of these to do is [a decision](#how-much-of-the-us-core-slice-to-do). **Done when** a value in every new column arrives in the FHIR file, an empty column adds nothing, and HL7's validator shows 0 errors.
 
@@ -141,9 +145,11 @@ Every change: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publi
 |---|---|---|
 | 5.1 | References to patients, practitioners and organizations are not tied to US Core profiles | Tie them, after 2.4 shows that our data meets them |
 | 5.2 | The guide does not say who must record who wrote, sent and converted a referral | See the decision on [Provenance in the guide](#provenance-in-the-guide) |
-| 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | See the decision on [medication statements](#medication-statements-in-the-guide) |
+| 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | **Decided 2026-12-26:** [both stay](#medication-statements-in-the-guide). The guide tells every receiver to look in both places |
 | 5.4 | The oral evaluation report example has the category "Radiology" | Correct it |
 | 5.5 | HCPCS is named with `http`, other sources use `https` | Check the official address and use it |
+| 5.6 | A dentist's referral to a doctor "should" carry an ICD-10 code once it reaches a medical system | **Decided 2026-12-26: that is a matter for the bridge, not for the dentist.** Say so, and ask nothing of the dentist's system |
+| 5.7 | The guide shows no open code for a dentist's diagnosis | **Decided 2026-12-26:** offer SNOMED CT, optional, beside the text. Only codes that were looked up |
 
 ### Noted: planned ODE extensions
 
@@ -160,7 +166,7 @@ The audit found no validator error that comes from an oral extension: the files 
 
 # Part B. Ready for others
 
-## Slice 6. Onboarding guide for the bridge, and a trial
+## Slice 6. Onboarding guide for the bridge
 
 **Missing today.** The bridge has a README for developers, and the server has an onboarding guide for testers of the server ([`ONBOARDING_TESTERS.md`](../setup-and-operations/ONBOARDING_TESTERS.md)). Nothing takes an outside team from "we need this bridge" to "we run it, and our referral arrived as FHIR".
 
@@ -168,9 +174,9 @@ The audit found no validator error that comes from an oral extension: the files 
 |---|---|---|
 | 6.1 | Write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
-| 6.3 | Follow `UPDATE_LIVE_SERVER.md` word for word: first on a copy, then on the live server | No step is missing from it. Old receipts are still there |
-| 6.4 | Push a referral from the live page to its own bridge over public `https` | The file appears, and the answer is on the page |
-| 6.5 | **The trial:** someone who has not worked on the bridge installs their own and follows the guide alone. We watch and do not help | Their referral arrives as FHIR. Every place where they stopped is corrected in the guide |
+| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
+| 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
+| 6.5 | A trial by someone who has never seen the bridge | **Not in this sprint** (owner, 2026-12-26) |
 
 **What the guide covers**
 
@@ -193,6 +199,8 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.4 | No readiness checklist | Write it, by interaction and role | A team can tick off one interaction without the others |
 | 8.5 | The documents have not been compared with the FHIR data. The stakeholder matrix still says that interactions 3 and 5 have no data; they have | Compare every date, code, amount and name. Correct the matrix | Each difference is fixed, or shown to the owner |
 | 8.6 | HL7's validator has not run on UC07 | Run it on all six interactions. If the data changes, the server's UC07 pins move after the merge | 0 errors, apart from the prior authorization until [its decision](#prior-authorization-claims-and-the-da-vinci-profile) is made |
+| 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no document |
+| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request. UC01 also gets `D0230` for its second periapical film | Each exam has its code |
 
 No new CDT codes without the owner's word.
 
@@ -202,11 +210,11 @@ No new CDT codes without the owner's word.
 
 ## Slice 7. Clinical review
 
-It starts when parts A and B are merged. From then on the messages do not change until the experts have answered.
+It starts when parts A and B are merged. Nothing in the sprint waits for it. While the experts read, the messages do not change.
 
 | # | Work | Done when |
 |---|---|---|
-| 7.1 | At the **start of the sprint**, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
+| 7.1 | When the work is finished, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
 | 7.2 | Prepare one package for each: the letter as a person reads it, the lists, and the FHIR result side by side, with the questions below. No FHIR knowledge needed | The owner has read it first |
 | 7.3 | Two or three de-identified referral notes from real systems, converted, and compared line by line with their notes | Each fact that is lost or wrong becomes a test and is fixed |
 | 7.4 | Build in their corrections, and show them the result | Both say yes. Only then may the content be called clinically reviewed |
@@ -216,7 +224,7 @@ It starts when parts A and B are merged. From then on the messages do not change
 | For | Question | What we do today |
 |---|---|---|
 | Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
-| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, now that its SNOMED CT code is inactive? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
+| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, with SNOMED's replacement code beside it, *Chronic kidney disease stage 5*? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
 | Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
 | Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
 | Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
@@ -266,40 +274,26 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### Race, ethnicity and birth sex
 
-**Needed before slice 4.** Today they stay in the original note, and the file says so. On 2026-12-24 you agreed to carry race and ethnicity with US Core's own extensions in a later sprint. Birth sex was not part of that.
-
-| Choice | What it means |
-|---|---|
-| **All three, only when the sender gives a value (recommended)** | Meets what US Core expects of a system that has the data. These are US Core's extensions, not oral ones |
-| Race and ethnicity only | As agreed. Birth sex stays in the note |
+**Decided 2026-12-26: all three, when the sender gives them.** They use US Core's own extensions, not oral ones. What was not sent is not written.
 
 ### How much of the US Core slice to do
 
-**Needed before slice 4.** It has eight parts and is the largest slice after the bridge.
+**Decided 2026-12-26:** patient, problems, medications, allergies, coverage and provider.
 
-| Choice | What it means |
+| | Parts |
 |---|---|
-| **Patient, problems, medications and allergies: 4.1 to 4.4 (recommended)** | The facts that a dentist acts on. The rest goes to a later sprint |
-| All eight | Complete. The onboarding guide and the experts wait longer |
+| In this sprint | 4.1 to 4.5 and 4.8, and the referral dates in 4.9 |
+| Later, no sprint yet | Visits (4.6) and the order (4.7) |
 
 ### Provenance in the guide
 
-**Needed before slice 5.** Provenance records who wrote, sent and converted a referral. The bridge writes it. The guide does not mention it.
-
-| Choice | What it means |
-|---|---|
-| **Recommend it (recommended)** | Systems that can, do. Nobody is shut out |
-| Require it | Every partner must write it before they conform. Some cannot today |
-| Say nothing | A dentist may not be able to tell whether a fact came from the doctor or from the conversion |
+**Decided 2026-12-26: recommend it, do not require it.**
 
 ### Medication statements in the guide
 
-**Needed before slice 5.** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). US Core 6.1.0 has rules for the first only. The guide allows both.
+**Decided 2026-12-26: both stay, and the guide tells every receiver to look in both.** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). Real systems use either one. A receiver that looks in only one place can miss a drug, such as a blood thinner.
 
-| Choice | What it means |
-|---|---|
-| **Requests only (recommended)** | One way to read a list, with US Core's rules. A drug that the patient bought without a prescription is still a request, marked as reported by the patient |
-| Keep both | Easier for some senders. Every receiver must read two kinds, one of them without rules |
+US Core 6.1.0 has rules for the request only. The guide says so. The test data does not change.
 
 ### Dr. Osei's specialty
 
@@ -312,12 +306,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### The inactive kidney code
 
-**Needed before slice 7.** The first problem on the kidney patient's list has SNOMED CT 46177005, end-stage renal disease. SNOMED no longer keeps that code active. The ICD-10-CM code beside it is not affected.
-
-| Choice | What it means |
-|---|---|
-| **Look up SNOMED's own replacement now, and let the nephrologist confirm it (recommended)** | The experts see the corrected version |
-| Leave it until the nephrologist answers | The validator goes on warning. The experts are asked to choose a code |
+**Decided 2026-12-26: SNOMED's own replacement.** Its record of replacements names `433146000`, *Chronic kidney disease stage 5*. The words stay "End-stage renal disease". The nephrologist confirms it at the end (`ohia-test-data` pull request 136).
 
 ### The word "clearance" in UC08's ids
 
@@ -358,7 +347,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### The date of the Connectathon
 
-**Needed now.** Without it nobody can say whether all eight slices fit. If they do not, the first to drop are the US Core slice and the guide. The bridge, its onboarding guide and the experts stay.
+**The owner looks after it (2026-12-26).** The sprint does not plan by it.
 
 ### Already decided
 
@@ -373,6 +362,17 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | The bridge keeps its referrals in a file on its own disk: a small record, without clinical content | 2026-12-25 |
 | The bridge has an audit log without clinical content. An exception to "no new features" | 2026-12-25 |
 | The reference 360X messages stay as they are: urgency is the date to be seen by | 2026-12-25 |
+| The bridge's license is Apache 2.0 | 2026-12-26 |
+| Each team sets during setup how long the bridge keeps a closed referral. The default is 90 days | 2026-12-26 |
+| ONC's 360X samples are tested in sprint 7 | 2026-12-26 |
+| Race, ethnicity and birth sex are carried when sent | 2026-12-26 |
+| US Core: patient, problems, medications, allergies, coverage and provider in this sprint | 2026-12-26 |
+| **All referrals work the same: a date, never the word "urgent".** UC01 and UC04a follow UC08. UC01's radiation order is not a referral and stays | 2026-12-26 |
+| The experts are not on the critical path | 2026-12-26 |
+| The Connectathon date is the owner's to manage | 2026-12-26 |
+| UC01: the second periapical film is `D0230`. UC05: the place of service stays "office" | 2026-12-26 |
+| March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
+| The owner submits the dental issue to Da Vinci | 2026-12-26 |
 
 ---
 
@@ -383,7 +383,7 @@ These were known before the audit and are not findings. They stay on their own l
 | Item | Where |
 |---|---|
 | The dentist's answer coming back to the practice; Direct secure email; the ADA diagnosis product | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) |
-| The other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
+| Apart from 4.9 and 8.8, the other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
 | ARex: signature, resumed downloads, withdrawn manifests, audit events, sample expiry | Issues 139 to 142; `ohia-test-data` issue 73 |
 | Java and .NET; packages for each language | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
 | The temporary OID root | `ode-ig` issue 19 |
@@ -398,8 +398,8 @@ These were known before the audit and are not findings. They stay on their own l
 
 # Sprint done when
 
-1. Every numbered item is fixed and merged, or has a decision from the owner beside it.
+1. Every numbered item of slices 1 to 6 and 8 is fixed and merged, or has a decision from the owner beside it.
 2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
-3. A person who had never seen the bridge got a referral through it with the onboarding guide alone.
-4. The live server runs the new version, and a referral was pushed through it.
-5. Both experts have said yes to the final content.
+3. Every command in the onboarding guide was run as written, and a referral went through the bridge that way.
+
+The clinical review comes after that. Until both experts have said yes, the content may not be called clinically reviewed.

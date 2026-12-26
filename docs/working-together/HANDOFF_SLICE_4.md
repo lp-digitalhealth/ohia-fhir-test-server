@@ -1,0 +1,68 @@
+# Start here: sprint 5 after slice 3
+
+**Written 2026-12-26.** For a new chat. Slices 1 to 3 are done; the next one is slice 4. The plan is [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). It holds every decision of the owner. This page holds what the plan does not.
+
+## The order from here
+
+| Slice | What | Notes |
+|---|---|---|
+| **4** | US Core: patient, problems, medications, allergies, provider, coverage (4.1 to 4.5, 4.8), and "urgent" out of the referrals of UC01 and UC04a (4.9) | Visits (4.6) and the order (4.7) are later. The bridge already reads race, ethnicity and birth sex. The practice's tables do not have them |
+| 5 | The guide (`ode-ig`) | Every decision is made, but see "Still open" |
+| 6 | Onboarding guide for the bridge | No trial by an outside team |
+| 8 | UC07's documents | Take out "sensitivity to cold". Add the exam code: show it to the owner in the pull request first |
+| 7 | Clinical experts | At the very end. The sprint can close without them |
+
+## The owner's rules
+
+**Work**
+
+- Every change has an issue, a branch and a draft pull request that links the issue.
+- The owner says yes to each merge. Test data merges before the server change that pins it, with a merge commit.
+- Each fix has a test that fails without it. Someone other than the author reviews each slice.
+- Report what was run and what was not. If a check fails, show the output.
+- Decisions are asked in words: what it is about, the choices, what each leads to, and a recommendation. What is under "Already decided" in the plan is not reopened.
+
+**Content**
+
+- Never change a 360X message to make the bridge pass. If one looks wrong, show the owner.
+- Never invent a code. Dentists do not code diagnoses: dental findings are text. SNOMED CT is optional beside the text. A medical diagnosis has a medical code. Dental claims are CDT only.
+- No CDT codes in the guide. In test data, no new CDT code without asking.
+- A date tells how urgent a referral is, never a word. "Urgent" belongs to a prior authorization request.
+- Extensions stay optional. No modifier extensions. Validator errors that come only from oral extensions are listed apart.
+- Do not use the word "clearance" in new text. Never call the claims work an "IG". Do not start the translator.
+- NPIs come from `2026-CMS-Connectathon/npi/` only. No server addresses, tokens, real patient data or contact details in a repository.
+- "Not clinically reviewed" until both experts have said yes.
+- `HL7/ode` is reference only. If `ode-ig` changes: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publisher.
+- Clinical content follows guidelines that were looked up. An assumed detail is listed for the owner to check.
+
+**Writing**
+
+- Markdown only, plain and short. Use cases and interactions read like a clinician's notes.
+- One use case at a time, one pull request each. The documents and the FHIR data must match.
+
+## Use cases: work that is not in a slice
+
+| Use case | Open |
+|---|---|
+| UC01, UC02, UC04a, UC05 | The exam's CDT code is to be added (approved). Show each code in the pull request |
+| UC01 | A second periapical film, `D0230` (approved). Assumed details and the radiation billing codes are not yet checked by the owner |
+| UC02a | Section I holds Joe Castle's text. Frank's is to be restored (`ohia-test-data` issue 91) |
+| UC03 | The dentist's review, `ohia-test-data` pull request 120, is **on hold**. Two medical questions are open: E10.9 beside E10.65 or E10.630, and K05.00 or K05.10 |
+| UC05 | The place of service stays "office" |
+| UC07 | 16 open validator errors about the member number (CARIN `memberid`) |
+| UC08 | Who advises on Plavix, and why. Angela's February 16 date. UC08A's table still lists ICD codes for dental findings |
+
+## Still open with the owner
+
+- **The to-be-seen-by date in the guide.** It was explained; no answer yet. Proposal: two sentences and one example.
+- **Sprint 6 asks that two outside teams try the bridge.** The owner said that a trial is not important for this sprint. Does that also hold for sprint 6?
+- The Google Doc of UC08 still has the old "urgent" text. The owner shares the new one and marks the old one.
+- The issue about dental codes in Da Vinci's prior authorization profile: the owner submits it.
+
+## Things that cost time to find out
+
+- The bridge's `main` wants an approving review. The owner's override was for the chat of 2026-12-26 only: ask again.
+- The bridge's build pins test data in two places in `.github/workflows/ci.yml`. The server pins it in `application.yml` (12 lines), in `facade/e2e/run_uc04a_e2e.py`, in `CURRENT_STATE.md` and in `BUILD_LOG.md`, with copies in `facade/src/test/resources/uc08-kidney`.
+- The server pins the bridge in `deploy/docker-compose.yml`. The live server is updated after sprint 6.
+- `facade/e2e/ehr_e2e.sh` runs the whole chain (page, database, package, bridge, file) with a local PostgreSQL 16 in about a minute.
+- HL7's validator on the bridge's files: `python/tools/validate_output.py` in the bridge. It needs the guide built with SUSHI first.

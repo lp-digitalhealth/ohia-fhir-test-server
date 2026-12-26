@@ -14,6 +14,7 @@ For the people and coding assistants who build and maintain the server. If you o
 | [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md) | What was checked at the end of sprint 4, what was wrong, and what was not checked | Before you rely on the bridge or the 360X push |
 | [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md) | Plan: every finding that the audit of sprint 4 left open | Before planning new work |
 | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) | Plan: the bridge in Java and .NET, packaged for the teams that own it | After sprint 5 |
+| [`SPRINT_7_PLAN.md`](SPRINT_7_PLAN.md) | List: work moved out of earlier sprints | After sprint 6 |
 | [`UX_PROPOSAL.md`](UX_PROPOSAL.md) | Who each screen of the page is for | Before changing the page |
 | [`BUILD_LOG.md`](BUILD_LOG.md) | Slice-by-slice record of what was built and checked | When you need the detail |
 | [`PLAN_ARCHIVE.md`](PLAN_ARCHIVE.md) | Superseded plan sections, kept for history | Rarely |
