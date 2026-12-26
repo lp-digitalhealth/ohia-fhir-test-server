@@ -17,11 +17,11 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | | 3. The bridge | It survives a restart, follows HL7's two mapping guides, and says what it leaves out | L |
 | | 4. US Core 6.1.0, the optional parts | Facts US Core has a place for are carried as data, not only in the note | L |
 | | 5. The guide (`ode-ig`) | The guide asks for what our own data now does | M |
-| **B. Ready for others** | 6. Onboarding guide for the bridge, and a trial | A team that has never seen the bridge gets a referral through it with the guide alone | M |
+| **B. Ready for others** | 6. Onboarding guide for the bridge | A team can install and own the bridge with the guide alone | M |
 | | 8. UC07's documents (runs beside slices 2 to 5, once slice 1 is merged) | UC07 reads and tests like UC01, UC05 and UC08 | M |
 | **C. The experts** | 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
 
-**Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then shows that it works outside our own machines. The content that goes to the experts does not change while they read it.
+**Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then tells an outside team how to use it. The content that goes to the experts does not change while they read it.
 
 **The experts are not on the critical path (owner, 2026-12-26).** They review the finished work at the end. No slice waits for them, and the sprint can close without them. Until both have said yes, the content is labelled "not clinically reviewed". If they find something large, it is found late: their corrections are then work of their own.
 
@@ -145,6 +145,8 @@ Every change: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publi
 | 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | See the decision on [medication statements](#medication-statements-in-the-guide) |
 | 5.4 | The oral evaluation report example has the category "Radiology" | Correct it |
 | 5.5 | HCPCS is named with `http`, other sources use `https` | Check the official address and use it |
+| 5.6 | A dentist's referral to a doctor "should" carry an ICD-10 code once it reaches a medical system | **Decided 2026-12-26: that is a matter for the bridge, not for the dentist.** Say so, and ask nothing of the dentist's system |
+| 5.7 | The guide shows no open code for a dentist's diagnosis | **Decided 2026-12-26:** offer SNOMED CT, optional, beside the text. Only codes that were looked up |
 
 ### Noted: planned ODE extensions
 
@@ -161,7 +163,7 @@ The audit found no validator error that comes from an oral extension: the files 
 
 # Part B. Ready for others
 
-## Slice 6. Onboarding guide for the bridge, and a trial
+## Slice 6. Onboarding guide for the bridge
 
 **Missing today.** The bridge has a README for developers, and the server has an onboarding guide for testers of the server ([`ONBOARDING_TESTERS.md`](../setup-and-operations/ONBOARDING_TESTERS.md)). Nothing takes an outside team from "we need this bridge" to "we run it, and our referral arrived as FHIR".
 
@@ -169,9 +171,9 @@ The audit found no validator error that comes from an oral extension: the files 
 |---|---|---|
 | 6.1 | Write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree |
-| 6.3 | Follow `UPDATE_LIVE_SERVER.md` word for word: first on a copy, then on the live server | No step is missing from it. Old receipts are still there |
-| 6.4 | Push a referral from the live page to its own bridge over public `https` | The file appears, and the answer is on the page |
-| 6.5 | **The trial:** someone who has not worked on the bridge installs their own and follows the guide alone. We watch and do not help | Their referral arrives as FHIR. Every place where they stopped is corrected in the guide |
+| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26) |
+| 6.4 | Push a referral from the live page to its own bridge over public `https` | With 6.3, after sprint 6 |
+| 6.5 | A trial by someone who has never seen the bridge | **Not in this sprint** (owner, 2026-12-26) |
 
 **What the guide covers**
 
@@ -194,6 +196,8 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.4 | No readiness checklist | Write it, by interaction and role | A team can tick off one interaction without the others |
 | 8.5 | The documents have not been compared with the FHIR data. The stakeholder matrix still says that interactions 3 and 5 have no data; they have | Compare every date, code, amount and name. Correct the matrix | Each difference is fixed, or shown to the owner |
 | 8.6 | HL7's validator has not run on UC07 | Run it on all six interactions. If the data changes, the server's UC07 pins move after the merge | 0 errors, apart from the prior authorization until [its decision](#prior-authorization-claims-and-the-da-vinci-profile) is made |
+| 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no document |
+| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request | Each exam has its code |
 
 No new CDT codes without the owner's word.
 
@@ -280,17 +284,11 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### Provenance in the guide
 
-**Needed before slice 5.** Provenance records who wrote, sent and converted a referral. The bridge writes it. The guide does not mention it.
-
-| Choice | What it means |
-|---|---|
-| **Recommend it (recommended)** | Systems that can, do. Nobody is shut out |
-| Require it | Every partner must write it before they conform. Some cannot today |
-| Say nothing | A dentist may not be able to tell whether a fact came from the doctor or from the conversion |
+**Decided 2026-12-26: recommend it, do not require it.**
 
 ### Medication statements in the guide
 
-**Needed before slice 5.** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). US Core 6.1.0 has rules for the first only. The guide allows both.
+**Needed before slice 5. The owner wants to discuss it (2026-12-26).** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). US Core 6.1.0 has rules for the first only. The guide allows both.
 
 | Choice | What it means |
 |---|---|
@@ -308,12 +306,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### The inactive kidney code
 
-**Needed before slice 7.** The first problem on the kidney patient's list has SNOMED CT 46177005, end-stage renal disease. SNOMED no longer keeps that code active. The ICD-10-CM code beside it is not affected.
-
-| Choice | What it means |
-|---|---|
-| **Look up SNOMED's own replacement now, and let the nephrologist confirm it (recommended)** | The experts see the corrected version |
-| Leave it until the nephrologist answers | The validator goes on warning. The experts are asked to choose a code |
+**Decided 2026-12-26: SNOMED's own replacement.** Its record of replacements names `433146000`, *Chronic kidney disease stage 5*. The words stay "End-stage renal disease". The nephrologist confirms it at the end (`ohia-test-data` pull request 136).
 
 ### The word "clearance" in UC08's ids
 
@@ -377,6 +370,9 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | **All referrals work the same: a date, never the word "urgent".** UC01 and UC04a follow UC08. UC01's radiation order is not a referral and stays | 2026-12-26 |
 | The experts are not on the critical path | 2026-12-26 |
 | The Connectathon date is the owner's to manage | 2026-12-26 |
+| UC01: the second periapical film is `D0230`. UC05: the place of service stays "office" | 2026-12-26 |
+| March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
+| The owner submits the dental issue to Da Vinci | 2026-12-26 |
 
 ---
 
@@ -404,7 +400,6 @@ These were known before the audit and are not findings. They stay on their own l
 
 1. Every numbered item of slices 1 to 6 and 8 is fixed and merged, or has a decision from the owner beside it.
 2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
-3. A person who had never seen the bridge got a referral through it with the onboarding guide alone.
-4. The live server runs the new version, and a referral was pushed through it.
+3. Every command in the onboarding guide was run as written, and a referral went through the bridge that way.
 
 The clinical review comes after that. Until both experts have said yes, the content may not be called clinically reviewed.
