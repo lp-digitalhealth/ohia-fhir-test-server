@@ -104,7 +104,7 @@ services:
   # own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#13093ab9fc26b57137cf8ed6d4a290d31ff57c58}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#9e467eaf477afa829d877d9ccb9c86d70c491e12}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped
@@ -112,8 +112,11 @@ services:
       ODE_ADAPTER_FHIR_BACKEND: file
       ODE_ADAPTER_OUTPUT_DIR: /out
       ODE_ADAPTER_INBOUND_TOKEN: ${BRIDGE_TOKEN:-}
+      # How many days the bridge keeps its record of a referral after it closes. Chosen during setup, in .env.
+      ODE_ADAPTER_STORE_KEEP_DAYS: ${BRIDGE_KEEP_DAYS:-90}
     volumes:
       - bridge_out:/out
+      - bridge_data:/data      # the record of each referral, and the audit log
 
   caddy:
     image: ${CADDY_IMAGE:-caddy:2-alpine}
@@ -137,5 +140,6 @@ volumes:
   pgdata:
   facade_data:
   bridge_out:
+  bridge_data:
   caddy_data:
   caddy_config:

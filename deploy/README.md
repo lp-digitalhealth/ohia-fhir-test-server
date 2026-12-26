@@ -16,7 +16,7 @@ Five containers (and one that prepares the database and ends, `ehr-db-init`), st
 | `facade` | Java 21 service built from [`../facade`](../facade): referral sender and receiver (UC03, UC04a, UC07), ARex content server, payer stub, Provider Access and patient-app FHIR bases, the `/viewer/` page | only through Caddy |
 | `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a 360X package and writes an ODE FHIR file | only `POST /360x/inbound`, through Caddy |
 
-Five named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files), `caddy_data` (certificates) and `caddy_config`.
+Six named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files), `bridge_data` (the bridge's record of each referral, and its audit log), `caddy_data` (certificates) and `caddy_config`.
 
 ### What Caddy exposes
 
@@ -106,6 +106,7 @@ Edit `.env`. It is git-ignored: never commit it, never paste it into chat or an 
 | `API_TOKEN` | yes | the shared bearer token; generate with `openssl rand -hex 32` (hex only, no spaces or quotes) |
 | `EHR_DB_PASSWORD` | no | the password of the database user `ehr`, for the medical practice's own records (UC08); hex only. Empty: that seat answers 503 and everything else works |
 | `BRIDGE_TOKEN` | no | the token that the server and the 360X bridge share; make one as for `API_TOKEN`, and not the same one. Empty: the bridge refuses every push |
+| `BRIDGE_KEEP_DAYS` | no | how many days the bridge keeps its record of a referral after it closes. Default 90 |
 | `BRIDGE_CONTEXT` | no | where the bridge is built from, if not the pinned commit (a folder, or another commit) |
 | `SITE_ADDRESS` | no (default `:80`) | your hostname for HTTPS, or `:80` for plain HTTP |
 | `PUBLIC_BASE_URL` | no (default `http://localhost`) | `https://<server-host>`, or `http://localhost[:port]` locally; no trailing slash, no `/fhir`. Used in links HAPI and the facade return, including ARex image URLs |
@@ -277,7 +278,8 @@ docker compose exec bridge cat /out/REF-2027-008.json
 ```
 
 - The server calls the bridge at its **public** address, so the host must be able to reach its own public name, and the address must be `https`. A push from a plain-HTTP install is refused (the same rule as for sending a referral).
-- The bridge keeps its list of open referrals in memory. A restart clears the list, not the files. A second push of the same order replaces its file.
+- The bridge keeps a small record of each referral in the volume `bridge_data`. It survives a restart. A record is deleted `BRIDGE_KEEP_DAYS` days after its referral closes.
+- Before it pushes an order a second time, the page asks. A second push replaces the order's file.
 - The push is HTTPS with a shared token. That step is not 360X, which uses Direct secure email.
 
 ## 10. Day to day and updating

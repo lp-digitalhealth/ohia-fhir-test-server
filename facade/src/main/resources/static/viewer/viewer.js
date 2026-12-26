@@ -936,7 +936,7 @@
     field(order, 'Ordered', clock(r.order.ordered_at));
     order.parentNode.appendChild(el('p', r.order.reason, 'pad doc-text'));
 
-    ehrPush(ehrBlock(panel, 'Push to the bridge'), id, bridge, registered);
+    ehrPush(ehrBlock(panel, 'Push to the bridge'), id, bridge, registered, messages);
     ehrMessages(panel, messages);
 
     var note = ehrBlock(panel, 'Visit note, ' + clock(r.document.written_at));
@@ -950,7 +950,7 @@
     panelTable(cols, 'Insurance', ['Kind', 'Plan', 'Payer', 'Member id'], r.coverage, function (x) { return [x.kind, x.plan, x.payer, x.member_id]; }, 'None recorded.');
   }
 
-  function ehrPush(body, id, bridge, registered) {
+  function ehrPush(body, id, bridge, registered, messages) {
     body.classList.add('out-send');
     body.appendChild(el('p', 'The practice builds a 360X package from this record and pushes it over HTTPS to the bridge, which turns it into FHIR for the dentist. 360X itself uses Direct secure email: this push step is not 360X.', 'muted'));
     var form = el('form', null, 'out-form');
@@ -1032,13 +1032,50 @@
         ehrFiles(result, m, true);
       });
     });
+    /** The last push that this bridge received, or may have received. */
+    function earlier() {
+      var to = select.value || bridge.clientId;
+      // 500 and above can come from what stands before the bridge, after the bridge received the order
+      return messages.filter(function (m) { return m.client_id === to && (m.outcome !== 'rejected-by-target' || m.http_status >= 500); })[0];
+    }
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
+      var before = earlier();
+      if (!before) { push(); return; }
+      clear(result);
+      var ask = el('div', null, 'ehr-again');
+      ask.id = 'ehr-again';
+      ask.setAttribute('role', 'alert');
+      ask.appendChild(el('p', (before.outcome === 'delivered' ? 'This bridge already received this order, ' : 'This bridge may already have received this order, ') + clock(before.created_at) +
+        '. Pushing it again replaces the referral that the dentist has. Push it again?', 'out-headline'));
+      var row = el('p', null, 'toolbar');
+      var yes = el('button', 'Push again');
+      yes.type = 'button';
+      yes.id = 'ehr-push-again';
+      yes.addEventListener('click', push);
+      var no = el('button', 'Do not push', 'secondary');
+      no.type = 'button';
+      no.id = 'ehr-push-not';
+      no.addEventListener('click', function () { clear(result); go.focus(); });
+      row.appendChild(yes);
+      row.appendChild(no);
+      ask.appendChild(row);
+      result.appendChild(ask);
+      no.focus();
+    });
+    select.addEventListener('change', function () { clear(result); });
+
+    function push() {
       var request = select.value ? { clientId: select.value, targetUrl: target.value.trim(), bearerToken: bearer.value } : {};
       run(go, 'Building the package and pushing it...', apiPost(path + '/push', request)).then(function (m) {
-        if (m && ehrOpen === id) { openEhr(id).then(loadEhr); }   // the new message is the first in the list of sent messages
+        if (ehrOpen !== id) { return; }
+        if (m) { openEhr(id).then(loadEhr); return; }   // the new message is the first in the list of sent messages
+        // The answer was lost, and the order may be on its way. The error stays on the page; the next push has to ask.
+        getJson(path + '/messages').then(function (now) { messages = now; }, function () {
+          messages = [{ client_id: request.clientId || bridge.clientId, outcome: 'sending', created_at: new Date().toISOString() }].concat(messages);
+        });
       });
-    });
+    }
   }
 
   /** The two parts of the package, readable. */

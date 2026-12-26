@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The bridge of sprint 5, slice 3 (`facade/`, `deploy/`; 2026-12-26)
+- **Page:** it asks before it pushes an order that the bridge received, or may have received.
+- **Bridge:** its record of each referral stands in the volume `bridge_data`. How long it is kept is chosen during setup (`BRIDGE_KEEP_DAYS`, 90 days if nothing is chosen).
+- **Pins:** all data pins are `ohia-test-data` commit `a24abe4` (its pull requests 134 and 136). The bridge is pinned after its pull requests 41, 42, 45, 46, 47 and 49.
+- **Checked:** 413 Java tests; the practice's referral from the page to the bridge's file, 17 page checks. **Not checked:** the Docker containers. Not deployed: the live server is updated after sprint 6.
+
 ## The UC08 referral states a date, not a priority (`facade/`; 2026-12-26)
 - **Why:** 360X states how soon a patient should be seen as a date. Urgent or standard belongs to a prior authorization request.
 - **Pins:** all of them are `ohia-test-data` commit `ee433c6` (that repository's pull request 132).
