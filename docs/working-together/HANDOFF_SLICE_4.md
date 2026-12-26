@@ -67,7 +67,6 @@
 - Bridge branches off `main` conflict in `CHANGELOG.md` only: each adds an entry at the top. Merge one branch into the next, and GitHub checks them all at the same time.
 - The bridge's check `fhir-output` can fail because HL7's terminology server does not answer. Run it again.
 - An independent review found serious faults in each round of slice 3, also in the fixes. Plan for a second look.
-
 - The bridge's `main` wants an approving review. The owner's override was for the chat of 2026-12-26 only: ask again.
 - The bridge's build pins test data in two places in `.github/workflows/ci.yml`. The server pins it in `application.yml` (12 lines), in `facade/e2e/run_uc04a_e2e.py`, in `CURRENT_STATE.md` and in `BUILD_LOG.md`, with copies in `facade/src/test/resources/uc08-kidney`.
 - The server pins the bridge in `deploy/docker-compose.yml`. The live server is updated after sprint 6.
