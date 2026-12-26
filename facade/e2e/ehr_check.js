@@ -19,6 +19,7 @@ const { FACADE, API_TOKEN } = process.env;
   await p.waitForSelector('#ehr-push');
   const record = await p.locator('#ehr-card').innerText();
   ok('the record shows what the message is built from', ['Brooks, Angela', 'KHC-0061142', 'REF-2027-008', 'Helen Voss', 'Samuel Okafor', 'No known drug allergies'].every(w => record.includes(w)), record.slice(0, 600));
+  ok('the order states a date, and no priority', record.toLowerCase().includes('to be seen by') && record.includes('2027') && !/priority|urgent/i.test(record), record.slice(0, 600));
   ok('the page says that the push is not 360X', record.includes('this push step is not 360X'));
 
   await p.click('#ehr-preview');

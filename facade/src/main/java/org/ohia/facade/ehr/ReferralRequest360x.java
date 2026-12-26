@@ -35,8 +35,6 @@ final class ReferralRequest360x {
     private static final String RXNORM = "2.16.840.1.113883.6.88";
     private static final String NUCC = "2.16.840.1.113883.6.101";
     static final String NPI = "2.16.840.1.113883.4.6";
-    /** HL7 ActPriority, by the word in the order. */
-    private static final Map<String, String> PRIORITY = Map.of("routine", "R", "urgent", "UR", "asap", "A", "stat", "S");
     /** HL7 table 0063, by the word in the insurance record. */
     private static final Map<String, String> RELATIONSHIP = Map.of("self", "SEL^Self^HL70063", "spouse", "SPO^Spouse^HL70063", "child", "CHD^Child^HL70063");
     private static final DateTimeFormatter UTC_SECONDS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);
@@ -221,15 +219,10 @@ final class ReferralRequest360x {
 
     /** The one entry that 360X always requires here: it carries the referral number. */
     private String reason() {
-        String word = text(order, "priority");
-        String priority = PRIORITY.get(word);
-        if (priority == null) {
-            throw new BadDataException("The referral's priority is '" + word + "'. It must be one of " + PRIORITY.keySet().stream().sorted().toList() + ".");
-        }
         String act = "<entry><act classCode=\"PCPR\" moodCode=\"INT\">" + template("2.16.840.1.113883.10.20.22.4.140", null)
                 + "<id root=\"" + text(practice, "referral_number_oid") + "\" extension=\"" + x(order, "id") + "\"/>"
                 + code("103696004", SNOMED, "Patient referral to specialist", "code") + "<text><reference value=\"#reason\"/></text>"
-                + "<statusCode code=\"active\"/><effectiveTime value=\"" + day + "\"/>" + code(priority, "2.16.840.1.113883.5.7", word, "priorityCode")
+                + "<statusCode code=\"active\"/><effectiveTime value=\"" + day + "\"/>"
                 + author() + "</act></entry>";
         return section("1.3.6.1.4.1.19376.1.5.3.1.3.1", "2014-06-09", "42349-1", "Reason for referral", "Reason for Referral",
                 "<paragraph ID=\"reason\">" + x(order, "reason") + "</paragraph>", act);

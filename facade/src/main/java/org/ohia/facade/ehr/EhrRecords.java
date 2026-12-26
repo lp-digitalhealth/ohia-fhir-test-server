@@ -25,7 +25,7 @@ public class EhrRecords {
     public JsonNode worklist() {
         return database.inTransaction(db -> json(db.queryForObject("""
                 SELECT coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'patient', p.given_name || ' ' || p.family_name, 'title', o.title,
-                       'priority', o.priority, 'ordered_at', o.ordered_at, 'refer_to', concat_ws(' ', c.given_name, c.family_name) || ', ' || r.name,
+                       'seen_by', o.seen_by, 'ordered_at', o.ordered_at, 'refer_to', concat_ws(' ', c.given_name, c.family_name) || ', ' || r.name,
                        'last_push', (SELECT jsonb_build_object('at', m.created_at, 'outcome', m.outcome) FROM ehr.outbound_message m
                                      WHERE m.referral_order_id = o.id ORDER BY m.created_at DESC LIMIT 1))
                        ORDER BY o.ordered_at DESC, o.id), '[]')::text
