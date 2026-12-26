@@ -56,8 +56,7 @@ Sprint 6 follows. The clinical review is now its slice 7. The live server is upd
 
 ## Still open with the owner
 
-- **The to-be-seen-by date in the guide.** It was explained; no answer yet. Proposal: two sentences and one example.
-- **Sprint 6 asks that two outside teams try the bridge.** The owner said that a trial is not important for this sprint. Does that also hold for sprint 6?
+- Two open points were answered on 2026-12-26: the guide says nothing about "urgent", and no outside team tries the bridge in sprint 6.
 - The Google Doc of UC08 still has the old "urgent" text. The owner shares the new one and marks the old one.
 - The issue about dental codes in Da Vinci's prior authorization profile: the owner submits it.
 
