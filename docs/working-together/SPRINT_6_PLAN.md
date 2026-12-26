@@ -2,6 +2,8 @@
 
 **Status:** plan, 2026-12-24. Nothing in it has started. It follows [sprint 5](SPRINT_5_PLAN.md).
 
+> **The bridge is Python only (owner, 2026-12-26).** Whatever this plan says about .NET and Java no longer holds, above all slices 2 and 3. The plan still has to be rewritten for that.
+
 **Goal:** a team can take the bridge in Python, Java or .NET, install it as a package, prove that it works, and look after it without us.
 
 **Why after sprint 5.** Sprint 5 changes what the bridge does: it closes the gaps against HL7's mapping guides. Porting before that means building the same faults twice more, and correcting each of them three times. The experts may answer later: their corrections go into the shared test kit, and so into every version.
@@ -142,7 +144,7 @@ flowchart LR
 | 8.5 | Put the code beside the dentist's words. Provenance says that the bridge added it and from what. Decide where the certainty goes: FHIR has no element for it in a code | The words are the same, letter for letter. A reader can tell an added code from one that a clinician chose |
 | 8.6 | If the engine is away, slow or unsure, the referral still goes out, with the words only | A test for each case |
 | 8.7 | Measure it: cases with the right code, agreed with a dentist and a medical coder | The share of right codes is known at each level of certainty |
-| 8.8 | Repair: a diagnosis from a code system the bridge does not know is labelled ICD-10-CM today (`fhir_to_ccda.py`, `referral_fhir.py`; found by reading the code, not yet by a test) | It keeps its own name, or goes out as text. A test fails without the repair |
+| 8.8 | **Done 2026-12-26** (bridge pull request 58). Repair: a diagnosis from a code system the bridge did not know was labelled ICD-10-CM (`fhir_to_ccda.py`, `referral_fhir.py`) | It keeps its own name, or goes out as text. A test fails without the repair |
 | 8.9 | The cases go into the shared test kit | All languages treat the same answer in the same way |
 
 **To check first**
