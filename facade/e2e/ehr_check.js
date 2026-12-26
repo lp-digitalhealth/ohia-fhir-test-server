@@ -35,6 +35,18 @@ const { FACADE, API_TOKEN } = process.env;
   await p.waitForFunction(() => document.querySelector('#ehr-list').textContent.includes('Received by the bridge'));
   ok('the worklist shows it', true);
   await p.screenshot({ path: out + '/ehr-pushed.png', fullPage: true });
+  // The same order a second time: the page asks first.
+  await p.click('#ehr-push');
+  await p.waitForSelector('#ehr-again');
+  await p.locator('#ehr-again').screenshot({ path: out + '/ehr-again.png' });
+  ok('a second push asks first, and says when the bridge received it', /already received this order/.test(await p.locator('#ehr-again').innerText()));
+  await p.click('#ehr-push-not');
+  ok('"Do not push" sends nothing', !(await p.locator('#ehr-again').count()) && (await p.locator('#ehr-messages .out-status').count()) === 1);
+  await p.click('#ehr-push');
+  await p.click('#ehr-push-again');
+  await p.waitForFunction(() => document.querySelectorAll('#ehr-messages .out-status').length === 2);
+  ok('"Push again" pushes it once more', (await p.locator('#ehr-messages .out-status').first().getAttribute('data-outcome')) === 'delivered', await p.locator('#ehr-messages').innerText());
+
   await p.setViewportSize({ width: 390, height: 800 });
   ok('it fits a phone', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await p.click('#forget');
