@@ -142,7 +142,7 @@ Every change: 0 errors in SUSHI, and 0 errors and 0 broken links in the IG Publi
 |---|---|---|
 | 5.1 | References to patients, practitioners and organizations are not tied to US Core profiles | Tie them, after 2.4 shows that our data meets them |
 | 5.2 | The guide does not say who must record who wrote, sent and converted a referral | See the decision on [Provenance in the guide](#provenance-in-the-guide) |
-| 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | See the decision on [medication statements](#medication-statements-in-the-guide) |
+| 5.3 | The medication list may hold `MedicationStatement`, which US Core 6.1.0 does not profile | **Decided 2026-12-26:** [both stay](#medication-statements-in-the-guide). The guide tells every receiver to look in both places |
 | 5.4 | The oral evaluation report example has the category "Radiology" | Correct it |
 | 5.5 | HCPCS is named with `http`, other sources use `https` | Check the official address and use it |
 | 5.6 | A dentist's referral to a doctor "should" carry an ICD-10 code once it reaches a medical system | **Decided 2026-12-26: that is a matter for the bridge, not for the dentist.** Say so, and ask nothing of the dentist's system |
@@ -288,12 +288,9 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 ### Medication statements in the guide
 
-**Needed before slice 5. The owner wants to discuss it (2026-12-26).** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). US Core 6.1.0 has rules for the first only. The guide allows both.
+**Decided 2026-12-26: both stay, and the guide tells every receiver to look in both.** FHIR has two ways to say that a patient takes a drug: a request (`MedicationRequest`) and a statement (`MedicationStatement`). Real systems use either one. A receiver that looks in only one place can miss a drug, such as a blood thinner.
 
-| Choice | What it means |
-|---|---|
-| **Requests only (recommended)** | One way to read a list, with US Core's rules. A drug that the patient bought without a prescription is still a request, marked as reported by the patient |
-| Keep both | Easier for some senders. Every receiver must read two kinds, one of them without rules |
+US Core 6.1.0 has rules for the request only. The guide says so. The test data does not change.
 
 ### Dr. Osei's specialty
 
