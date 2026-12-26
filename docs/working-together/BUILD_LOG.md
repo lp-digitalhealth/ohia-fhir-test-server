@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The UC08 referral states a date, not a priority (`facade/`; 2026-12-26)
+- **Why:** 360X states how soon a patient should be seen as a date. Urgent or standard belongs to a prior authorization request.
+- **Pins:** all of them are `ohia-test-data` commit `ee433c6` (that repository's pull request 132).
+- **Practice records:** the `priority` column is gone (`V2__referral_states_a_date.sql` runs by itself when the practice's records are first used). The 360X message is built without a priority code. Load the records again after the update.
+- **Page:** a referral with a date to be seen by shows it. A referral that states a priority still shows that.
+
 ## Data version 0b8da0b, complete provider records (`facade/`; 2026-12-25)
 - **Pins:** all of them are `ohia-test-data` commit `0b8da0b`. Provider records claim US Core, and the roles repeat their NUCC code as the specialty. The test copies are the same files.
 - **Sprint 5, slice 2 ends here.** Other parts: `ohia-test-data` 124, 128 and 130, and `ode-360x-adapter` 29.

@@ -177,9 +177,6 @@ class ReferralRequest360xTest {
         ObjectNode noDate = record();
         ((ObjectNode) noDate.get("order")).putNull("seen_by");
         assertTrue(assertThrows(BadDataException.class, () -> ReferralRequest360x.build(noDate, ZONE, NOW)).getMessage().contains("seen_by"));
-        ObjectNode priority = record();
-        ((ObjectNode) priority.get("order")).put("priority", "soon");
-        assertTrue(assertThrows(BadDataException.class, () -> ReferralRequest360x.build(priority, ZONE, NOW)).getMessage().contains("soon"));
         ObjectNode allergy = record();
         allergy.set("allergy", JSON.createArrayNode());
         assertTrue(assertThrows(BadDataException.class, () -> ReferralRequest360x.build(allergy, ZONE, NOW)).getMessage().contains("allergies"));

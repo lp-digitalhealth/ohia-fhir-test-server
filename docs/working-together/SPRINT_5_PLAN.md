@@ -82,7 +82,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
 | 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
-| 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. The bridge reads the flags for routine, as soon as possible and stat. **For "U" or "Urgent" it says that no priority was given, which is wrong** | Read them: `priority`, `authoredOn`, `communication.language`. A flag we do not know is named in the loss notes. Our own messages do not change | An order marked "Urgent", with only a letter or a form attached, arrives as urgent |
+| 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. **Decided 2026-12-26: a date tells how urgent a referral is, never a word** | A flag is passed on as written and is not read as a priority. The time and the language are read. A date that can not be read is quoted, and never reported as "not urgent". `ode-360x-adapter` pull request 38 | Tested with only a letter, only a form, and a coded note |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
 | 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
@@ -217,7 +217,8 @@ It starts when parts A and B are merged. From then on the messages do not change
 |---|---|---|
 | Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
 | Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, now that its SNOMED CT code is inactive? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
-| Dentist | Do you see at once what is asked of you, how urgent it is, and what is risky? | Reason, urgency and lists |
+| Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
+| Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
 | Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
 | Both | Is "no known drug allergies" shown clearly enough, apart from "no known allergies"? | See the decision on [the allergy code](#the-allergy-code-in-uc08) |
 
@@ -239,13 +240,15 @@ Each one says what it is about, what the choices are, and what each choice leads
 
 ### Facts missing from the order
 
-**Decided 2026-12-25: leave the reference messages as they are.**
+**Decided 2026-12-25: leave the orders of the reference messages as they are.**
+
+**Decided 2026-12-26: a referral states a date, never the word "urgent".** Neither the story, 360X nor Clinical Order Workflows supports the word. Urgent or standard belongs to a prior authorization request. The word is taken out of UC08's documents, FHIR data, notes and letters (`ohia-test-data` pull request 132). The orders do not change. February 16, 2027 is our assumption; the nephrologist is asked to confirm it.
 
 This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2) states urgency as a date: "When a referral request has an associated urgency, this date/time field shall reflect the date or time by which the referral shall be performed" (`TQ1-8`). The sender turns words like "urgent" into that date, because they mean different things in different places. Angela Brooks's order has it: February 16, 2027.
 
 | Fact | Where it is |
 |---|---|
-| Urgency | The date in the order. The word "urgent" is in the attached note, letter or form |
+| How soon | The date in the order, and in the letters |
 | Time of the order | Here the same as the time the message was sent |
 | Language | In the attached note, if that is a C-CDA |
 
@@ -257,7 +260,7 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | Priority (`TQ1-9`) | Optional. A flag such as "urgent" may be sent as well as the date, never instead of it. 360X names no codes for it |
 | Time of the order (`ORC-9`), language (`PID-15`) | Optional |
 
-**Not every referral has a coded note.** It can come with only a letter or a scanned form. Then a person can read "urgent" there, and a system can not. The date in the order is the only urgency that a system gets. Three of our five reference requests are like that.
+**Not every referral has a coded note.** It can come with only a letter or a scanned form. A person can read those, and a system can not. The date in the order is then the only timing that a system gets. Three of our five reference requests are like that.
 
 **Known limits.** A system that does not follow 360X can read the empty priority field as routine: that is the default in HL7 v2. ONC's project page says that 360X became final text in August 2024. We build to Rev. 1.2 and have not seen a later version.
 

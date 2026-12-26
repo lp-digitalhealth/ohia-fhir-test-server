@@ -51,7 +51,7 @@ Every pull request and every push to `main` runs the `Build and test` workflow (
 
 ## Data pins
 
-A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `0b8da0b`** (`ohia-test-data` pull requests 118, 121, 124, 126, 128 and 130): the new test NPIs in every set, diagnoses made by a dentist as text with no code, and UC03 as it now stands (one dental visit; the treatment is ordered and approved, not done). `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
+A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `ee433c6`** (`ohia-test-data` pull requests 118, 121, 124, 126, 128, 130 and 132): the UC08 referral with a date to be seen by and no priority word, the new test NPIs in every set, diagnoses made by a dentist as text with no code, and UC03 as it now stands (one dental visit; the treatment is ordered and approved, not done). `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
 
 - **VERIFIED on a real, empty HAPI (2026-12-17, recorded then):** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load; all 40 data Bundles (excluding the g10 charts) at data commit `c3ecef1` load.
 - **Not run:** the HL7 validator on those files; Inferno.

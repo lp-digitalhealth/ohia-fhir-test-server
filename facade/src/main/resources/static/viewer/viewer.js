@@ -756,6 +756,7 @@
       fromPractice: organizationOf(idx, sr.requester) || display(idx, obj(task).requester),
       to: display(idx, arr(sr.performer)[0]),
       priority: str(sr.priority),
+      seenBy: str(obj(sr.occurrencePeriod).end),
       asked: str(sr.authoredOn) || str(obj(task).authoredOn),
       service: concept(sr.code),
       serviceCodes: codings(sr.code).concat(arr(sr.orderDetail).reduce(function (a, d) { return a.concat(codings(d)); }, [])),
@@ -867,7 +868,7 @@
         open.appendChild(top);
         open.appendChild(el('span', o.title, 'work-what'));
         var foot = el('span', null, 'work-foot');
-        foot.appendChild(chip(o.priority, priorityKind(o.priority)));
+        if (o.seen_by) { foot.appendChild(chip('See by ' + day(o.seen_by))); }
         var last = o.last_push && EHR_OUTCOME[o.last_push.outcome];
         foot.appendChild(last ? chip(last[0], last[1]) : chip('Not pushed yet', 'calm'));
         foot.appendChild(el('span', 'To ' + o.refer_to, 'work-from'));
@@ -919,7 +920,6 @@
     head.appendChild(names);
     var strip = el('div', null, 'patient-strip');
     field(strip, 'Order', r.order.id);
-    field(strip, 'Priority', r.order.priority);
     field(strip, 'To be seen by', r.order.seen_by && day(r.order.seen_by));
     head.appendChild(strip);
     host.appendChild(head);
@@ -1248,6 +1248,7 @@
           open.appendChild(el('span', f.service || 'No service named', 'work-what'));
           var foot = el('span', null, 'work-foot');
           if (f.priority) { foot.appendChild(chip(f.priority, priorityKind(f.priority))); }
+          if (f.seenBy) { foot.appendChild(chip('See by ' + day(f.seenBy))); }
           if (f.tooth) { foot.appendChild(chip('Tooth ' + shortTooth(f.tooth))); }
           if (x.route && x.route.kind === 'records') { foot.appendChild(chip('Medical records ahead of the visit', 'good')); }
           foot.appendChild(el('span', f.from || 'Unnamed sender', 'work-from'));
@@ -1526,6 +1527,7 @@
     var lh = el('div', null, 'block-head');
     lh.appendChild(el('h3', 'Referral'));
     if (f.priority) { lh.appendChild(chip(f.priority, priorityKind(f.priority))); }
+    if (f.seenBy) { lh.appendChild(chip('See by ' + day(f.seenBy))); }
     left.appendChild(lh);
     var dl = el('dl', null, 'facts pad');
     dl.appendChild(el('dt', 'Reason (diagnosis)'));
@@ -2553,7 +2555,8 @@
       why.appendChild(line);
     });
     dl.appendChild(why);
-    fact(dl, 'Priority', f.priority);
+    if (f.priority) { fact(dl, 'Priority', f.priority); }
+    if (f.seenBy) { fact(dl, 'To be seen by', day(f.seenBy)); }
     fact(dl, 'Ordered', day(f.asked));
     if (s.appointment) { fact(dl, 'Appointment', clock(s.appointment.start)); }
     fact(dl, 'Referral ID', str(obj(arr(s.sr.identifier)[0]).value));
@@ -3753,7 +3756,8 @@
     var f = p.f;
     host.appendChild(recordHeader(idx, f, function (strip) {
       field(strip, 'Referral for', f.service);
-      field(strip, 'Priority', f.priority);
+      if (f.priority) { field(strip, 'Priority', f.priority); }
+      if (f.seenBy) { field(strip, 'To be seen by', day(f.seenBy)); }
       field(strip, 'Tooth', f.tooth ? shortTooth(f.tooth) : '');
       field(strip, 'Use case', useCaseLabel(useCase));
     }));
