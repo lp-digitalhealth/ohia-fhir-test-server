@@ -60,7 +60,9 @@ public class EhrRecords {
     }
 
     private JsonNode list(JdbcTemplate db, String table, String patient) {
-        return json(db.queryForObject("SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.position, t.id), '[]')::text FROM ehr." + table
+        // A drug comes with whoever prescribed it, if the record names one.
+        String row = table.equals("medication") ? "to_jsonb(t) || jsonb_build_object('prescriber', (SELECT to_jsonb(c) FROM ehr.clinician c WHERE c.id = t.prescriber_id))" : "to_jsonb(t)";
+        return json(db.queryForObject("SELECT coalesce(jsonb_agg(" + row + " ORDER BY t.position, t.id), '[]')::text FROM ehr." + table
                 + " t WHERE t.patient_id = ?", String.class, patient));
     }
 

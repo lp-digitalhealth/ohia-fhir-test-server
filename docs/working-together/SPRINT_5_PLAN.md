@@ -1,10 +1,10 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). Nothing in it has started. It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 4 are done (2026-12-26). Next: slice 5.** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
 
 **What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
-**Goal:** first clear the technical debt, then show an outside team how to use the bridge, then ask the clinical experts to judge a finished product. No new features.
+**Goal:** first clear the technical debt, then show an outside team how to use the bridge. No new features.
 
 Sizes: **S** is one small pull request, **M** is one larger one, **L** is several.
 
@@ -19,11 +19,10 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | | 5. The guide (`ode-ig`) | The guide asks for what our own data now does | M |
 | **B. Ready for others** | 6. Onboarding guide for the bridge | A team can install and own the bridge with the guide alone | M |
 | | 8. UC07's documents (runs beside slices 2 to 5, once slice 1 is merged) | UC07 reads and tests like UC01, UC05 and UC08 | M |
-| **C. The experts** | 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
 
-**Why this order.** The experts' time is the hardest to get, so they see the work once, when it is finished. Slices 1 to 5 are done first. Slice 6 then tells an outside team how to use it. The content that goes to the experts does not change while they read it.
+**Why this order.** Slices 1 to 5 are done first. Slice 6 then tells an outside team how to use the result.
 
-**The experts are not on the critical path (owner, 2026-12-26).** They review the finished work at the end. No slice waits for them, and the sprint can close without them. Until both have said yes, the content is labelled "not clinically reviewed". If they find something large, it is found late: their corrections are then work of their own.
+**The clinical review is slice 7 of [sprint 6](SPRINT_6_PLAN.md#slice-7-clinical-review) (owner, 2026-12-26).** Nothing in this sprint waits for it. Until both experts have said yes, the content is labelled "not clinically reviewed".
 
 ---
 
@@ -125,17 +124,19 @@ No mandatory US Core element is missing today. This slice carries more as data.
 
 | # | Resource | Missing today | Work |
 |---|---|---|---|
-| 4.1 | Patient | Race, ethnicity, birth sex | See the decision on [race, ethnicity and birth sex](#race-ethnicity-and-birth-sex) |
-| 4.2 | Condition | The practice's tables have no status or end date, so all go out as active | Add the columns. The bridge already reads them |
-| 4.3 | MedicationRequest | Status, dose, date, prescriber | Same. The person who wrote the list is not proven to be the prescriber, and must not be shown as such |
-| 4.4 | AllergyIntolerance | Substance code, reaction, status | Same |
-| 4.5 | Coverage | Group number; the insured person if not the patient; plan name twice | Same |
-| 4.6 | Encounter | Class, type, end, reason, visit number | Same |
+| 4.1 | Patient | Race, ethnicity, birth sex | **Done:** columns, and US Core's own extensions, only when sent. Angela was asked and declined, so that is what arrives |
+| 4.2 | Condition | The practice's tables have no status or end date, so all go out as active | **Done:** both columns |
+| 4.3 | MedicationRequest | Status, dose, date, prescriber | **Done:** all four. A prescriber is named only if the record names one. Who wrote the list is never shown as the prescriber |
+| 4.4 | AllergyIntolerance | Substance code, reaction, status | **Done:** all three |
+| 4.5 | Coverage | Group number; the insured person if not the patient; plan name twice | **Done:** a number is the value and a name is the name. If only a name is sent, it is in both, because FHIR wants a value |
+| 4.6 | Encounter | Class, type, end, reason, visit number | Later: add the columns |
 | 4.7 | ServiceRequest | Claims only the ODE profile, has no date for the service in UC08, and only a general referral code goes out | Add the date. Claim US Core as well if the validator agrees. No CDT codes |
-| 4.8 | Practitioner, Organization | Clinician's phone; the practice's own NPI | Add. The registry already has the practice's number |
-| 4.9 | Referrals in UC01 and UC04a | They say "urgent" beside a date | Take the word out of the data and the documents and keep the date, as in UC08. UC01's radiation order is not a referral and stays |
+| 4.8 | Practitioner, Organization | Clinician's phone; the practice's own NPI | **Done:** both |
+| 4.9 | Referrals in UC01 and UC04a | They say "urgent" beside a date | **Done:** the word is out of the data and the documents, and the date stays, as in UC08. The tester's copy too. UC01's radiation order is not a referral and stays |
 
 How many of these to do is [a decision](#how-much-of-the-us-core-slice-to-do). **Done when** a value in every new column arrives in the FHIR file, an empty column adds nothing, and HL7's validator shows 0 errors.
+
+**Checked 2026-12-26:** `facade/e2e/ehr_full_record.sql` fills every column of an invented record, and `ehr_full_record.py` looks for each value in the bridge's FHIR file. This runs in the build. HL7's validator shows 0 errors on that file. It is run by hand, not in the build.
 
 ## Slice 5. The guide (`ode-ig`)
 
@@ -203,32 +204,6 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request. UC01 also gets `D0230` for its second periapical film | Each exam has its code |
 
 No new CDT codes without the owner's word.
-
----
-
-# Part C. The experts
-
-## Slice 7. Clinical review
-
-It starts when parts A and B are merged. Nothing in the sprint waits for it. While the experts read, the messages do not change.
-
-| # | Work | Done when |
-|---|---|---|
-| 7.1 | When the work is finished, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
-| 7.2 | Prepare one package for each: the letter as a person reads it, the lists, and the FHIR result side by side, with the questions below. No FHIR knowledge needed | The owner has read it first |
-| 7.3 | Two or three de-identified referral notes from real systems, converted, and compared line by line with their notes | Each fact that is lost or wrong becomes a test and is fixed |
-| 7.4 | Build in their corrections, and show them the result | Both say yes. Only then may the content be called clinically reviewed |
-
-**Questions for the experts**
-
-| For | Question | What we do today |
-|---|---|---|
-| Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
-| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, with SNOMED's replacement code beside it, *Chronic kidney disease stage 5*? | See the decision on [the inactive kidney code](#the-inactive-kidney-code) |
-| Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
-| Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
-| Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
-| Both | Is "no known drug allergies" shown clearly enough, apart from "no known allergies"? | See the decision on [the allergy code](#the-allergy-code-in-uc08) |
 
 ---
 
@@ -369,6 +344,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | US Core: patient, problems, medications, allergies, coverage and provider in this sprint | 2026-12-26 |
 | **All referrals work the same: a date, never the word "urgent".** UC01 and UC04a follow UC08. UC01's radiation order is not a referral and stays | 2026-12-26 |
 | The experts are not on the critical path | 2026-12-26 |
+| The clinical review moves to sprint 6, as its slice 7 | 2026-12-26 |
 | The Connectathon date is the owner's to manage | 2026-12-26 |
 | UC01: the second periapical film is `D0230`. UC05: the place of service stays "office" | 2026-12-26 |
 | March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
@@ -402,4 +378,4 @@ These were known before the audit and are not findings. They stay on their own l
 2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
 3. Every command in the onboarding guide was run as written, and a referral went through the bridge that way.
 
-The clinical review comes after that. Until both experts have said yes, the content may not be called clinically reviewed.
+The clinical review is in sprint 6. Until both experts have said yes, the content may not be called clinically reviewed.

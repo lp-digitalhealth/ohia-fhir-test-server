@@ -41,3 +41,10 @@ cp "$WORK/ode/REF-2027-008.json" "$WORK/pushed.json"
 curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
   --data-binary "@$HERE/../src/test/resources/uc08-kidney/01-request-coded/package.zip" http://127.0.0.1:8092/360x/inbound
 python3 "$HERE/ehr_compare.py" "$WORK/pushed.json" "$WORK/ode/REF-2027-008.json"
+
+# Then a value in every column that the story leaves empty: each must be in the bridge's file (US Core).
+psql -q -v ON_ERROR_STOP=1 -f "$HERE/ehr_full_record.sql"
+curl -fsS -o "$WORK/push2.json" -X POST -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' -d '{}' "$FACADE/ode/ehr/referrals/REF-2027-008/push"
+python3 -c 'import json,sys; m = json.load(open(sys.argv[1])); sys.exit(0 if m["outcome"] == "delivered" else "FAIL the full record was not delivered: " + str(m)[:2000])' "$WORK/push2.json"
+cp "$WORK/ode/REF-2027-008.json" "$WORK/full.json"
+python3 "$HERE/ehr_full_record.py" "$WORK/full.json"

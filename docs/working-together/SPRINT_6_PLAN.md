@@ -31,6 +31,7 @@ So .NET needs its 360X part **replaced**, and Java needs it **written**. Both ar
 | 4. Packages | Install with one command in each language | M |
 | 5. Handing over | A team knows what is theirs | M |
 | 6. Independent check | Someone who wrote none of it tries to break all three | M |
+| 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
 
 ### Slice 1. One test kit for all languages
 
@@ -89,6 +90,28 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 ### Slice 6. Independent check
 
 Someone who wrote none of the code tries notes and messages that are not in the kit, on all three. **A difference between the languages counts as a fault**, and becomes a case in the kit.
+
+### Slice 7. Clinical review
+
+Moved here from sprint 5 by the owner on 2026-12-26. It comes last. No other slice waits for it. While the experts read, the messages do not change.
+
+| # | Work | Done when |
+|---|---|---|
+| 7.1 | When the work is finished, the owner invites a nephrologist and a dentist and agrees a date | Two names and a date |
+| 7.2 | Prepare one package for each: the letter as a person reads it, the lists, and the FHIR result side by side, with the questions below. No FHIR knowledge needed | The owner has read it first |
+| 7.3 | Two or three de-identified referral notes from real systems, converted, and compared line by line with their notes | Each fact that is lost or wrong becomes a test and is fixed |
+| 7.4 | Build in their corrections, and show them the result | Both say yes. Only then may the content be called clinically reviewed |
+
+**Questions for the experts**
+
+| For | Question | What we do today |
+|---|---|---|
+| Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
+| Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, with SNOMED's replacement code beside it, *Chronic kidney disease stage 5*? | See the decision on [the inactive kidney code](SPRINT_5_PLAN.md#the-inactive-kidney-code) |
+| Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
+| Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
+| Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
+| Both | Is "no known drug allergies" shown clearly enough, apart from "no known allergies"? | See the decision on [the allergy code](SPRINT_5_PLAN.md#the-allergy-code-in-uc08) |
 
 ---
 

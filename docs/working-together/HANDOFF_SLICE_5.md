@@ -1,18 +1,18 @@
-# Start here: sprint 5 after slice 3
+# Start here: sprint 5 after slice 4
 
-**Written 2026-12-26.** For a new chat. Slices 1 to 3 are done; the next one is slice 4. The plan is [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). It holds every decision of the owner. This page holds what the plan does not.
+**Written 2026-12-26.** For a new chat. Slices 1 to 4 are done. The next one is slice 5, the guide (`ode-ig`). The plan is [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). It holds every decision of the owner. This page holds what the plan does not.
 
-**Look first:** `ohia-fhir-test-server` pull request 181 (the server's side of slice 3) must be merged. If it is, nothing of slice 3 is open. The only pull request on hold is `ohia-test-data` 120.
+**Look first:** the server's pull request for slice 4 ("US Core") must be merged. If it is, nothing of slice 4 is open. The only pull request on hold is `ohia-test-data` 120.
 
 ## The order from here
 
 | Slice | What | Notes |
 |---|---|---|
-| **4** | US Core: patient, problems, medications, allergies, provider, coverage (4.1 to 4.5, 4.8), and "urgent" out of the referrals of UC01 and UC04a (4.9) | Visits (4.6) and the order (4.7) are later. The bridge already reads race, ethnicity and birth sex. The practice's tables do not have them |
-| 5 | The guide (`ode-ig`) | Every decision is made, but see "Still open" |
+| **5** | The guide (`ode-ig`) | Every decision is made, but see "Still open" |
 | 6 | Onboarding guide for the bridge | No trial by an outside team |
 | 8 | UC07's documents | Take out "sensitivity to cold". Add the exam code: show it to the owner in the pull request first |
-| 7 | Clinical experts | At the very end. The sprint can close without them |
+
+Sprint 6 follows. The clinical review is now its slice 7. The live server is updated after it.
 
 ## The owner's rules
 
@@ -63,7 +63,11 @@
 
 ## Things that cost time to find out
 
-- All data pins of the server are `a24abe4`. The bridge's own build still pins `84ce0df`; move it with the next bridge change.
+- The server and the bridge's own build pin the same commit of `ohia-test-data`.
+- The tester (`ohia-facade-tester`) holds copies of the referrals of UC03 and UC04a. Copy them again when the published ones change. It has no check for UC08 or the bridge, and none is planned.
+- A new column in the practice's records needs: the test data's record files, a file `V<n>__….sql`, the message builder, and a line in `facade/e2e/ehr_full_record.sql` and `.py`.
+- `IN1-17` says who the insured person is to the patient. Our column `coverage.relationship` says it the other way round, as FHIR does.
+- Never run here: the Docker containers. Never tried: a real 360X partner.
 - Bridge branches off `main` conflict in `CHANGELOG.md` only: each adds an entry at the top. Merge one branch into the next, and GitHub checks them all at the same time.
 - The bridge's check `fhir-output` can fail because HL7's terminology server does not answer. Run it again.
 - An independent review found serious faults in each round of slice 3, also in the fixes. Plan for a second look.
