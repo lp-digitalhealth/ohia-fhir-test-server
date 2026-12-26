@@ -56,7 +56,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 |---|---|---|---|
 | 3.1 | Referrals are held in memory. After a restart the bridge does not know them | **Done** (bridge pull requests 31 and 34): a small record of each referral, and an audit log | A cancellation that arrives after a restart finds its referral |
 | 3.2 | Nothing on the server's page stops a person from pushing the same order twice | **Built** (server pull request 181): the page asks before it pushes an order that the bridge received, or may have received | A second push needs a second yes |
-| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | **Built** (bridge pull request 45): every C-CDA about the same patient is read, and each fact says which note it is from. Nothing is merged. If two notes do not agree, a person is told. A letter or a form beside them stays attached | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
+| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | **Built** (bridge pull request 45): every C-CDA about the same patient is read, and each fact says which note it is from. Only what two notes say in exactly the same way is joined. An older note is named as older, and keeps its own medication list. If two notes do not agree, a person is told. A letter or a form beside them stays attached | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
@@ -64,7 +64,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Built** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. They are repaired in [sprint 6](SPRINT_6_PLAN.md) | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
-| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Built** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person | Each fault becomes a test |
+| 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Built** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person. The review of slice 3 found the same kind of fault in the answers to the doctor, see 3.21 | Each fault becomes a test |
 
 ### Does the bridge follow HL7's mapping guides?
 
@@ -88,6 +88,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 | 3.18 | Nobody can see where we follow the guides and where not | **Built** (bridge pull request 45): `spec/mapping/v2-to-fhir.md` in the bridge, with a test for each row |
 | 3.19 | If the FHIR server fails after a cancellation is confirmed, the referral stays open there (bridge issue 32) | **Built** (bridge pull request 46): the same answer can be given again. No second message is sent |
 | 3.20 | "Priority: urgent" in a note became a FHIR priority | **Built** (bridge pull request 45): text only, as in the order. A date tells how urgent a referral is |
+| 3.21 | **Found in the review of slice 3:** in the answer to the doctor, a procedure that was not done read as done, and most kinds of results were left out without a word | **Built** (bridge pull request 49): every result is one line with its status. What cannot be sent is told. An answer about another patient is refused |
 
 **Where we differ on purpose.** Each needs a line in that table:
 
