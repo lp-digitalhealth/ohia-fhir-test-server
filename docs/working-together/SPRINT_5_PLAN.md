@@ -56,7 +56,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 |---|---|---|---|
 | 3.1 | Referrals are held in memory. After a restart the bridge does not know them | **Done** (bridge pull requests 31 and 34): a small record of each referral, and an audit log | A cancellation that arrives after a restart finds its referral |
 | 3.2 | Nothing on the server's page stops a person from pushing the same order twice | The page asks before it pushes an order that was already received | A second push needs a second yes |
-| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | Read them all, if they are about the same patient. Say from which document each fact came | Two notes in one package: no fact is lost, none appears twice |
+| 3.3 | Only the first C-CDA in a package is read. Others are attached and reported | Read them all, if they are about the same patient. Say from which document each fact came. A letter or a form beside them stays attached, for a person to read | Two notes in one package: no fact is lost, none appears twice. Also tested with only a letter, only a form, and a form beside a note |
 | 3.4 | The insured person's name is lost, without a note, if it is not the patient | Carry it, or say that it was left out | Test with a spouse's insurance |
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
@@ -82,7 +82,7 @@ The first rows were clinical, so the owner had them fixed on 2026-12-24, before 
 | 3.12 | An allergy that the note marks as inactive was shown as active | **Done** (bridge pull request 27), with other wrong readings that a review found: a drug on hold, a record marked as a mistake, a priority taken for a diagnosis |
 | 3.13 | Severity, criticality, instructions and the reason for a drug were dropped, and nothing said so | **Done** (bridge pull request 27). What is still not read in an entry is named in the notes |
 | 3.14 | Who recorded an entry, and the entry's own number, were dropped | **Done** (bridge pull request 27). Left: race and ethnicity as the guide says, if the owner agrees |
-| 3.15 | Time of the order and language (3.6) each have a place in the v2 guide: `authoredOn`, `communication.language` | Read them when another sender's order has them. Our own messages do not change |
+| 3.15 | An order from another sender can carry a priority flag, the time of the order and the language. 360X allows all three. The bridge reads the flags for routine, as soon as possible and stat. **For "U" or "Urgent" it says that no priority was given, which is wrong** | Read them: `priority`, `authoredOn`, `communication.language`. A flag we do not know is named in the loss notes. Our own messages do not change | An order marked "Urgent", with only a letter or a form attached, arrives as urgent |
 | 3.16 | The v2 guide turns diagnoses and allergies in the order (`DG1`, `AL1`) into data. We carry them as text | **Differ on purpose.** 360X's field guide forbids both segments in a referral: these facts belong in the attached note. If a sender puts them in the order all the same, they stay text, and the loss notes say so | A line in the table of 3.18 |
 | 3.17 | The day to be seen by (`TQ1-8`) goes to another element than the guide names | Compare, then follow the guide or write down why not |
 | 3.18 | Nobody can see where we follow the guides and where not | One table in `spec/mapping/`, a row for each field: what the guide says, what we do, and why if it differs. A test for each row |
@@ -245,9 +245,9 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 
 | Fact | Where it is |
 |---|---|
-| Urgency | The date in the order. The word "urgent" is in the attached note |
+| Urgency | The date in the order. The word "urgent" is in the attached note, letter or form |
 | Time of the order | Here the same as the time the message was sent |
-| Language | In the attached note |
+| Language | In the attached note, if that is a C-CDA |
 
 **Checked in 360X's own documents on 2026-12-26:** the supplement (Rev. 1.2, Table 3.55.4-4) and the HL7 v2 field guide that it links to (*HL7 V2 message Payload Definition*, February 2022).
 
@@ -256,6 +256,8 @@ This plan said that the order carries no urgency. That was wrong. 360X (Rev. 1.2
 | Date to be seen by (`TQ1-8`) | Required when the referral is urgent. Without urgency, the whole segment should be left out |
 | Priority (`TQ1-9`) | Optional. A flag such as "urgent" may be sent as well as the date, never instead of it. 360X names no codes for it |
 | Time of the order (`ORC-9`), language (`PID-15`) | Optional |
+
+**Not every referral has a coded note.** It can come with only a letter or a scanned form. Then a person can read "urgent" there, and a system can not. The date in the order is the only urgency that a system gets. Three of our five reference requests are like that.
 
 **Known limits.** A system that does not follow 360X can read the empty priority field as routine: that is the default in HL7 v2. ONC's project page says that 360X became final text in August 2024. We build to Rev. 1.2 and have not seen a later version.
 
