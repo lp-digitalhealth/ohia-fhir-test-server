@@ -149,7 +149,8 @@ class EhrSeedTest {
                 {"coverage", "relationship", "Child"}, {"problem", "ended", "2026-13-99", "status", "resolved"}, {"problem", "ended", "2026-11-05", "status", null},
                 {"problem", "onset", "2026-12", "ended", "2026-11-05", "status", "resolved"}, {"medication", "started", "2026-02-01", "ended", "2026-01-01"},
                 {"medication", "dose", "NaN"}, {"medication", "dose", "1", "dose_unit", "tablet(s) daily"}, {"allergy", "status", "resolved"},
-                {"patient", "race", "White"}, {"patient", "race_code", "2106-3"},
+                {"patient", "race", "White"}, {"patient", "race_code", "2106-3"}, {"patient", "race_code", "2106-3", "race", ""},
+                {"problem", "ended", "2025-02-30", "status", "resolved"},
                 {"patient", "race_code", "white"}, {"patient", "ethnicity_code", "2106-3"}, {"patient", "birth_sex", "female"},
                 {"coverage", "insured_family_name", "Allen"},           // the patient is the insured person
                 {"problem", "ended", "2026-11-05"},                     // and still active
@@ -163,6 +164,16 @@ class EhrSeedTest {
             });
             assertEquals(422, seed().andReturn().getResponse().getStatus(), String.join(" ", java.util.Arrays.toString(c)));
         }
+    }
+
+    @Test
+    void whatIsUnusualButTrueIsAccepted() throws Exception {
+        change("medication.json", rows -> ((ObjectNode) rows.get(0)).put("dose", 2400000).put("dose_unit", "[IU]"));     // penicillin G benzathine
+        change("problem.json", rows -> {
+            ((ObjectNode) rows.get(0)).put("onset", "2024-02").put("ended", "2024").put("status", "resolved");
+            ((ObjectNode) rows.get(1)).put("onset", "2024").put("ended", "2024-02-29").put("status", "resolved");
+        });
+        seed().andExpect(status().isOk());
     }
 
     @Test

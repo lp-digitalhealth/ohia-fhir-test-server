@@ -13,7 +13,7 @@ const { FACADE, API_TOKEN } = process.env;
   await p.fill('#token', API_TOKEN); await p.click('#load');
   await p.click('#role-ehr');
   await p.click('#ehr-load');
-  await p.waitForSelector('#ehr-list .work-row');
+  await p.waitForSelector('#ehr-list .work-row', { timeout: 90000 });     // the server fetches the records from GitHub
   ok('the records load from the page, and the worklist shows the order as not pushed', (await p.locator('#ehr-list').innerText()).includes('Angela Brooks') && (await p.locator('#ehr-list').innerText()).toLowerCase().includes('not pushed yet'));
   await p.click('#ehr-list .work-row');
   await p.waitForSelector('#ehr-push');

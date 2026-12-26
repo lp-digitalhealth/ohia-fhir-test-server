@@ -13,8 +13,8 @@ ALTER TABLE ehr.patient
     ADD COLUMN ethnicity text,
     ADD COLUMN birth_sex text CHECK (birth_sex IN ('F', 'M', 'UNK')),
     -- A category has its words; "asked" and "not known" have none.
-    ADD CHECK ((race IS NULL) = (coalesce(race_code, 'UNK') IN ('ASKU', 'UNK'))),
-    ADD CHECK ((ethnicity IS NULL) = (coalesce(ethnicity_code, 'UNK') IN ('ASKU', 'UNK')));
+    ADD CHECK ((coalesce(race, '') = '') = (coalesce(race_code, 'UNK') IN ('ASKU', 'UNK'))),
+    ADD CHECK ((coalesce(ethnicity, '') = '') = (coalesce(ethnicity_code, 'UNK') IN ('ASKU', 'UNK')));
 
 COMMENT ON COLUMN ehr.coverage.relationship IS 'who the patient is to the insured person: self, spouse or child';
 ALTER TABLE ehr.coverage
@@ -31,12 +31,13 @@ ALTER TABLE ehr.problem
     ADD COLUMN status text CHECK (status IN ('active', 'inactive', 'resolved')),
     ADD COLUMN ended text CHECK (ended ~ '^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$'),
     ADD CHECK (ended IS NULL OR status IS NOT DISTINCT FROM 'resolved'),
+    ADD CHECK (length(ended) < 10 OR make_date(left(ended, 4)::int, substr(ended, 6, 2)::int, substr(ended, 9, 2)::int) IS NOT NULL),   -- a real day
     -- Compared as exactly as both are known.
     ADD CHECK (left(ended, length(onset)) >= left(onset, length(ended)));
 
 ALTER TABLE ehr.medication
     ADD COLUMN status text CHECK (status IN ('active', 'on-hold', 'stopped', 'completed')),
-    ADD COLUMN dose numeric CHECK (dose > 0 AND dose < 1000000),         -- for one time
+    ADD COLUMN dose numeric CHECK (dose > 0 AND dose < 'Infinity'),         -- for one time
     ADD COLUMN dose_unit text CHECK (dose_unit !~ '\s'),                        -- UCUM; empty for a count, such as one tablet
     ADD COLUMN directions text,
     ADD COLUMN started date,
@@ -55,7 +56,7 @@ ALTER TABLE ehr.allergy
     ADD COLUMN reaction_snomed text,
     ADD COLUMN reaction_snomed_name text,
     ADD COLUMN status text CHECK (status IN ('active', 'inactive', 'resolved')),
-    ADD CHECK (num_nonnulls(code, code_system, code_name) IN (0, 3)),
+    ADD CHECK (num_nonnulls(code, code_system, code_name) IN (0, 3) AND code <> '' IS NOT FALSE AND code_name <> '' IS NOT FALSE),
     ADD CHECK (reaction IS NOT NULL OR reaction_snomed IS NULL),
     ADD CHECK (NOT none_known OR num_nonnulls(code, reaction) = 0),
     ADD CHECK (NOT none_known OR coalesce(status, 'active') = 'active');
