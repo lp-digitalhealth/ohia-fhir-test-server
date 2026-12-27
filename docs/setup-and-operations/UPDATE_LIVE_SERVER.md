@@ -65,7 +65,7 @@ The new release reads new data, so load all of it again.
 ./load_data.sh
 ```
 
-Eight lines should say `PASS`, or seven and one `SKIP` if `EHR_DB_PASSWORD` is not set in `.env` (the medical practice's records are then off). A line that says `FAIL` gives the reason. The data comes from the public `ohia-test-data` repository, at the one version this release was tested with.
+Ten lines should say `PASS`, or nine and one `SKIP` if `EHR_DB_PASSWORD` is not set in `.env` (the medical practice's records are then off). A line that says `FAIL` gives the reason. The data comes from the public `ohia-test-data` repository, at the one version this release was tested with.
 
 Receipts stored before this update keep the old addresses. They are not converted.
 
@@ -123,8 +123,10 @@ To go back to the version you had:
 cd ~/ohia-fhir-test-server
 git checkout "$(cat ~/ohia-previous-version.txt)"
 cd deploy
-docker compose build facade && docker compose up -d && docker compose up -d --force-recreate caddy
+docker compose build facade bridge && docker compose up -d && docker compose up -d --force-recreate caddy
 ```
+
+If it says that there is no service `bridge`, the old version has none: run the last line again without the word `bridge`.
 
 Then load the data again. An older version may not have `load_data.sh`; if so, use the page's **Load** buttons.
 
@@ -138,7 +140,7 @@ set -a; . ./.env; set +a
 ./load_data.sh latest
 ```
 
-The seven `PASS` lines are the main check: the server refuses a set whose files are missing, malformed or fail their digests. Then run step 5 and open the page to see that the screens still look right. The tester's `patient-access` case reads the data you loaded; the other cases mostly send the tester's own samples.
+The `PASS` lines are the main check: the server refuses a set whose files are missing, malformed or fail their digests. Then run step 5 and open the page to see that the screens still look right. The tester's `patient-access` case reads the data you loaded; the other cases mostly send the tester's own samples.
 
 If something fails, keep the output: the data and the server no longer agree.
 

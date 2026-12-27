@@ -2,7 +2,7 @@
 
 The charts of Joe Castle and Sarah Okonkwo are two FHIR transaction Bundles in the data repository (`g10-patient-api`). Each Bundle is a set of `PUT` entries with fixed ids, so loading is a single `POST` of the Bundle to the HAPI base, and loading it again changes nothing. This is separate from `/patient-data/fhir`, which the facade serves from its own stored copy; load HAPI only if you also want the charts in the general `/fhir` server.
 
-**Tested:** both Bundles, as of the earlier commit `c3ecef1`, were posted to an empty HAPI FHIR server (latest image, R4, no validation) and created 67 and 51 resources. Not tested against the VM's own HAPI (its image and settings may differ).
+**Tested:** both Bundles, as of the earlier commit `c3ecef1`, were posted to an empty HAPI FHIR server (latest image, R4, no validation) and created 67 and 51 resources. Sarah's chart has since gained the record of her dental exam, so it now creates 52. That newer Bundle was not posted to a HAPI server; the build loads it into the facade's own copy. Not tested against the VM's own HAPI (its image and settings may differ).
 
 ## Before you start
 
@@ -19,11 +19,11 @@ export OHIA_TOKEN="the-shared-token"
 ## 1. Download the two Bundles (pinned commit)
 
 ```bash
-curl -fsSL -o joe-castle-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/e7b7764e0f9f5225fd99b9db8aa6dbeac033935d/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/joe-castle/joe-castle-bundle.json
+curl -fsSL -o joe-castle-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/abdc2b08db23505999fd0cc3b5e307939dd623bf/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/joe-castle/joe-castle-bundle.json
 ```
 
 ```bash
-curl -fsSL -o sarah-okonkwo-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/e7b7764e0f9f5225fd99b9db8aa6dbeac033935d/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/sarah-okonkwo/sarah-okonkwo-bundle.json
+curl -fsSL -o sarah-okonkwo-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/abdc2b08db23505999fd0cc3b5e307939dd623bf/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/sarah-okonkwo/sarah-okonkwo-bundle.json
 ```
 
 ## 2. Post each Bundle to HAPI

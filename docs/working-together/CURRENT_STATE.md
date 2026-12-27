@@ -1,6 +1,6 @@
 # Current state
 
-What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-24.**
+What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-27.**
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
@@ -8,7 +8,7 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 
 **What is live on the VM:** the build of pull request 138. The owner updated it on 2026-12-23 and reported that five tester cases passed on it: `baseline`, `patient-access`, `payer-notice`, `hie-referral` and `closing-loop`. `arex-callback` was not run. Statements further down that something was "not deployed" or not checked "on the VM" date from before this update.
 
-**Merged to `main`, not deployed:** the data pins on newer test data (2026-12-23), and all of sprint 4: the practice's database, the push to the bridge, and a repair of the token check (pull requests 151 and 153, 2026-12-24). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
+**Merged to `main`, not deployed:** the data pins on newer test data, all of sprint 4 (the practice's database, the push to the bridge, and a repair of the token check: pull requests 151 and 153, 2026-12-24), and sprint 5's changes: the US Core columns in the practice's records, the question before a second push, and a newer bridge that keeps its record of each referral on disk. The live server is updated once, after sprint 6 ([sprint 7](SPRINT_7_PLAN.md)). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 **VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
 
@@ -19,17 +19,16 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 
 **Sample images (2026-12-02, owner decision):** the UC07 radiographs are now real, de-identified radiographs from the DenPAR dataset (CC BY 4.0), watermarked "SAMPLE" (`ohia-test-data` pull request 54, merged as commit `483377a`). The server's pins have since moved on (see "Data pins"); the images are unchanged. **OPEN:** the dataset article's ethics and consent statement was not read; the "bitewing" is a periapical standing in (the only bitewing dataset found is non-commercial); the UC04a photos are still 8 by 8 placeholders.
 
-**Owner decisions since 2026-11-30, in one place:** D1110 stays on Joe's recall visits. UC07 sends the guardian no notifications. Joe has asthma (fluticasone, montelukast, albuterol rescue inhaler), carried on the referral. Eligibility in UC07 interaction 3 is kept as FHIR records with synthetic amounts and limits. BeneCare and Gainwell are separate parties: BeneCare assigns, Gainwell approves. De-identified, openly licensed research radiographs marked "SAMPLE" may be used. Dentists do not assign diagnosis codes (2026-12-17; recorded in the data repository's `CLAUDE.md`, conversion of the older files is `ohia-test-data` issue 61).
+**Owner decisions since 2026-11-30, in one place:** D1110 stays on Joe's recall visits. UC07 sends the guardian no notifications. Joe has asthma (fluticasone, montelukast, albuterol rescue inhaler), carried on the referral. Eligibility in UC07 interaction 3 is kept as FHIR records with synthetic amounts and limits. BeneCare and Gainwell are separate parties: BeneCare assigns, Gainwell approves. De-identified, openly licensed research radiographs marked "SAMPLE" may be used. Dentists do not assign diagnosis codes (2026-12-17; recorded in the data repository's `CLAUDE.md`; the data follows it since 2026-12-26). The bridge is Python only (2026-12-26).
 
 **Waiting on the owner:**
-- Update the VM to the newest build ([`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md)).
 - Confirm what "BeneCare does the assignment" means: assigning the request to Gainwell (built) or assigning the member to a dentist (not built).
 - Review the Story screen's "Without the exchange" column, written by the assistant.
 - UC03: where each summary's recipient should be recorded in the data; whether Connie should send each recipient only its own summary; where the two doctors' views should live.
 - Whether the periapical stand-in is acceptable as the bitewing, and whether to source UC04a photos the same way.
 - Someone at OHIA to read the DenPAR article's ethics statement.
 
-**UC08 as a 360X exchange (sprint 4, issue 152; 2026-12-24):** a kidney practice without FHIR has its own records in PostgreSQL (schema `ehr`), and a workspace on the page that builds its referral as a 360X package and pushes it to the bridge (`ode-360x-adapter`), which now runs beside this server and writes an ODE FHIR file. **VERIFIED** in the build: `facade/e2e/ehr_e2e.sh` with a real PostgreSQL 16, the real bridge and a browser; the file equals the one made from the reference package, apart from ids and the time of conversion. **UNVERIFIED:** the live VM, and a push over a public `https` address. Quality: [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md); what it left open: [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). The bridge's own build runs the HL7 validator on its files. Open: neither a nephrologist nor a dentist has reviewed the clinical content. **Not in this sprint:** the dentist's answer coming back to this server, and Direct secure email.
+**UC08 as a 360X exchange (sprint 4, issue 152; 2026-12-24):** a kidney practice without FHIR has its own records in PostgreSQL (schema `ehr`), and a workspace on the page that builds its referral as a 360X package and pushes it to the bridge (`ode-360x-adapter`), which now runs beside this server and writes an ODE FHIR file. **VERIFIED** in the build: `facade/e2e/ehr_e2e.sh` with a real PostgreSQL 16, the real bridge and a browser; the file equals the one made from the reference package, apart from ids and the time of conversion. **UNVERIFIED:** the live VM, and a push over a public `https` address. Quality: [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md); what it left open: [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md), done except for UC07's documents. The bridge's own build runs the HL7 validator on the referrals it writes, and tests it against a real HAPI server. Open: neither a nephrologist nor a dentist has reviewed the clinical content (sprint 6). **Not in this sprint:** the dentist's answer coming back to this server, and Direct secure email.
 
 **Not built:** the tester sending UC03 records and summaries; later UC04a interactions as live exchanges; a stand-in plan for Aetna; separate signing identities per seat; profile validation (all checks are structural); SMART sign-in (deferred to January 2027); any action on the screens (they are read-only). Also not built: SMART App Launch for the patient-data base, `Patient/$everything`, bulk export. For UC08 only the referral request is built.
 
@@ -47,14 +46,15 @@ Every pull request and every push to `main` runs the `Build and test` workflow (
 - **BUILT:** `/patient-data/fhir`, a read-only US Core 6.1.0 base serving two synthetic charts (Joe Castle, Sarah Okonkwo) from `g10-patient-api` in the data repository (pinned commit). 25 resource types, the (g)(10) search parameters, `_include` for medication, `_revinclude` of Provenance, paging with `next`. Loaded by `POST /ode/admin/seed-patient-data`. Caller documentation: [`API_REFERENCE.md`, section 7a](../using-the-reference-server/API_REFERENCE.md).
 - **VERIFIED in the build (run of 2026-12-17 on `main`):** the Caddy routes for this base (in `deploy/check_routes.sh`), the seed from the pinned commit on GitHub, and four searches against the loaded charts.
 - **NOT built:** SMART App Launch / OAuth (the shared test token is used), `$everything`, bulk export, write.
-- **NOT verified:** anything on the VM; no Inferno (g)(10) run; the data was checked with the HL7 validator against US Core 6.1.0 (Joe 0 errors, Sarah 2 from existing source data), not the served resources.
+- **NOT verified:** anything on the VM; no Inferno (g)(10) run; HL7's validator checks the data in the data repository's build (0 errors), not the served resources.
 
 ## Data pins
 
-A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `e3014eb`** (`ohia-test-data` pull requests 118, 121, 124, 126, 128, 130, 132, 134, 136, 138 and 140): the kidney disease of UC08 with SNOMED's current code, the referrals of UC01, UC04a and UC08 with a date to be seen by and no priority word, UC08's practice records with the columns for US Core, the new test NPIs in every set, diagnoses made by a dentist as text with no code, and UC03 as it now stands (one dental visit; the treatment is ordered and approved, not done). `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
+A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `abdc2b0`**, `ohia-test-data` after its pull request 154. Newest in it: the CDT code of the dentist's exam in UC01, UC04a and UC05, and the diagnosis in words in the prior authorization requests. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
 
 - **VERIFIED on a real, empty HAPI (2026-12-17, recorded then):** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load; all 40 data Bundles (excluding the g10 charts) at data commit `c3ecef1` load.
-- **Not run:** the HL7 validator on those files; Inferno.
+- **VERIFIED in the data repository's build:** HL7's validator on every file under `fhir-resources/`. The known errors, with the reason, are in its `validation/accepted.json`; 16 of them, in UC07, are still open.
+- **Not run:** Inferno.
 
 ## Deployed server
 - **VERIFIED:** the generic stack in `deploy/` (HAPI FHIR JPA, PostgreSQL 16, Caddy) runs on an Oracle Cloud Arm VM (`VM.Standard.A2.Flex`, a paid shape, because Always Free A1 capacity was unavailable). OS Ubuntu 26.04.1 aarch64. Docker is Ubuntu's `docker.io` 29.1.3 with the Compose plugin 5.7.0.
