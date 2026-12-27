@@ -138,13 +138,13 @@ Found on the way, and not fixed.
 
 | # | Item | Where |
 |---|---|---|
-| S1 | A referral from the dental intake form names only the converter in its Provenance, not who wrote it | Bridge |
-| S2 | For a referral that the dentist places: if a corrected one is stored on the FHIR server and sending it then fails, the first and the corrected one are both open there | Bridge |
-| S3 | UC08's re-evaluation is called "clinical and radiographic", and no radiograph is listed for that day | Test data, for the dentist in slice 7 |
-| S4 | UC04a's virtual visit has only `D9995`. Payers usually ask for an exam code beside it | Test data, the owner decides |
-| S5 | UC04b names `D0120`, a periodic exam. It has documents only, no data | Test data, with `ohia-test-data` issue 91 |
-| S6 | UC01's healing check has no CDT code | Test data, for the dentist in slice 7 |
-| S7 | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
+| 5a | A referral from the dental intake form names only the converter in its Provenance, not who wrote it | Bridge |
+| 5b | For a referral that the dentist places: if a corrected one is stored on the FHIR server and sending it then fails, the first and the corrected one are both open there | Bridge |
+| 5c | UC08's re-evaluation is called "clinical and radiographic", and no radiograph is listed for that day | Test data, for the dentist in slice 7 |
+| 5d | UC04a's virtual visit has only `D9995`. Payers usually ask for an exam code beside it | Test data, the owner decides |
+| 5e | UC04b names `D0120`, a periodic exam. It has documents only, no data | Test data, with `ohia-test-data` issue 91 |
+| 5f | UC01's healing check has no CDT code | Test data, for the dentist in slice 7 |
+| 5g | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
 
 ---
 
