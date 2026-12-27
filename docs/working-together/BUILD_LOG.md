@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## UC07's data and documents; sprint 5 ends (`facade/`, `docs/`; 2026-12-27)
+- **Pins:** all data pins are `ohia-test-data` commit `16cd4d6` (its pull requests 156 and 157).
+- **Data:** UC07's radiographs are DICOM files, and each `ImagingStudy` says where to retrieve its image. The interaction 1 package has 42 entries instead of 41: the new one is the referring practice's DICOMweb address. Joe is no longer sensitive to cold, also in Joe's chart. The payer's member number names its code system's version. Load UC07, Joe's chart, Patient Access and Provider Access again after an update.
+- **Decision (owner, 2026-12-27):** between two dentists, radiographs go as DICOM by SMART Imaging Access; ARex is the fallback, and the way to the payer. Linda, Joe's guardian, gets three messages. This server can do neither yet: [sprint 6, slice 9](SPRINT_6_PLAN.md#slice-9-dicom-from-this-server).
+- **Checked:** the Java tests with the new copies, and the build's whole-server and browser checks. Not deployed.
+
 ## The end of sprint 5, except UC07's documents (`deploy/`, `docs/`; 2026-12-27)
 - **Pins:** all data pins are `ohia-test-data` commit `abdc2b0` (its pull requests 142 to 154). The bridge is pinned at `af12362`, after its pull requests 53 to 71: it refuses a message about another patient, sends the dentist's own referral as a real package, works with a real HAPI server, and its FHIR for that referral passes HL7's validator.
 - **Data:** the dentist's exam has its CDT code. In this server that shows in UC04a's in-office claim (four lines instead of three) and in Sarah Okonkwo's chart (52 records instead of 51). Load both again after an update.

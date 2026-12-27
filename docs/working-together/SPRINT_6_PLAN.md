@@ -4,7 +4,7 @@
 
 **The bridge is Python only (owner, 2026-12-26).** .NET and Java are out of scope. They stay in the repository as they were, and refuse every 360X message.
 
-**Goal:** a team can install the bridge as a package, prove that it works, and look after it without us. A medical receiver can get a likely ICD-10-CM code beside the dentist's words.
+**Goal:** a team can install the bridge as a package, prove that it works, and look after it without us. A medical receiver can get a likely ICD-10-CM code beside the dentist's words. Beside the bridge: UC07's radiographs can be retrieved from this server as DICOM.
 
 ## Order of work
 
@@ -18,6 +18,7 @@
 | 4 | [5. Handing over](#slice-5-handing-over) | A team knows what is theirs | S |
 | 5 | [6. Independent check](#slice-6-independent-check) | Someone who wrote none of it tries to break it | M |
 | 6 | [7. Clinical review](#slice-7-clinical-review) | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
+| 7 | [9. DICOM from this server](#slice-9-dicom-from-this-server) | UC07's radiographs can be tested as DICOM, and Linda's app gets its messages | L |
 | Any time | [Small items from sprint 5](#small-items-from-sprint-5) | Known faults and gaps are closed | S |
 
 ### Slice 1. A test kit for the teams
@@ -117,19 +118,33 @@ flowchart LR
 
 Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapping_projects/snomedct_to_icd10cm.html), [ADA licences](https://www.ada.org/publications/ada-store-products/licensing-for-commercial-users).
 
+### Slice 9. DICOM from this server
+
+Added by the owner on 2026-12-27. It does not depend on the bridge, so it can run beside the other slices. UC07's test data has the DICOM files and their addresses; this server can not hand them out yet.
+
+| # | Work | Done when |
+|---|---|---|
+| 9.1 | A DICOMweb service (WADO-RS) that serves UC07's three radiographs | A DICOM viewer shows each image, retrieved with the UIDs in its `ImagingStudy` |
+| 9.2 | SMART authorization for it: Backend Services for a practice (`system/ImagingStudy.rs`), App Launch for Linda's app (`patient/ImagingStudy.rs`), and the capability `smart-imaging-access` in the discovery document. App Launch was planned for January 2027 | No image without a token. A token for one patient does not open another's |
+| 9.3 | This server as the receiver: it retrieves a partner's DICOM images, and the ARex copies if that fails | Both ways are in the build |
+| 9.4 | Linda's three messages, from UC07's `Subscription` | A test app gets each message once |
+| 9.5 | Optional: a share link for the radiographs ([`shlink-dicom`](https://github.com/jmandel/shlink-dicom)). A draft by its author, not part of an HL7 guide | Linda's link opens in the author's viewer. No real link or key is in a repository |
+
+SMART Imaging Access is a draft (0.1.0). It does not cover how two organizations come to trust each other, nor import into the receiver's own archive.
+
 ### Small items from sprint 5
 
 Found on the way, and not fixed.
 
 | # | Item | Where |
 |---|---|---|
-| 9.1 | A referral from the dental intake form names only the converter in its Provenance, not who wrote it | Bridge |
-| 9.2 | For a referral that the dentist places: if a corrected one is stored on the FHIR server and sending it then fails, the first and the corrected one are both open there | Bridge |
-| 9.3 | UC08's re-evaluation is called "clinical and radiographic", and no radiograph is listed for that day | Test data, for the dentist in slice 7 |
-| 9.4 | UC04a's virtual visit has only `D9995`. Payers usually ask for an exam code beside it | Test data, the owner decides |
-| 9.5 | UC04b names `D0120`, a periodic exam. It has documents only, no data | Test data, with `ohia-test-data` issue 91 |
-| 9.6 | UC01's healing check has no CDT code | Test data, for the dentist in slice 7 |
-| 9.7 | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
+| 5a | A referral from the dental intake form names only the converter in its Provenance, not who wrote it | Bridge |
+| 5b | For a referral that the dentist places: if a corrected one is stored on the FHIR server and sending it then fails, the first and the corrected one are both open there | Bridge |
+| 5c | UC08's re-evaluation is called "clinical and radiographic", and no radiograph is listed for that day | Test data, for the dentist in slice 7 |
+| 5d | UC04a's virtual visit has only `D9995`. Payers usually ask for an exam code beside it | Test data, the owner decides |
+| 5e | UC04b names `D0120`, a periodic exam. It has documents only, no data | Test data, with `ohia-test-data` issue 91 |
+| 5f | UC01's healing check has no CDT code | Test data, for the dentist in slice 7 |
+| 5g | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
 
 ---
 
@@ -195,6 +210,6 @@ Found on the way, and not fixed.
 
 1. The bridge installs from its package on a clean machine, and a team can prove there that it works.
 2. HL7's validator shows 0 errors on what it writes.
-3. Slice 8 is done, or the owner has moved it to a later sprint.
+3. Slices 8 and 9 are done, or the owner has moved them to a later sprint.
 
 The sprint does not wait for the experts (slice 7). Until both have said yes, the content may not be called clinically reviewed.
