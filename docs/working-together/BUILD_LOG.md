@@ -4,7 +4,7 @@ The slice-by-slice record of what was built, newest first, with what was checked
 
 ## One goal for each sprint (`docs/`; 2026-12-27)
 - **Why:** the owner found the scope of sprint 6 too big.
-- **Plans:** [sprint 6](SPRINT_6_PLAN.md) is the bridge only, without new test data: `ohia-facade-tester` reads `ohia-test-data` and gets a case for the bridge. [Sprint 7](SPRINT_7_PLAN.md) is DICOM, [sprint 8](SPRINT_8_PLAN.md) ICD-10 codes. The rest is in the [backlog](BACKLOG.md).
+- **Plans:** [sprint 6](SPRINT_6_PLAN.md) is the bridge only, without new test data: `ohia-facade-tester` loads the use cases from `ohia-test-data` and gets a case for the bridge. [Sprint 7](SPRINT_7_PLAN.md) is DICOM, [sprint 8](SPRINT_8_PLAN.md) ICD-10 codes. The rest is in the [backlog](BACKLOG.md).
 
 ## UC07's data and documents; sprint 5 ends (`facade/`, `docs/`; 2026-12-27)
 - **Pins:** all data pins are `ohia-test-data` commit `16cd4d6` (its pull requests 156 and 157).
