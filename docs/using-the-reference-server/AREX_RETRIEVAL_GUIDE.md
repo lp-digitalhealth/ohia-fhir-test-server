@@ -4,6 +4,8 @@ For testers who **receive** a referral from the OHIA test server (UC07: you play
 
 At the end you will have the images on disk, each verified against its digest, and you will know what to do when a step fails.
 
+In UC07, a practice first retrieves the original DICOM image with SMART Imaging Access, and uses ARex if that is not possible. This server does not serve DICOM yet, and the DICOM addresses in the data are placeholders. Use ARex here.
+
 ARex is a **draft** specification (v0.2.0). Where the draft is silent, this server makes a choice and says so below.
 
 **What has been tested:** the script and every command in this guide were run against the facade in this repository, running beside a real HAPI server, with a stand-in receiver. Not tested: any receiver other than that stand-in, and a deployment other than the organizer's.

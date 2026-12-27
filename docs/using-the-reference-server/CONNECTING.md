@@ -146,6 +146,7 @@ When the organizer sends, your endpoint gets **one** request: `POST <your FHIR b
 
 - **Answer with a `2xx`** to accept. To refuse, return an `OperationOutcome` with the reason; the organizer sees your status code and the start of your response. The server waits up to 60 seconds.
 - **Every send is a new referral**: a new referral id (`REF-2026-UC07-001-<send id>`) and new ids for the referral, task and ARex resources. The patient, practitioners and organizations keep the same ids each time.
+- **The DICOM address in each `ImagingStudy` is a placeholder.** This server does not serve DICOM yet. Fetch the radiographs with [ARex](AREX_RETRIEVAL_GUIDE.md).
 - The Bundle's shape is the server's reading of the draft ODE guide, which has no UC07 page. If your system expects something different, tell the organizer.
 - The radiographs in the manifest are sample images (watermarked "SAMPLE", about 285 KB each), not the patient's. The manifest signature in the data is a placeholder.
 
