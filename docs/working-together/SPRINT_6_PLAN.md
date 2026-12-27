@@ -37,11 +37,10 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 | # | Today | Work | Done when |
 |---|---|---|---|
 | 2.1 | The tester holds its own copies of UC03's and UC04a's referral. They are copied again by hand | **Connect it to `ohia-test-data`.** It reads the files from there, at one commit that is named in one place. A folder on the computer can be used instead, for work without a network | No copy of a published file is left in the tester. The cases still pass |
-| 2.2 | No case for the bridge | A `bridge` case that uses the 360X messages of UC08, as they are published. See the table below | It passes against a bridge installed from slice 1. Each step fails when the bridge is broken on purpose at that point |
+| 2.2 | No case for the bridge | A `bridge` case that uses the 360X messages of UC08. Only the referral number changes. See the table below | It passes against a bridge installed from slice 1. Each step fails when the bridge is broken on purpose at that point |
 | 2.3 | The tester takes any address and token, but every case needs this server | The `bridge` case needs only a bridge | A team runs it without the test server |
 | 2.4 | The server's build runs the tester. The bridge's build does not | The bridge's build runs the `bridge` case | A change that breaks the case stops the build |
 | 2.5 | The onboarding guide proves the installation with one sample | It ends with the tester's command | A team sees pass or fail for each step |
-
 | 2.6 | HL7's validator runs on the referrals that the bridge writes, not on its answers and results | It runs on those too, in the bridge's build | 0 errors |
 
 **What the `bridge` case checks**
