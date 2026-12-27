@@ -2,10 +2,14 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## One goal for each sprint (`docs/`; 2026-12-27)
+- **Why:** the owner found the scope of sprint 6 too big.
+- **Plans:** [sprint 6](SPRINT_6_PLAN.md) is the bridge only, without new test data: `ohia-facade-tester` loads the use cases from `ohia-test-data`, also into a team's own FHIR server, and gets a case for the bridge. [Sprint 7](SPRINT_7_PLAN.md) is DICOM, [sprint 8](SPRINT_8_PLAN.md) ICD-10 codes. The rest is in the [backlog](BACKLOG.md).
+
 ## UC07's data and documents; sprint 5 ends (`facade/`, `docs/`; 2026-12-27)
 - **Pins:** all data pins are `ohia-test-data` commit `16cd4d6` (its pull requests 156 and 157).
 - **Data:** UC07's radiographs are DICOM files, and each `ImagingStudy` says where to retrieve its image. The interaction 1 package has 42 entries instead of 41: the new one is the referring practice's DICOMweb address. Joe is no longer sensitive to cold, also in Joe's chart. The payer's member number names its code system's version. Load UC07, Joe's chart, Patient Access and Provider Access again after an update.
-- **Decision (owner, 2026-12-27):** between two dentists, radiographs go as DICOM by SMART Imaging Access; ARex is the fallback, and the way to the payer. Linda, Joe's guardian, gets three messages. This server can do neither yet: [sprint 6, slice 9](SPRINT_6_PLAN.md#slice-9-dicom-from-this-server).
+- **Decision (owner, 2026-12-27):** between two dentists, radiographs go as DICOM by SMART Imaging Access; ARex is the fallback, and the way to the payer. Linda, Joe's guardian, gets three messages. This server can do neither yet: [sprint 7](SPRINT_7_PLAN.md).
 - **Checked:** the Java tests with the new copies, and the build's whole-server and browser checks. Not deployed.
 
 ## The end of sprint 5, except UC07's documents (`deploy/`, `docs/`; 2026-12-27)

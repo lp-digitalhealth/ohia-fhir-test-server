@@ -22,7 +22,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 
 **Why this order.** Slices 1 to 5 are done first. Slice 6 then tells an outside team how to use the result.
 
-**The clinical review is slice 7 of [sprint 6](SPRINT_6_PLAN.md#slice-7-clinical-review) (owner, 2026-12-26).** Nothing in this sprint waits for it. Until both experts have said yes, the content is labelled "not clinically reviewed".
+**The [clinical review](BACKLOG.md#clinical-review) is outside the sprints (owner, 2026-12-27; before that, in sprint 6).** Nothing in this sprint waits for it. Until both experts have said yes, the content is labelled "not clinically reviewed".
 
 ---
 
@@ -60,7 +60,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.5 | Files after the first one for a referral are named `update-n`, without the sender | Name them like the first | Two senders with the same referral number get separate files |
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
-| 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
+| 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to sprint 7** (owner, 2026-12-26), and with its list to the [backlog](BACKLOG.md) on 2026-12-27 | Closed here |
 | 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Done** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. Since 2026-12-26 they are out of scope | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
 | 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Done** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person. The review of slice 3 found the same kind of fault in the answers to the doctor, see 3.21 | Each fault becomes a test |
@@ -179,7 +179,7 @@ The audit found no validator error that comes from an oral extension: the files 
 | 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows. **Done** (bridge pull requests 62 and 70). The Python commands run as written in every build, on GitHub's Windows, macOS and Linux machines. Docker was run on Linux only |
 | 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code. **Done** (bridge pull request 62) |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree. **Done** (bridge pull request 62) |
-| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
+| 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): in the [backlog](BACKLOG.md) |
 | 6.4 | Push a referral from the live page to its own bridge | Moved with 6.3 |
 | 6.5 | A trial by someone who has never seen the bridge | **Not in this sprint** (owner, 2026-12-26) |
 
@@ -203,7 +203,7 @@ Found by running and reading the bridge for its documents. **All are fixed (2026
 | 6.8 | With a HAPI server, a change of status does not arrive and the inbox is empty | Bridge pull request 68 (issue 61) |
 | 6.9 | The FHIR of the dentist's own referral had 19 validator errors for the demo page's example, and the build did not check it | Bridge pull request 71 (issue 66) |
 
-Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8.8 of [sprint 6](SPRINT_6_PLAN.md)).
+Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8 of [sprint 8](SPRINT_8_PLAN.md)).
 
 ## Slice 8. UC07's documents
 
@@ -220,7 +220,7 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no UC07 document, and not in the data or Joe's chart. Three older documents keep it |
 | 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. UC01 also gets `D0230` for its second periapical film. **Done** (`ohia-test-data` pull request 154): UC01 and UC05 `D0150`, UC04a `D0140`. UC02 had `D0140` | Each exam has its code |
 
-**Added by the owner on 2026-12-27, and done:** UC07 includes the patient's side, with three messages to Linda, Joe's guardian; and the radiographs go from dentist to dentist, and to Linda's app, as DICOM by SMART Imaging Access. The test data has the DICOM files. The service that hands them out is [slice 9 of sprint 6](SPRINT_6_PLAN.md#slice-9-dicom-from-this-server).
+**Added by the owner on 2026-12-27, and done:** UC07 includes the patient's side, with three messages to Linda, Joe's guardian; and the radiographs go from dentist to dentist, and to Linda's app, as DICOM by SMART Imaging Access. The test data has the DICOM files. The service that hands them out is planned in [sprint 7](SPRINT_7_PLAN.md).
 
 No new CDT codes without the owner's word.
 
@@ -337,12 +337,12 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | The reference 360X messages stay as they are: urgency is the date to be seen by | 2026-12-25 |
 | The bridge's license is Apache 2.0 | 2026-12-26 |
 | Each team sets during setup how long the bridge keeps a closed referral. The default is 90 days | 2026-12-26 |
-| ONC's 360X samples are tested in sprint 7 | 2026-12-26 |
+| ONC's 360X samples are tested in sprint 7 (in the [backlog](BACKLOG.md) since 2026-12-27) | 2026-12-26 |
 | Race, ethnicity and birth sex are carried when sent | 2026-12-26 |
 | US Core: patient, problems, medications, allergies, coverage and provider in this sprint | 2026-12-26 |
 | **All referrals work the same: a date, never the word "urgent".** UC01 and UC04a follow UC08. UC01's radiation order is not a referral and stays | 2026-12-26 |
 | The experts are not on the critical path | 2026-12-26 |
-| The clinical review moves to sprint 6, as its slice 7 | 2026-12-26 |
+| The clinical review moves to sprint 6, as its slice 7 (outside the sprints since 2026-12-27) | 2026-12-26 |
 | The Connectathon date is the owner's to manage | 2026-12-26 |
 | UC01: the second periapical film is `D0230`. UC05: the place of service stays "office" | 2026-12-26 |
 | March dataset: no ICD code in the dental authorization, one specialty for the dentist, `serialization.md` removed (`ohia-test-data` pull request 134) | 2026-12-26 |
@@ -352,7 +352,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | No trial by outside teams in sprint 6: that is what a Connectathon is for | 2026-12-26 |
 | SNODENT is taken out of both referral profiles | 2026-12-26 |
 | **The clinicians' original descriptions are kept in every use case.** Codes and their official names are for informaticists. They may stand beside the words for clarity, never in their place. A dentist is never made to code | 2026-12-26 |
-| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is in the backlog of [sprint 6](SPRINT_6_PLAN.md#slice-8-icd-10-codes-for-a-medical-receiver) | 2026-12-26 |
+| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is [sprint 8](SPRINT_8_PLAN.md) since 2026-12-27 | 2026-12-26 |
 
 ---
 
@@ -379,7 +379,7 @@ These were known before the audit and are not findings. They stay on their own l
 # Sprint done when
 
 1. Every numbered item of slices 1 to 6 and 8 is fixed and merged, or has a decision from the owner beside it.
-2. HL7's validator runs on the test data, the guide, and the referrals that the bridge writes (its answers follow in sprint 6, 1.4), with 0 errors that the owner has not accepted.
+2. HL7's validator runs on the test data, the guide, and the referrals that the bridge writes (its answers follow in sprint 6), with 0 errors that the owner has not accepted.
 3. Every command in the onboarding guide was run as written, and a referral went through the bridge that way.
 
-The clinical review is in sprint 6. Until both experts have said yes, the content may not be called clinically reviewed.
+The [clinical review](BACKLOG.md#clinical-review) is outside the sprints. Until both experts have said yes, the content may not be called clinically reviewed.
