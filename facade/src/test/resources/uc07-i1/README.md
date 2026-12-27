@@ -7,4 +7,4 @@ These three files are **unmodified copies** from the public repository `lp-digit
 
 The data is synthetic (no real patients). The facade tests use these copies so they need no network. At run time the facade does **not** use them: it fetches the same files from the data repository at the pinned commit set in `facade.seed.data-ref`.
 
-Do not edit these files. If the data repository changes, bump the pinned commit deliberately, refresh the copies from that commit, and re-run the tests (they assert 41 resources, 23 interaction resources and 2 images).
+Do not edit these files. If the data repository changes, bump the pinned commit deliberately, refresh the copies from that commit, and re-run the tests (they assert 42 resources, 23 interaction resources and 2 images).

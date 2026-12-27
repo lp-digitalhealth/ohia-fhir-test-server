@@ -56,7 +56,7 @@ class PerSendCopierTest {
             }
         }
         assertEquals(23, renamed);
-        assertEquals(18, kept);
+        assertEquals(19, kept);
     }
 
     @Test

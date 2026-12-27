@@ -1,6 +1,6 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 6 are done (2026-12-27), with the [faults that slice 6 found](#faults-found-in-slice-6). Still open: UC07's documents, 8.1 to 8.7 of [slice 8](#slice-8-uc07s-documents).** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). [Sprint 6](SPRINT_6_PLAN.md) follows.
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **All slices are done (2026-12-27), with the [faults that slice 6 found](#faults-found-in-slice-6).** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). [Sprint 6](SPRINT_6_PLAN.md) follows.
 
 **What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
@@ -207,7 +207,7 @@ Two others were found before and are fixed: medicines that stand only in a medic
 
 ## Slice 8. UC07's documents
 
-UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exists for all six interactions. **8.8 is done; 8.1 to 8.7 are open.** Its documents are not at the level of UC01, UC05 and UC08. It does not wait for slices 2 to 7, and nothing waits for it. The owner reviews it before the next use case starts ([`ohia-test-data` issue 91](https://github.com/lp-digitalhealth/ohia-test-data/issues/91)).
+UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exists for all six interactions. **Done 2026-12-27** (`ohia-test-data` pull requests 156 and 157). Before, its documents were not at the level of UC01, UC05 and UC08. It does not wait for slices 2 to 7, and nothing waits for it. The owner reviews it before the next use case starts ([`ohia-test-data` issue 91](https://github.com/lp-digitalhealth/ohia-test-data/issues/91)).
 
 | # | Finding | Work | Done when |
 |---|---|---|---|
@@ -219,6 +219,8 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.6 | HL7's validator had not run on UC07 | **It runs on every pull request since slice 1.** What is left: 16 errors marked `open` in `accepted.json`. The payer's `Patient` does not meet CARIN Blue Button's rule for the member number, and the records that point to it fail with it. If the data changes, the server's UC07 pins move after the merge | No `open` error. The accepted ones stay: CDT codes in the prior authorization, see [the decision](#prior-authorization-claims-and-the-da-vinci-profile), and claim files checked without their bundle |
 | 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no document |
 | 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. UC01 also gets `D0230` for its second periapical film. **Done** (`ohia-test-data` pull request 154): UC01 and UC05 `D0150`, UC04a `D0140`. UC02 had `D0140` | Each exam has its code |
+
+**Added by the owner on 2026-12-27, and done:** UC07 includes the patient's side, with three messages to Linda, Joe's guardian; and the radiographs go from dentist to dentist, and to Linda's app, as DICOM by SMART Imaging Access. The test data has the DICOM files. The service that hands them out is [slice 9 of sprint 6](SPRINT_6_PLAN.md#slice-9-dicom-from-this-server).
 
 No new CDT codes without the owner's word.
 

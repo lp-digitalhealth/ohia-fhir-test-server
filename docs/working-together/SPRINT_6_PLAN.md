@@ -18,6 +18,7 @@
 | 4 | [5. Handing over](#slice-5-handing-over) | A team knows what is theirs | S |
 | 5 | [6. Independent check](#slice-6-independent-check) | Someone who wrote none of it tries to break it | M |
 | 6 | [7. Clinical review](#slice-7-clinical-review) | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
+| 7 | [9. DICOM from this server](#slice-9-dicom-from-this-server) | UC07's radiographs can be tested as DICOM, and Linda's app gets its messages | L |
 | Any time | [Small items from sprint 5](#small-items-from-sprint-5) | Known faults and gaps are closed | S |
 
 ### Slice 1. A test kit for the teams
@@ -116,6 +117,20 @@ flowchart LR
 - **Licences.** The US National Library of Medicine has a map from SNOMED CT to ICD-10-CM, for holders of both licences. CDT belongs to the American Dental Association, which sells licences for its own maps. An engine may use them only under their terms.
 
 Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapping_projects/snomedct_to_icd10cm.html), [ADA licences](https://www.ada.org/publications/ada-store-products/licensing-for-commercial-users).
+
+### Slice 9. DICOM from this server
+
+Added by the owner on 2026-12-27. It does not depend on the bridge, so it can run beside the other slices. UC07's test data has the DICOM files and their addresses; this server can not hand them out yet.
+
+| # | Work | Done when |
+|---|---|---|
+| 9a | A DICOMweb service (WADO-RS) that serves UC07's three radiographs | A DICOM viewer shows each image, retrieved with the UIDs in its `ImagingStudy` |
+| 9b | SMART authorization for it: Backend Services for a practice (`system/ImagingStudy.rs`), App Launch for Linda's app (`patient/ImagingStudy.rs`), and the capability `smart-imaging-access` in the discovery document. App Launch was planned for January 2027 | No image without a token. A token for one patient does not open another's |
+| 9c | This server as the receiver: it retrieves a partner's DICOM images, and the ARex copies if that fails | Both ways are in the build |
+| 9d | Linda's three messages, from UC07's `Subscription` | A test app gets each message once |
+| 9e | Optional: a share link for the radiographs ([`shlink-dicom`](https://github.com/jmandel/shlink-dicom)). A draft by its author, not part of an HL7 guide | Linda's link opens in the author's viewer. No real link or key is in a repository |
+
+SMART Imaging Access is a draft (0.1.0). It does not cover how two organizations come to trust each other, nor import into the receiver's own archive.
 
 ### Small items from sprint 5
 
