@@ -41,7 +41,7 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 | 2.3 | The tester takes any address and token, but every case needs this server | The `bridge` case needs only a bridge | A team runs it without the test server |
 | 2.4 | The server's build runs the tester. The bridge's build does not | The bridge's build runs the `bridge` case | A change that breaks the case stops the build |
 | 2.5 | The onboarding guide proves the installation with one sample | It ends with the tester's command | A team sees pass or fail for each step |
-| 2.6 | HL7's validator runs on the referrals that the bridge writes, not on its answers and results | It runs on those too, in the bridge's build | 0 errors |
+| 2.6 | HL7's validator runs on the FHIR that the bridge writes from a referral, not on the FHIR it writes from an answer or a result that comes in | It runs on that too, in the bridge's build | 0 errors |
 
 **What the `bridge` case checks**
 
@@ -52,9 +52,9 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 | The same referral sent twice is stored once | `01` |
 | The dentist's answers go back as 360X, to the practice that sent the referral | The answers start from UC08's FHIR records. The visit's date and time come from `05`, because the records have no `Appointment`. Compared with `04` to `07`: event, order status, patient, referral number and receiver. Message numbers, times and the wording of notes differ |
 | A cancellation from the medical practice is read | `08f` |
-| A damaged package, a wrong token and a message about another patient are refused | `01` and `08f`, changed by the tester while it runs. No changed message is saved as a file |
+| A damaged package, a wrong token and a message about another patient are refused | `01` and `08f`, changed by the tester while it runs. The bridge stores nothing from them, and no changed message is saved as a file |
 
-**One referral number.** All of UC08 is `REF-2027-008`, and a bridge refuses a new request under a number that is already in treatment. So the tester gives the referral a new number each time it runs, as its other cases do.
+**One referral number.** All of UC08 is `REF-2027-008`, and a bridge refuses a new request under a number that is already in treatment. So the tester gives each form a new number each time it runs, as two of its cases do already, and corrects the package's index to match.
 
 HL7's validator is not part of the tester. The bridge's build runs it.
 
@@ -96,6 +96,7 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 ## Not in this sprint
 
 - Test cases beyond the table above: the difficult notes and the faults found in sprints 4 and 5, and messages `08a` to `08e` and `08g`. The bridge's own tests have them.
+- A person who reads each expected result against its message. The clinical review does this for the clinical content.
 - The independent check as a slice of its own. The rule below replaces it.
 - New functions of the bridge. ICD-10 codes are sprint 8.
 - Secure email (Direct), which is how 360X really travels. A team needs its own service for that.
@@ -113,4 +114,4 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 
 1. The bridge installs from its download on a clean machine, and the tester's `bridge` case passes there.
 2. The tester holds no copy of a published file.
-3. HL7's validator shows 0 errors on what the bridge writes, answers and results included (2.6).
+3. HL7's validator shows 0 errors on the FHIR that the bridge writes, also from answers and results that come in (2.6).
