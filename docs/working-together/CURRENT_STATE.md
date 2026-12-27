@@ -50,7 +50,7 @@ Every pull request and every push to `main` runs the `Build and test` workflow (
 
 ## Data pins
 
-A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `@PIN7@`**, `ohia-test-data` after its pull requests 156 and 157. Newest in it: UC07's DICOM radiographs, and the corrected member number at UC07's payer. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
+A data pin (`*_DATA_REF` in `facade/src/main/resources/application.yml`) is a commit of `ohia-test-data`. **Every pin is the same commit, `16cd4d6`**, `ohia-test-data` after its pull requests 156 and 157. Newest in it: UC07's DICOM radiographs, and the corrected member number at UC07's payer. `application.yml` lists what each pin loads. It must be merged in the data repository with a merge commit, so that the pinned commit is on its `main`.
 
 - **VERIFIED on a real, empty HAPI (2026-12-17, recorded then):** the UC07 interaction 4 and 5 and the UC03 interaction 4 and 5 Bundles load; all 40 data Bundles (excluding the g10 charts) at data commit `c3ecef1` load.
 - **VERIFIED in the data repository's build:** HL7's validator on every file under `fhir-resources/`. The known errors, with the reason, are in its `validation/accepted.json`. None is open.
