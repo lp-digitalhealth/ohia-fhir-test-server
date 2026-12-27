@@ -1,6 +1,6 @@
 # Sprint 6 plan: a team can own the bridge
 
-**Status:** plan, first written 2026-12-24, rewritten 2026-12-27 at the owner's word: the scope was too big. No slice has started. It follows [sprint 5](SPRINT_5_PLAN.md).
+**Status:** plan, first written 2026-12-24, rewritten 2026-12-27 at the owner's word: the scope was too big. Slice 1 has started. It follows [sprint 5](SPRINT_5_PLAN.md).
 
 **Goal:** a team outside OHIA installs the bridge, proves that it works, and looks after it without asking us.
 
@@ -28,7 +28,7 @@ They can start together. Slice 2 ends after slice 1, because its case is run aga
 | New versions of 360X, US Core and ODE | Takes the new version | Publishes it |
 | Reporting a fault | Reports it, without patient data | Answers |
 
-What OHIA promises here is [a decision](#what-ohia-promises).
+What OHIA promises: see [the decision](#what-ohia-promises).
 
 ## Slice 2. The tester
 
@@ -62,30 +62,19 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 
 ---
 
-## Decisions needed from the owner
-
-### Where the packages are published
-
-**Needed before 1.1.**
-
-| Choice | What it means |
-|---|---|
-| **On the bridge repository's GitHub releases at first (recommended)** | No new accounts. A team downloads a file |
-| In the public registry (PyPI) | One command to install. Needs an account in OHIA's name, and a person who looks after it |
+## Decisions
 
 ### What OHIA promises
 
-**Needed before 1.3.**
+**Decided by the owner on 2026-12-27.** OHIA keeps the rules, the tester and the bridge's code. Fixes come as new versions. Each team runs its own bridge.
 
-| Choice | What it means |
-|---|---|
-| **OHIA keeps the rules, the tester and the bridge's code (recommended)** | Fixes come as new versions. Running it stays with the team |
-| OHIA looks after nothing after handing over | Teams drift apart, and the same referral means different things |
+**Except at events:** during a Connectathon or an OHIA test, OHIA hosts a bridge for the teams. What that needs is in the [backlog](BACKLOG.md#work-moved-out-of-earlier-sprints), not in this sprint.
 
 ### Decided
 
 | Decision | When |
 |---|---|
+| The packages are published on the bridge repository's GitHub releases. Not in the public registry (PyPI) | 2026-12-27 |
 | Sprint 6 is the bridge only. DICOM is [sprint 7](SPRINT_7_PLAN.md), ICD-10 codes are [sprint 8](SPRINT_8_PLAN.md) | 2026-12-27 |
 | No new test data. The tester loads, and reloads, the use cases from `ohia-test-data` | 2026-12-27 |
 | `ohia-facade-tester` is extended; no separate test kit | 2026-12-27 |
