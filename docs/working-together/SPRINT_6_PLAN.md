@@ -9,7 +9,7 @@
 | Slice | What it gives | Repositories | Size |
 |---|---|---|---|
 | [1. Install and own](#slice-1-install-and-own) | One download with a version number, and one page on who does what | `ode-360x-adapter` | S |
-| [2. The tester](#slice-2-the-tester) | One command shows whether a team's own bridge works | `ohia-facade-tester`, `ode-360x-adapter`, this one | M |
+| [2. The tester](#slice-2-the-tester) | It loads the use cases, also into a team's own server, and shows whether a team's own bridge works | `ohia-facade-tester`, `ode-360x-adapter`, this one | L |
 
 They can start together. Slice 2 ends after slice 1, because its case is run against the installed download.
 
@@ -38,11 +38,12 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 |---|---|---|---|
 | 2.1 | The tester holds its own copies of UC03's and UC04a's referral. They are copied again by hand | **Load the data from `ohia-test-data` (owner, 2026-12-27).** A command `load` fetches the use cases that a team names, or all of them, when the tester is installed. Run again, it reloads them. It says which use cases and which version it holds | On a clean machine: install, load, run. No copy of a published file is left in the tester. The cases still pass |
 | 2.2 | | The tester names one version of `ohia-test-data` that its cases are checked with, and loads that one. A team can ask for another, for example the newest. After loading, the cases run without a network | A case whose use case is not loaded says so, and names the command |
-| 2.3 | No case for the bridge | A `bridge` case that uses the 360X messages of UC08. Only the referral number changes. See the table below | It passes against a bridge installed from slice 1. Each step fails when the bridge is broken on purpose at that point |
-| 2.4 | The tester takes any address and token, but every case needs this server | The `bridge` case needs only a bridge | A team runs it without the test server |
-| 2.5 | The server's build runs the tester. The bridge's build does not | The bridge's build runs the `bridge` case | A change that breaks the case stops the build |
-| 2.6 | The onboarding guide proves the installation with one sample | It ends with the tester's commands: install, load, run | A team sees pass or fail for each step |
-| 2.7 | HL7's validator runs on the FHIR that the bridge writes from a referral, not on the FHIR it writes from an answer or a result that comes in | It runs on that too, in the bridge's build | 0 errors |
+| 2.3 | The data gets onto this server with its own script. Another team has no way but by hand | **Load the use cases into a team's own FHIR server too (owner, 2026-12-27).** A separate command, never part of `load` or of a test. It shows the address and the use cases, and asks before it writes. A team chooses up to which interaction. Run again, it puts the published records back. For test servers only | Into an empty HAPI server: every record is there, and a second run adds none. Without a yes, nothing is written. A record that the server refuses is named |
+| 2.4 | No case for the bridge | A `bridge` case that uses the 360X messages of UC08. Only the referral number changes. See the table below | It passes against a bridge installed from slice 1. Each step fails when the bridge is broken on purpose at that point |
+| 2.5 | The tester takes any address and token, but every case needs this server | The `bridge` case needs only a bridge | A team runs it without the test server |
+| 2.6 | The server's build runs the tester. The bridge's build does not | The bridge's build runs the `bridge` case | A change that breaks the case stops the build |
+| 2.7 | The onboarding guide proves the installation with one sample | It ends with the tester's commands: install, load, run | A team sees pass or fail for each step |
+| 2.8 | HL7's validator runs on the FHIR that the bridge writes from a referral, not on the FHIR it writes from an answer or a result that comes in | It runs on that too, in the bridge's build | 0 errors |
 
 **What the `bridge` case checks**
 
@@ -88,6 +89,7 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 | Sprint 6 is the bridge only. DICOM is [sprint 7](SPRINT_7_PLAN.md), ICD-10 codes are [sprint 8](SPRINT_8_PLAN.md) | 2026-12-27 |
 | No new test data. The tester loads, and reloads, the use cases from `ohia-test-data` | 2026-12-27 |
 | `ohia-facade-tester` is extended; no separate test kit | 2026-12-27 |
+| The tester can also load the use cases into a team's own FHIR server | 2026-12-27 |
 | Python only; .NET and Java are out of scope and stay as they were | 2026-12-26 |
 | The licence is Apache 2.0 (`ode-360x-adapter` pull request 41) | 2026-12-26 |
 | No trial by outside teams: that is what a Connectathon is for | 2026-12-26 |
@@ -114,5 +116,5 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 ## Sprint done when
 
 1. The bridge installs from its download on a clean machine, and the tester's `bridge` case passes there.
-2. The tester holds no copy of a published file.
-3. HL7's validator shows 0 errors on the FHIR that the bridge writes, also from answers and results that come in (2.7).
+2. The tester loads its use cases from `ohia-test-data`, also into an empty FHIR server, and holds no copy of a published file.
+3. HL7's validator shows 0 errors on the FHIR that the bridge writes, also from answers and results that come in (2.8).
