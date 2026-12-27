@@ -1,6 +1,6 @@
 # Sprint 5 plan: what the audit of sprint 4 left open
 
-**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 6 are done (2026-12-26), except for running the bridge's usage guide on Windows (6.1). Still open: slice 8, and the [faults that slice 6 found](#faults-found-in-slice-6).** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). Java and .NET follow in [sprint 6](SPRINT_6_PLAN.md).
+**Status:** plan, first merged 2026-12-24, revised the same day after the owner's review: the experts come after the technical debt, each decision is written out, and an onboarding guide for the bridge was added. UC07's documents were added later that day (slice 8). **Slices 1 to 6 are done (2026-12-27), with the [faults that slice 6 found](#faults-found-in-slice-6). Still open: UC07's documents, 8.1 to 8.7 of [slice 8](#slice-8-uc07s-documents).** It follows from [`SPRINT_4_AUDIT.md`](SPRINT_4_AUDIT.md). [Sprint 6](SPRINT_6_PLAN.md) follows.
 
 **What the bridge is for.** It is not a service that OHIA runs for everyone. A team that needs it takes it, installs it and owns it. Every choice below about the bridge follows from that.
 
@@ -61,7 +61,7 @@ Sizes: **S** is one small pull request, **M** is one larger one, **L** is severa
 | 3.6 | The order leaves out the word "urgent", the time of the order (`ORC-9`) and the patient's language (`PID-15`) | **Decided 2026-12-25: the messages stay as they are.** See [facts missing from the order](#facts-missing-from-the-order) | Closed |
 | 3.7 | We send a 14th component in `OBR-4` (the number of the code system, LOINC). HL7 v2.5.1 does not define it | **Checked 2026-12-26: 360X requires it.** Its HL7 v2 field guide (February 2022) marks component 14 of `OBR-4` as required | Kept, with its source named here |
 | 3.8 | ONC's published 360X samples were never tested (bridge issue 13). Their site could not be reached | **Moved to [sprint 7](SPRINT_7_PLAN.md)** (owner, 2026-12-26) | Closed here |
-| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Done** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. They are repaired in [sprint 6](SPRINT_6_PLAN.md) | Nobody can mistake one for a working 360X bridge |
+| 3.9 | .NET and Java stand beside the Python bridge as if they were equal. They are not: see [below](#do-the-net-and-java-bridges-work) | **Done** (bridge pull request 47): a warning at the top of each README, and both refuse every 360X message with the reason. Since 2026-12-26 they are out of scope | Nobody can mistake one for a working 360X bridge |
 | 3.10 | **Found after the audit report:** "No allergy to latex" was coded as "No known allergy" | Fixed and merged (bridge pull request 25) | The server pins the fixed version |
 | 3.11 | The audit missed 3.10 and 3.12. A person reading output line by line, and a reviewer who tried to break the bridge, found them | **Done** (bridge pull requests 27 and 45): the notes of the reviews are tests. Whatever an order says that the bridge does not read is told to a person. The review of slice 3 found the same kind of fault in the answers to the doctor, see 3.21 | Each fault becomes a test |
 
@@ -176,7 +176,7 @@ The audit found no validator error that comes from an oral extension: the files 
 
 | # | Work | Done when |
 |---|---|---|
-| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows. **Written** (bridge pull request 62), run on Linux with Python and Docker. **Still open: a run on Windows** |
+| 6.1 | **The usage document** (owner, 2026-12-26): write `docs/ONBOARDING.md` in `ode-360x-adapter`, in plain language, for the three readers below | Each command in it was run as written, on Linux and on Windows. **Done** (bridge pull requests 62 and 70). The Python commands run as written in every build, on GitHub's Windows, macOS and Linux machines. Docker was run on Linux only |
 | 6.1a | **An architecture document** for the bridge, at the level of an experienced software architect, with Mermaid diagrams (owner, 2026-12-26). It replaces today's `ARCHITECTURE.md`, which has two diagrams | It shows the parts, each message's way through them, what is stored, how it is installed and secured, and why it is built so. Each statement was checked against the code. **Done** (bridge pull request 62) |
 | 6.2 | Correct what the bridge's README says today: "One contract, three languages. Every implementation satisfies `spec/`" is not true | README and guide agree. **Done** (bridge pull request 62) |
 | 6.3 | Update the live server | **After sprint 6** (owner, 2026-12-26): moved to [sprint 7](SPRINT_7_PLAN.md) |
@@ -194,19 +194,20 @@ The audit found no validator error that comes from an oral extension: the files 
 
 ### Faults found in slice 6
 
-Found by running and reading the bridge for its documents. They are written down there, and not fixed. When they are fixed is the owner's decision.
+Found by running and reading the bridge for its documents. **All are fixed (2026-12-27).**
 
-| # | Fault | Issue |
+| # | Fault | Fixed in |
 |---|---|---|
-| 6.6 | **Wrong patient.** A message about one patient with a letter about another is accepted without a warning. Answers and cancellations are checked too weakly | [issue 64](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/64) |
-| 6.7 | A referral from the dentist can not be sent as a real 360X package, but its FHIR file is written. "Urgent" becomes a FHIR priority there | [issue 63](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/63) |
-| 6.8 | With a HAPI server, a change of status does not arrive and the inbox is empty | [issue 61](https://github.com/lp-digitalhealth/ode-360x-adapter/issues/61) |
+| 6.6 | **Wrong patient.** A message about one patient with a letter about another is accepted without a warning. Answers and cancellations are checked too weakly | Bridge pull request 65 (issue 64) |
+| 6.7 | A referral from the dentist can not be sent as a real 360X package, but its FHIR file is written. "Urgent" becomes a FHIR priority there | Bridge pull request 67 (issue 63) |
+| 6.8 | With a HAPI server, a change of status does not arrive and the inbox is empty | Bridge pull request 68 (issue 61) |
+| 6.9 | The FHIR of the dentist's own referral had 19 validator errors for the demo page's example, and the build did not check it | Bridge pull request 71 (issue 66) |
 
 Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8.8 of [sprint 6](SPRINT_6_PLAN.md)).
 
 ## Slice 8. UC07's documents
 
-UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exists for all six interactions. Its documents are not at the level of UC01, UC05 and UC08. It does not wait for slices 2 to 7, and nothing waits for it. The owner reviews it before the next use case starts ([`ohia-test-data` issue 91](https://github.com/lp-digitalhealth/ohia-test-data/issues/91)).
+UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exists for all six interactions. **8.8 is done; 8.1 to 8.7 are open.** Its documents are not at the level of UC01, UC05 and UC08. It does not wait for slices 2 to 7, and nothing waits for it. The owner reviews it before the next use case starts ([`ohia-test-data` issue 91](https://github.com/lp-digitalhealth/ohia-test-data/issues/91)).
 
 | # | Finding | Work | Done when |
 |---|---|---|---|
@@ -215,9 +216,9 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.3 | Two README files, one named `README (2).md` | Combine them | One README, and nothing useful is lost |
 | 8.4 | No readiness checklist | Write it, by interaction and role | A team can tick off one interaction without the others |
 | 8.5 | The documents have not been compared with the FHIR data. The stakeholder matrix still says that interactions 3 and 5 have no data; they have | Compare every date, code, amount and name. Correct the matrix | Each difference is fixed, or shown to the owner |
-| 8.6 | HL7's validator has not run on UC07 | Run it on all six interactions. If the data changes, the server's UC07 pins move after the merge | 0 errors, apart from the prior authorization until [its decision](#prior-authorization-claims-and-the-da-vinci-profile) is made |
+| 8.6 | HL7's validator had not run on UC07 | **It runs on every pull request since slice 1.** What is left: 16 errors marked `open` in `accepted.json`. The payer's `Patient` does not meet CARIN Blue Button's rule for the member number, and the records that point to it fail with it. If the data changes, the server's UC07 pins move after the merge | No `open` error. The accepted ones stay: CDT codes in the prior authorization, see [the decision](#prior-authorization-claims-and-the-da-vinci-profile), and claim files checked without their bundle |
 | 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no document |
-| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. The owner sees each code in the pull request. UC01 also gets `D0230` for its second periapical film | Each exam has its code |
+| 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. UC01 also gets `D0230` for its second periapical film. **Done** (`ohia-test-data` pull request 154): UC01 and UC05 `D0150`, UC04a `D0140`. UC02 had `D0140` | Each exam has its code |
 
 No new CDT codes without the owner's word.
 
@@ -225,17 +226,11 @@ No new CDT codes without the owner's word.
 
 # Decisions needed from the owner
 
-Each one says what it is about, what the choices are, and what each choice leads to. Decisions already made are listed at the end.
+Each one says what it is about, what the choices are, and what each choice leads to. Still open: [real organizations](#real-organizations-in-the-test-data) and [the NPI in Git history](#the-real-providers-npi-in-git-history). The others say what was decided; more are listed at the end.
 
 ### Where the bridge keeps its referrals
 
-**Needed before slice 3.** Today the bridge remembers open referrals only while it runs. After a restart, a cancellation or an answer is treated as if the referral had never existed.
-
-| Choice | What it means |
-|---|---|
-| **A file on the bridge's own disk (recommended)** | Nothing more to install or run. Fits a bridge that each team owns: there is one for each team. Two bridges side by side could not share it |
-| The PostgreSQL that the server already has | Can be shared by several bridges. Ties the bridge to this server, and a team that runs its own needs a database |
-| Leave it, and say so in the guide | No work. A restart during the Connectathon loses the open referrals |
+**Decided 2026-12-25: a file on the bridge's own disk.** It holds a small record of each referral, without clinical content.
 
 ### Facts missing from the order
 
@@ -288,12 +283,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 
 ### Dr. Osei's specialty
 
-**Needed before slice 2.** Renata Osei is a head and neck surgeon in UC01. The national list of specialties (NUCC) has no code for that. The data now says surgical oncology, `2086X0206X`.
-
-| Choice | What it means |
-|---|---|
-| **Surgical oncology (recommended)** | Fits the role in the story: chair of a department of surgical oncology |
-| Otolaryngology | Fits "head and neck surgeon", not the department |
+**The data uses** surgical oncology, `2086X0206X`. It fits the role in UC01's story: chair of a department of surgical oncology. The national list (NUCC) has no code for a head and neck surgeon.
 
 ### The inactive kidney code
 
@@ -301,12 +291,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 
 ### The word "clearance" in UC08's ids
 
-**Needed before slice 2.** The text of UC08 no longer uses the word. Ids and three file names still do. They were kept on purpose, because other systems load the data by them.
-
-| Choice | What it means |
-|---|---|
-| **Rename them, if no partner loads UC08 by those ids yet (recommended)** | The word is gone. Anyone who has loaded the old ids must load again |
-| Keep them | Nothing breaks. The word stays where developers see it |
+**Done:** the ids and files were renamed (`ohia-test-data` pull request 124). Anyone who loaded the old ids must load again.
 
 ### Real organizations in the test data
 
@@ -329,12 +314,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 
 ### Prior authorization claims and the Da Vinci profile
 
-**Needed before slice 8 can finish.** The prior authorization requests in UC01, UC02a, UC03, UC05 and UC07 name the Da Vinci profile. UC05's does not meet it, because it lacks codes that come from X12. The others have not been checked ([`ohia-test-data` issue 93](https://github.com/lp-digitalhealth/ohia-test-data/issues/93)).
-
-| Choice | What it means |
-|---|---|
-| **Stop naming the profile for now, and say so in the companion guides (recommended)** | The data claims only what it meets. A payer that checks the profile must add its own codes |
-| Meet the profile | A payer can test against it. Someone with access to X12 must supply the codes |
+**Decided 2026-12-25: the requests keep naming the profile.** They were completed for it, and the build checks it. One kind of error stays, and the owner accepted it until Da Vinci adds dental: Da Vinci's list of requested services has no CDT codes, and dental plans need CDT. The owner submits that issue to Da Vinci. (`ohia-test-data` issue 93, closed.)
 
 ### The date of the Connectathon
 
@@ -383,7 +363,7 @@ These were known before the audit and are not findings. They stay on their own l
 | The dentist's answer coming back to the practice; Direct secure email; the ADA diagnosis product | [`SPRINT_UC08_360X_PLAN.md`](SPRINT_UC08_360X_PLAN.md) |
 | Apart from 4.9 and 8.8, the other use-case documents: UC04a and UC04b, UC03, UC02a and UC02b, UC06, UC01. Data for UC08 interactions 1 and 7 and for UC08B | `ohia-test-data` issue 91 |
 | ARex: signature, resumed downloads, withdrawn manifests, audit events, sample expiry | Issues 139 to 142; `ohia-test-data` issue 73 |
-| Java and .NET; packages for each language | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
+| Packages for the bridge. Java and .NET are out of scope | [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md) |
 | The temporary OID root | `ode-ig` issue 19 |
 | SMART sign-in | [`CURRENT_STATE.md`](CURRENT_STATE.md) |
 
@@ -397,7 +377,7 @@ These were known before the audit and are not findings. They stay on their own l
 # Sprint done when
 
 1. Every numbered item of slices 1 to 6 and 8 is fixed and merged, or has a decision from the owner beside it.
-2. HL7's validator runs on the test data, the bridge's output and the guide, with 0 errors that the owner has not accepted.
+2. HL7's validator runs on the test data, the guide, and the referrals that the bridge writes (its answers follow in sprint 6, 1.4), with 0 errors that the owner has not accepted.
 3. Every command in the onboarding guide was run as written, and a referral went through the bridge that way.
 
 The clinical review is in sprint 6. Until both experts have said yes, the content may not be called clinically reviewed.

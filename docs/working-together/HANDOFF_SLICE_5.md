@@ -1,5 +1,7 @@
 # Start here: sprint 5 after slice 4
 
+**Used, kept as a record (2026-12-27).** Slices 5 and 6 are done since. What is left of sprint 5 is slice 8, UC07's documents: see [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md).
+
 **Written 2026-12-26.** For a new chat. Slices 1 to 4 are done. The next one is slice 5, the guide (`ode-ig`). The plan is [`SPRINT_5_PLAN.md`](SPRINT_5_PLAN.md). It holds every decision of the owner. This page holds what the plan does not.
 
 **Look first:** the server's pull request for slice 4 ("US Core") must be merged. If it is, nothing of slice 4 is open. The only pull request on hold is `ohia-test-data` 120.

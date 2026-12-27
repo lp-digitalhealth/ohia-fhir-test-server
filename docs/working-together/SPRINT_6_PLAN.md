@@ -1,88 +1,50 @@
-# Sprint 6 plan: the bridge in Java and .NET, ready to be owned
+# Sprint 6 plan: the bridge, ready to be owned
 
-**Status:** plan, 2026-12-24. Nothing in it has started. It follows [sprint 5](SPRINT_5_PLAN.md).
+**Status:** plan, first written 2026-12-24, rewritten 2026-12-27 for one language. No slice has started. It follows [sprint 5](SPRINT_5_PLAN.md).
 
-> **The bridge is Python only (owner, 2026-12-26).** Whatever this plan says about .NET and Java no longer holds, above all slices 2 and 3. The plan still has to be rewritten for that.
+**The bridge is Python only (owner, 2026-12-26).** .NET and Java are out of scope. They stay in the repository as they were, and refuse every 360X message.
 
-**Goal:** a team can take the bridge in Python, Java or .NET, install it as a package, prove that it works, and look after it without us.
-
-**Why after sprint 5.** Sprint 5 changes what the bridge does: it closes the gaps against HL7's mapping guides. Porting before that means building the same faults twice more, and correcting each of them three times. The experts may answer later: their corrections go into the shared test kit, and so into every version.
-
-## Where each version stands
-
-Tested on 2026-12-24; the full results are in [sprint 5](SPRINT_5_PLAN.md#do-the-net-and-java-bridges-work).
-
-| | Python | .NET | Java |
-|---|---|---|---|
-| ARex (sharing images) | Works | Its own tests pass | Its own tests pass |
-| Opens a 360X package | Yes | Not written | Not written |
-| Knows what each message means | Yes | No: someone must name it | Not written |
-| Reads the note without losing or changing facts | Yes, apart from what sprint 5 repairs | **No: clinically wrong** | Not written |
-| Writes answers in the form 360X wants | Yes | An older, incorrect form | Not written |
-| Token, file output, HL7's validator | Yes | No | No |
-
-So .NET needs its 360X part **replaced**, and Java needs it **written**. Both are large.
+**Goal:** a team can install the bridge as a package, prove that it works, and look after it without us. A medical receiver can get a likely ICD-10-CM code beside the dentist's words.
 
 ## Order of work
 
-| Slice | What it gives | Size |
-|---|---|---|
-| 1. One test kit for all languages | The same proof for each version, and for every team that owns one | L |
-| 2. .NET | A .NET bridge that passes the kit | L |
-| 3. Java | A Java bridge that passes the kit | L |
-| 4. Packages | Install with one command in each language | M |
-| 5. Handing over | A team knows what is theirs | M |
-| 6. Independent check | Someone who wrote none of it tries to break all three | M |
-| 7. Clinical review | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
-| 8. ICD-10 codes for a medical receiver | The bridge can offer an ICD-10-CM code when a dentist's referral goes to a medical system | L |
+**The order is proposed.** The owner has not decided it. The slices keep their old numbers, because other pages link to them. Slices 2 and 3 were .NET and Java, and are dropped.
 
-### Slice 1. One test kit for all languages
+| Order | Slice | What it gives | Size |
+|---|---|---|---|
+| 1 | [1. A test kit for the teams](#slice-1-a-test-kit-for-the-teams) | A team can prove that its own bridge works | M |
+| 2 | [8. ICD-10 codes for a medical receiver](#slice-8-icd-10-codes-for-a-medical-receiver) | The bridge can offer an ICD-10-CM code when a dentist's referral goes to a medical system | L |
+| 3 | [4. Packages](#slice-4-packages) | Install with one command | S |
+| 4 | [5. Handing over](#slice-5-handing-over) | A team knows what is theirs | S |
+| 5 | [6. Independent check](#slice-6-independent-check) | Someone who wrote none of it tries to break it | M |
+| 6 | [7. Clinical review](#slice-7-clinical-review) | A nephrologist and a dentist have read the final messages and files, and their corrections are in | M |
+| Any time | [Small items from sprint 5](#small-items-from-sprint-5) | Known faults and gaps are closed | S |
 
-Today each version has its own tests. That is how .NET passed 237 tests and still failed on every real message.
+### Slice 1. A test kit for the teams
+
+The bridge's own tests are in Python and run inside its code. A team that changes a setting, or puts a gateway in front, can not use them on its running bridge.
 
 | # | Work | Done when |
 |---|---|---|
-| 1.1 | Turn what the Python tests check into files: a message in, the expected FHIR out, and the expected notes about what was left out | No rule lives only in Python code |
-| 1.2 | Cover the reference messages, the difficult notes from sprint 5, the messages that must be refused, and the answers going back | Each fault found in sprints 4 and 5 is a case |
-| 1.3 | A small program that sends each case to a running bridge at any address and compares | It knows nothing about the language behind the address |
-| 1.4 | A person reads each expected result against its message | Python's faults do not become the standard |
-| 1.5 | HL7's validator runs on every output | 0 errors |
+| 1.1 | Write the cases as files: a message in, the FHIR expected, and the notes expected about what was left out | The reference messages, the difficult notes from sprint 5, the messages that must be refused, and the answers going back are covered. Each fault found in sprints 4 and 5 is a case |
+| 1.2 | A small program that sends each case to a running bridge at any address and compares | It passes against the bridge from the onboarding guide |
+| 1.3 | A person reads each expected result against its message | The bridge's faults do not become the standard |
+| 1.4 | HL7's validator runs on every output | 0 errors. **Partly there:** the bridge's build does this for incoming referrals and for the dentist's own referral. Answers and results are not checked yet |
 
-**Done when** Python passes, and today's .NET and Java versions fail as described above.
-
-### Slices 2 and 3. .NET, then Java
-
-The same steps in both, each its own pull request:
-
-| # | Step |
-|---|---|
-| 1 | Open and write a 360X package, with the same limits on size and content |
-| 2 | Read and write the HL7 v2 messages, and know each message by what it says |
-| 3 | Read the note, following HL7's *C-CDA on FHIR* guide and the table from sprint 5 |
-| 4 | Build the ODE file, with the notes about what was left out, and the original attached |
-| 5 | The answers: accept, decline, appointment, interim, outcome, cancellation |
-| 6 | Token, file output, and referrals kept on disk |
-| 7 | Remove the old code that it replaces, and the warnings from the README |
-
-**Done when** the kit passes in full. A version that passes only part of it says so at the top of its README, and refuses the rest.
+Whether to build it is [a decision](#is-the-test-kit-still-needed): it was planned to compare three languages.
 
 ### Slice 4. Packages
 
-| Language | Package | Done when |
-|---|---|---|
-| Python | A wheel, and a container image | Installed on a clean machine from the package alone, the kit passes |
-| .NET | A NuGet package, and a container image | Same |
-| Java | A Maven package, and a container image | Same |
-
-One version number for all three, with a list of changes. The same number means the same behaviour.
+| Work | Done when |
+|---|---|
+| A Python wheel and a container image, with a version number and a list of changes | Installed on a clean machine from the package alone, the bridge passes the kit, or the steps of the onboarding guide |
 
 ### Slice 5. Handing over
 
-The onboarding guide from sprint 5 gets a chapter for each language, and a page on ownership:
+The onboarding guide already says [what is yours and what is OHIA's](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/docs/ONBOARDING.md#what-is-yours-and-what-is-ohias). What is missing:
 
 | Topic | The team that owns it | OHIA |
 |---|---|---|
-| Running it, its server, its security, its patient data | Yes | No |
 | Changes for their own system | Yes, in their copy or as a proposal to us | Reviews proposals |
 | Proof that it still works after a change | Runs the test kit | Provides the kit |
 | New versions of 360X, US Core and ODE | Takes the new version | Publishes it |
@@ -92,11 +54,11 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 
 ### Slice 6. Independent check
 
-Someone who wrote none of the code tries notes and messages that are not in the kit, on all three. **A difference between the languages counts as a fault**, and becomes a case in the kit.
+Someone who wrote none of the code tries notes and messages that are not in the kit. Each fault becomes a test.
 
 ### Slice 7. Clinical review
 
-Moved here from sprint 5 by the owner on 2026-12-26. It comes after slices 1 to 6. No other slice waits for it. While the experts read, the messages do not change.
+Moved here from sprint 5 by the owner on 2026-12-26. It comes after the other slices. No other slice waits for it. While the experts read, the messages do not change.
 
 | # | Work | Done when |
 |---|---|---|
@@ -112,13 +74,14 @@ Moved here from sprint 5 by the owner on 2026-12-26. It comes after slices 1 to 
 | Nephrologist | Would you send this letter? Is anything missing that a dentist needs before treating a dialysis patient? | The letter as it is |
 | Nephrologist | Is "end-stage renal disease" with dialysis still the right wording, with SNOMED's replacement code beside it, *Chronic kidney disease stage 5*? | See the decision on [the inactive kidney code](SPRINT_5_PLAN.md#the-inactive-kidney-code) |
 | Nephrologist | By which date should the dentist see Angela Brooks, and why? | February 16, two weeks after the referral, is our assumption |
+| Dentist | Is the exam code right in each use case? UC05's exam is `D0150`; `D0160` names sleep-related breathing disorders and builds on an earlier comprehensive exam | `D0140` in UC02, UC04a and UC07; `D0150` in UC01, UC03, UC05 and UC08 |
 | Dentist | Do you see at once what is asked of you, by when, and what is risky? | Reason, date and lists |
 | Both | A code says that a drug is active, and the text beside it says "stopped". Is it safe to show it as active, with "Check with the sender"? | We do that |
 | Both | Is "no known drug allergies" shown clearly enough, apart from "no known allergies"? | See the decision on [the allergy code](SPRINT_5_PLAN.md#the-allergy-code-in-uc08) |
 
 ### Slice 8. ICD-10 codes for a medical receiver
 
-Added to the backlog by the owner on 2026-12-26. Its place in the order is open: before slices 2 and 3 it is written once and then ported; after them it is written three times.
+Added to the backlog by the owner on 2026-12-26. With one language it is written once, so it can come early: the packages and the independent check then include it. That place is a proposal; the owner decides.
 
 **Today** the bridge maps no diagnosis from text, SNOMED CT or CDT to ICD-10-CM. It passes on the codes it is given. A dentist does not code a diagnosis, so a medical system gets words only.
 
@@ -145,7 +108,7 @@ flowchart LR
 | 8.6 | If the engine is away, slow or unsure, the referral still goes out, with the words only | A test for each case |
 | 8.7 | Measure it: cases with the right code, agreed with a dentist and a medical coder | The share of right codes is known at each level of certainty |
 | 8.8 | **Done 2026-12-26** (bridge pull request 58). Repair: a diagnosis from a code system the bridge did not know was labelled ICD-10-CM (`fhir_to_ccda.py`, `referral_fhir.py`) | It keeps its own name, or goes out as text. A test fails without the repair |
-| 8.9 | The cases go into the shared test kit | All languages treat the same answer in the same way |
+| 8.9 | The cases go into the test kit | A team can check its own engine with them |
 
 **To check first**
 
@@ -154,9 +117,32 @@ flowchart LR
 
 Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapping_projects/snomedct_to_icd10cm.html), [ADA licences](https://www.ada.org/publications/ada-store-products/licensing-for-commercial-users).
 
+### Small items from sprint 5
+
+Found on the way, and not fixed.
+
+| # | Item | Where |
+|---|---|---|
+| 9.1 | A referral from the dental intake form names only the converter in its Provenance, not who wrote it | Bridge |
+| 9.2 | For a referral that the dentist places: if a corrected one is stored on the FHIR server and sending it then fails, the first and the corrected one are both open there | Bridge |
+| 9.3 | UC08's re-evaluation is called "clinical and radiographic", and no radiograph is listed for that day | Test data, for the dentist in slice 7 |
+| 9.4 | UC04a's virtual visit has only `D9995`. Payers usually ask for an exam code beside it | Test data, the owner decides |
+| 9.5 | UC04b names `D0120`, a periodic exam. It has documents only, no data | Test data, with `ohia-test-data` issue 91 |
+| 9.6 | UC01's healing check has no CDT code | Test data, for the dentist in slice 7 |
+| 9.7 | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
+
 ---
 
 ## Decisions needed from the owner
+
+### Is the test kit still needed
+
+**Needed before slice 1.** It was planned to hold three languages to the same results. Now there is one.
+
+| Choice | What it means |
+|---|---|
+| **A small one (recommended)** | A team can check its own installation, with its own settings, before an event. As described in slice 1 |
+| None | The onboarding guide's sample referral is the only proof that a team has. Less work now |
 
 ### What happens with a likely code
 
@@ -176,46 +162,39 @@ Sources: [SNOMED CT to ICD-10-CM map](https://www.nlm.nih.gov/research/umls/mapp
 | **An engine that runs inside the team's own systems (recommended)** | No patient data leaves. The team must run it |
 | An AI service on the internet | Less to run. Needs an agreement on patient data with its supplier |
 
-### Which language first
-
-| Choice | What it means |
-|---|---|
-| **.NET first, then Java (recommended)** | .NET has a frame that can be kept. It shows whether the kit is good enough before the larger work in Java |
-| Java first | Right if a named partner is waiting for Java |
-| Both at once | Faster only with two people who know the languages. Faults in the kit are met twice |
-
 ### Where the packages are published
 
 | Choice | What it means |
 |---|---|
-| **On this repository's GitHub releases at first (recommended)** | No new accounts. A team downloads a file |
-| In the public registries (PyPI, NuGet, Maven Central) | One command to install. Needs accounts in OHIA's name, and a person who looks after them |
-
-### The licence
-
-**Decided 2026-12-26: Apache 2.0** (`ode-360x-adapter` pull request 41).
+| **On the bridge repository's GitHub releases at first (recommended)** | No new accounts. A team downloads a file |
+| In the public registry (PyPI) | One command to install. Needs an account in OHIA's name, and a person who looks after it |
 
 ### What OHIA promises
 
 | Choice | What it means |
 |---|---|
-| **OHIA keeps the rules, the test kit and the Python version. The Java and .NET versions each need a named team to look after them (recommended)** | Three versions stay alive only if someone uses each of them. Without a named team, a version is marked as "not looked after" |
-| OHIA looks after all three | Every later fix is made and tested three times |
-| OHIA looks after none after handing over | Teams drift apart, and the same referral means different things |
+| **OHIA keeps the rules, the test kit and the bridge's code (recommended)** | Fixes come as new versions. Running it stays with the team |
+| OHIA looks after nothing after handing over | Teams drift apart, and the same referral means different things |
+
+### Decided
+
+| Decision | When |
+|---|---|
+| Python only; .NET and Java are out of scope and stay as they were | 2026-12-26 |
+| The licence is Apache 2.0 (`ode-360x-adapter` pull request 41) | 2026-12-26 |
+| No trial by outside teams: that is what a Connectathon is for | 2026-12-26 |
 
 ---
 
 ## Rules for this sprint
 
 - The rules of [sprint 5](SPRINT_5_PLAN.md) stay.
-- A port is never "done" on its own tests. Only the shared kit counts.
-- If two versions disagree, HL7's guides and 360X decide, not the Python code.
+- If the bridge and the kit disagree, HL7's guides and 360X decide, not the code.
 
 ## Sprint done when
 
-1. Python, .NET and Java pass the same kit in full, with 0 errors from HL7's validator.
-2. Each one installs from its package on a clean machine.
+1. The bridge installs from its package on a clean machine, and a team can prove there that it works.
+2. HL7's validator shows 0 errors on what it writes.
 3. Slice 8 is done, or the owner has moved it to a later sprint.
-4. Each version has a named team or the mark "not looked after".
 
-No trial by outside teams is asked for: that is what a Connectathon is for (owner, 2026-12-26).
+The sprint does not wait for the experts (slice 7). Until both have said yes, the content may not be called clinically reviewed.

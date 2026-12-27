@@ -83,7 +83,7 @@ class PatientDataEndpointTest {
     @Test
     void seedReportsWhatWasLoaded() throws Exception {
         mvc.perform(post("/ode/admin/seed-patient-data").header("Authorization", AUTH)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.ref").value(PatientDataFixtures.REF)).andExpect(jsonPath("$.resources").value(118))
+                .andExpect(jsonPath("$.ref").value(PatientDataFixtures.REF)).andExpect(jsonPath("$.resources").value(119))
                 .andExpect(jsonPath("$.countsByType.Patient").value(2)).andExpect(jsonPath("$.countsByType.Observation").value(32))
                 .andExpect(jsonPath("$.countsByType.AllergyIntolerance").value(2));
     }

@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The end of sprint 5, except UC07's documents (`deploy/`, `docs/`; 2026-12-27)
+- **Pins:** all data pins are `ohia-test-data` commit `abdc2b0` (its pull requests 142 to 154). The bridge is pinned at `BRIDGESHORT`, after its pull requests 53 to 71: it refuses a message about another patient, sends the dentist's own referral as a real package, works with a real HAPI server, and its FHIR for that referral passes HL7's validator.
+- **Data:** the dentist's exam has its CDT code. In this server that shows in UC04a's in-office claim (four lines instead of three) and in Sarah Okonkwo's chart (52 records instead of 51). Load both again after an update.
+- **Plan:** [sprint 6](SPRINT_6_PLAN.md) is rewritten for a bridge in Python only.
+- **Checked:** the Java tests, and the build's whole-server and browser checks. Not deployed.
+
 ## US Core columns in the practice's records (`facade/`; 2026-12-26)
 - **Database:** `V3__us_core_columns.sql` adds race, ethnicity, birth sex; status and end of a problem; status, dose, directions, dates and prescriber of a drug; code, reaction and status of an allergy; group, plan and insured person; the practice's NPI and the clinician's phone. It runs by itself when the practice's records are first used.
 - **Message:** it carries each of them if it is filled. An empty column adds nothing: Angela's message is still the reference message, apart from ids.
