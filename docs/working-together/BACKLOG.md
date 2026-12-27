@@ -14,6 +14,25 @@
 
 **Until then,** the onboarding guide says that the bridge was not tested with them.
 
+## Retire `ode-ig`
+
+**Decided by the owner on 2026-12-27:** in the end the guide is [`HL7/ode`](https://github.com/HL7/ode), and `ode-ig` is retired. The full test data stays in `ohia-test-data`, and the guide links to it. No date is set. **Nothing is pushed to `HL7/ode` before OHIA has internal consensus.** Until then `ode-ig` gets repairs only.
+
+Both guides have the same id and the same web address for their rules (`http://hl7.org/fhir/us/ode`), so the test data does not need new addresses. The rules differ (compared 2026-12-27, by name only; `HL7/ode` as of 2026-09-21):
+
+| | `ode-ig` | `HL7/ode` |
+|---|---|---|
+| Profiles | 12 | 11 |
+| Only there | The oral evaluation report, the cancellation task, the link to a medical treatment | A diagnostic report and the tooth extension. We left both out on purpose |
+
+| # | Work | Done when |
+|---|---|---|
+| 1 | Compare the two guides rule by rule | The owner has decided each difference |
+| 2 | OHIA agrees, and the changes are proposed to `HL7/ode` | They are in it |
+| 3 | The guide links to `ohia-test-data`. Decide which of the 25 examples in `ode-ig` move | A reader of the guide finds the test data |
+| 4 | HL7's validator in the builds of `ohia-test-data` and of the bridge uses `HL7/ode` | 0 new errors |
+| 5 | Correct the links in our repositories, and archive `ode-ig` | No document names it as the current guide |
+
 ## Clinical review
 
 Outside the sprints: it starts when the owner's two experts have time. No sprint waits for it. While the experts read, the messages do not change.
