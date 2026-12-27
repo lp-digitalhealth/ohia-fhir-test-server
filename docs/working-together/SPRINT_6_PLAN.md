@@ -11,15 +11,15 @@
 | [1. Install and own](#slice-1-install-and-own) | One download with a version number, and one page on who does what | `ode-360x-adapter` | S |
 | [2. The tester](#slice-2-the-tester) | One command shows whether a team's own bridge works | `ohia-facade-tester`, `ode-360x-adapter`, this one | M |
 
-The slices do not wait for each other.
+They can start together. Slice 2 ends after slice 1, because its case is run against the installed download.
 
 ## Slice 1. Install and own
 
 | # | Today | Work | Done when |
 |---|---|---|---|
-| 1.1 | A team copies the source code. Version 0.1.0 stands in the code and was never published | Version 1.0: a Python package and a container image, with a list of changes | On a clean machine, with the download and the onboarding guide alone, the sample referral arrives as FHIR |
+| 1.1 | A team copies the source code. The code says version 0.1.0, but the repository has no release | Version 1.0: a Python package and a container image, with a list of changes | On a clean machine, with the download and the onboarding guide alone, the sample referral arrives as FHIR |
 | 1.2 | The guide shows the way with the source code only | The guide shows the way with the download | Someone who did not write it follows it on Linux and on Windows |
-| 1.3 | The onboarding guide says [what is yours and what is OHIA's](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/docs/ONBOARDING.md#what-is-yours-and-what-is-ohias), but not how updates and repairs work | Add the table below to that part | It answers: who updates, who repairs, how to report a fault without patient data |
+| 1.3 | The onboarding guide says [what is yours and what is OHIA's](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/docs/ONBOARDING.md#what-is-yours-and-what-is-ohias), how to take a new version, and how to report a problem without patient data. It does not say who proves that the bridge works after a change, or how a team proposes a change | Add the first two rows of the table below | A team finds all four rows in the guide |
 
 | Topic | The team that owns the bridge | OHIA |
 |---|---|---|
@@ -36,24 +36,28 @@ What OHIA promises here is [a decision](#what-ohia-promises).
 
 | # | Today | Work | Done when |
 |---|---|---|---|
-| 2.1 | The tester holds its own copies of UC03's and UC04a's referral. They are copied again by hand | **Connect it to `ohia-test-data`.** It reads the files from there, at one commit that is named in one place. A folder on the computer can be used instead, for work without a network | No copy of test data is left in the tester. The cases still pass |
+| 2.1 | The tester holds its own copies of UC03's and UC04a's referral. They are copied again by hand | **Connect it to `ohia-test-data`.** It reads the files from there, at one commit that is named in one place. A folder on the computer can be used instead, for work without a network | No copy of a published file is left in the tester. The cases still pass |
 | 2.2 | No case for the bridge | A `bridge` case that uses the 360X messages of UC08, as they are published. See the table below | It passes against a bridge installed from slice 1. Each step fails when the bridge is broken on purpose at that point |
-| 2.3 | The tester knows only the address and the token of this server | It accepts those of a bridge | A team runs it without the test server |
+| 2.3 | The tester takes any address and token, but every case needs this server | The `bridge` case needs only a bridge | A team runs it without the test server |
 | 2.4 | The server's build runs the tester. The bridge's build does not | The bridge's build runs the `bridge` case | A change that breaks the case stops the build |
 | 2.5 | The onboarding guide proves the installation with one sample | It ends with the tester's command | A team sees pass or fail for each step |
+
+| 2.6 | HL7's validator runs on the referrals that the bridge writes, not on its answers and results | It runs on those too, in the bridge's build | 0 errors |
 
 **What the `bridge` case checks**
 
 | Step | From `ohia-test-data` |
 |---|---|
-| The referral arrives complete, in each of its forms, and the clinician's words are unchanged | `01`, `02`, `03a`, `03b`, `03c` in `360x/uc08-kidney/` |
+| The referral arrives complete, in each of its forms, and the clinician's words are unchanged | `01`, `02`, `03a`, `03b`, `03c` in `360x/uc08-kidney/`. `03c` has no package: the tester packs it |
 | What the bridge can not carry over is named in its answer | the same |
 | The same referral sent twice is stored once | `01` |
-| The dentist's answers go back as 360X, to the practice that sent the referral | The answers start from UC08's FHIR records, and are compared with `04` to `07` |
+| The dentist's answers go back as 360X, to the practice that sent the referral | The answers start from UC08's FHIR records. The visit's date and time come from `05`, because the records have no `Appointment`. Compared with `04` to `07`: event, order status, patient, referral number and receiver. Message numbers, times and the wording of notes differ |
 | A cancellation from the medical practice is read | `08f` |
-| A damaged package, a wrong token and a message about another patient are refused | `01` and `08f`, changed by the tester while it runs. Nothing is stored |
+| A damaged package, a wrong token and a message about another patient are refused | `01` and `08f`, changed by the tester while it runs. No changed message is saved as a file |
 
-HL7's validator is not part of the tester. The bridge's build runs it on what the bridge writes.
+**One referral number.** All of UC08 is `REF-2027-008`, and a bridge refuses a new request under a number that is already in treatment. So the tester gives the referral a new number each time it runs, as its other cases do.
+
+HL7's validator is not part of the tester. The bridge's build runs it.
 
 ---
 
@@ -92,6 +96,8 @@ HL7's validator is not part of the tester. The bridge's build runs it on what th
 
 ## Not in this sprint
 
+- Test cases beyond the table above: the difficult notes and the faults found in sprints 4 and 5, and messages `08a` to `08e` and `08g`. The bridge's own tests have them.
+- The independent check as a slice of its own. The rule below replaces it.
 - New functions of the bridge. ICD-10 codes are sprint 8.
 - Secure email (Direct), which is how 360X really travels. A team needs its own service for that.
 - Use with real patients. The bridge is a reference for test data.
@@ -107,5 +113,5 @@ HL7's validator is not part of the tester. The bridge's build runs it on what th
 ## Sprint done when
 
 1. The bridge installs from its download on a clean machine, and the tester's `bridge` case passes there.
-2. The tester holds no test data of its own.
-3. HL7's validator shows 0 errors on what the bridge writes. **Partly there:** its build checks incoming referrals and the dentist's own referral, but not yet the answers and results.
+2. The tester holds no copy of a published file.
+3. HL7's validator shows 0 errors on what the bridge writes, answers and results included (2.6).
