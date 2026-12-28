@@ -84,6 +84,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: lp-digitalhealth/ohia-facade-tester
+          ref: claude/load-use-cases
           path: tester-repo
       - uses: actions/setup-python@v5
         with:
