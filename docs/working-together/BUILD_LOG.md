@@ -4,9 +4,9 @@ The slice-by-slice record of what was built, newest first, with what was checked
 
 ## The update of the live server is prepared (`deploy/`, `docs/`; 2026-12-28)
 - **Bridge:** the one beside this server is pinned at version 1.0.1. It needs no new setting.
-- **Guide:** [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) now has a backup, a try on a copy that sends nothing to partners, the settings for the medical practice and the bridge, a push to the bridge, and the way back.
-- **Checked:** REHEARSAL
-- **Not checked:** the live server itself, with its public address and its real data. Not deployed.
+- **Guide:** [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) is short now: `deploy/live_update.sh` makes a backup, tries the new version on a copy that sends nothing to partners, updates the server with the settings for the medical practice and the bridge, and knows the way back.
+- **Checked:** on GitHub, from the live version (pull request 138) with data and six receipts: the guide's own commands, a second update, going back, and a restore that broke half-way and was repeated. The old receipts were the same each time. A damaged backup, a failed download and a wrong order were refused, and the live settings did not change.
+- **Not checked:** the live server itself. Two things need its public `https` address and run there for the first time: the registration of the bridge and the push to it (the build checks the push without `https`). Not deployed.
 
 ## Sprint 6 ends (`docs/`; 2026-12-28)
 - **Bridge:** it is a download with a version, [1.0.1](https://github.com/lp-digitalhealth/ode-360x-adapter/releases/tag/v1.0.1) (its pull requests 73 to 79). The guide ends with the tester's commands, and the bridge's build runs them on every change.
