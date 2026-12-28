@@ -42,6 +42,6 @@ cd $LIVE/deploy; env -u COMPOSE_PROJECT_NAME docker compose exec -T bridge pytho
 grep -cE '^(EHR_DB_PASSWORD|BRIDGE_TOKEN)=.{64}$' .env | grep -qx 2; now=$(md5sum .env)
 echo "##### UPDATE AGAIN"; bash $U update > "$T/again.log" 2>&1 || { tail -30 "$T/again.log"; fail "a second update"; }; [ "$now" = "$(md5sum .env)" ] || fail "new secrets the second time"
 echo "##### BACK"; eval "${G[5]}" 2>&1 | tail -25; [ "$(git rev-parse HEAD)" = "$(git rev-parse 26f225d)" ]
-echo "##### RESTORE"; refuses "nothing was changed\|Type restore" bash $U restore; echo restore | eval "${G[6]}" 2>&1 | tail -8
+echo "##### RESTORE"; refuses "nothing was changed" bash $U restore; echo restore | eval "${G[6]}" 2>&1 | tail -8
 [ "$(api http://localhost:8080/ode/receipts)" = 200 ] || true
 echo "REHEARSAL PASSED"

@@ -204,7 +204,7 @@ back() {
 restore() {
   backup_is_whole
   echo "This replaces ALL data of the live server with the backup. What was stored after $(date -r "$BACKUP/database.dump") is lost."
-  local answer; read -r -p "Type restore to go on: " answer; [ "$answer" = restore ] || stop "nothing was changed"
+  local answer=""; read -r -p "Type restore to go on: " answer || true; [ "$answer" = restore ] || stop "nothing was changed"
   cd "$LIVE/deploy"; docker compose stop caddy hapi facade
   docker compose exec -T hapi-db psql -q -U hapi -d postgres -c 'DROP DATABASE hapi WITH (FORCE)' -c 'CREATE DATABASE hapi' </dev/null
   docker compose exec -T hapi-db pg_restore -U hapi -d hapi --exit-on-error < "$BACKUP/database.dump"
