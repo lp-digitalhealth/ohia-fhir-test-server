@@ -7,7 +7,7 @@
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | Test the bridge with ONC's own 360X samples (bridge issue 13) | The bridge was tested only with messages that we built from the 360X documents | Each sample is a test, unchanged. A sample that the bridge reads wrongly is fixed or shown to the owner |
-| 2 | Update the live server. First pin its bridge (`deploy/docker-compose.yml`) at version 1.0.1: it is an older commit, from before 1.0. Then follow `UPDATE_LIVE_SERVER.md` word for word: first on a copy, then on the live server | One update after sprint 6, not one for each change (owner, 2026-12-26) | No step is missing from it. Old receipts are still there. The practice's records are loaded again |
+| 2 | Update the live server. Its bridge is pinned at version 1.0.1. Follow `UPDATE_LIVE_SERVER.md` word for word: first on a copy, then on the live server | One update after sprint 6, not one for each change (owner, 2026-12-26) | No step is missing from it. Old receipts are still there. The practice's records are loaded again |
 | 3 | Push a referral from the live page to its own bridge over public `https` | Never done on the live server | The file appears, and the answer is on the page |
 | 4 | A bridge that OHIA hosts for the teams during a Connectathon or an OHIA test (owner, 2026-12-27) | The bridge beside the live server only takes referrals in. A team can not read the FHIR or answer. A bridge has one token, and who has it can read every referral, so teams can not share one without seeing each other's | Each team sends, reads and answers its own referrals, and can not read another team's |
 

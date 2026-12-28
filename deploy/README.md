@@ -295,7 +295,7 @@ Useful commands, from `deploy/`:
 
 ### Updating
 
-Update the same way for every release, whatever changed.
+For a server that teams use, follow [`UPDATE_LIVE_SERVER.md`](../docs/setup-and-operations/UPDATE_LIVE_SERVER.md): it starts with a backup. In short, the same way for every release, whatever changed:
 
 ```bash
 git pull

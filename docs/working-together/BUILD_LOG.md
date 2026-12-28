@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The update of the live server is prepared (`deploy/`, `docs/`; 2026-12-28)
+- **Bridge:** the one beside this server is pinned at version 1.0.1. It needs no new setting.
+- **Guide:** [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) now has a backup, a try on a copy that sends nothing to partners, the settings for the medical practice and the bridge, a push to the bridge, and the way back.
+- **Checked:** REHEARSAL
+- **Not checked:** the live server itself, with its public address and its real data. Not deployed.
+
 ## Sprint 6 ends (`docs/`; 2026-12-28)
 - **Bridge:** it is a download with a version, [1.0.1](https://github.com/lp-digitalhealth/ode-360x-adapter/releases/tag/v1.0.1) (its pull requests 73 to 79). The guide ends with the tester's commands, and the bridge's build runs them on every change.
 - **Tester:** it loads the use cases from `ohia-test-data`, also into a team's own FHIR test server, and has a case for a team's own bridge (its pull requests 30 and 32). This server's builds load the use cases before they run the cases (pull request 199).
