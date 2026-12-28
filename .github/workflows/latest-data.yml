@@ -81,6 +81,8 @@ jobs:
           set -a; . ../deploy/.env; set +a
           export BASE_URL=$PUBLIC_BASE_URL ALLOW_HTTP=1
           rc=0
+          # The tester's published use cases (its older versions carry their own copies and have no such command)
+          if [ -f tester/testdata.py ]; then python -m tester load; fi
           for c in baseline patient-access payer-notice hie-referral closing-loop; do
             echo "=== $c"
             if python -m tester run --case "$c" --out "../tester-$c.json"; then echo "PASS tester case $c" >> ../latest-data.txt

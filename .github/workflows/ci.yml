@@ -207,6 +207,8 @@ jobs:
           pip install -q -r requirements.txt
           curl -s -o /dev/null -w 'load patient-access data: %{http_code}\n' -X POST -H "Authorization: Bearer $API_TOKEN" "$BASE_URL/ode/admin/seed-patient-access"
           rc=0
+          # The tester's published use cases (its older versions carry their own copies and have no such command)
+          if [ -f tester/testdata.py ]; then python -m tester load; fi
           for c in baseline patient-access payer-notice hie-referral closing-loop; do
             echo "=== $c"
             python -m tester run --case "$c" --out "../tester-$c.json" || rc=1
