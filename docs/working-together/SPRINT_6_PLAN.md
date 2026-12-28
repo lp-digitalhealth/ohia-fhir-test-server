@@ -18,7 +18,7 @@ They can start together. Slice 2 ends after slice 1, because its case is run aga
 | # | Today | Work | Done when |
 |---|---|---|---|
 | 1.1 | A team copies the source code. The code says version 0.1.0, but the repository has no release | Version 1.0: a Python package and a container image, with a list of changes | On a clean machine, with the download and the onboarding guide alone, the sample referral arrives as FHIR |
-| 1.2 | The guide shows the way with the source code only | The guide shows the way with the download | Someone who did not write it follows it on Linux and on Windows |
+| 1.2 | The guide shows the way with the source code only | The guide shows the way with the download. A presentation in Markdown shows a team how to install it | The build follows the guide on Linux and on Windows, and the presentation shows the same commands. No trial by a person: that is what a Connectathon is for (owner, 2026-12-27) |
 | 1.3 | The onboarding guide says [what is yours and what is OHIA's](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/docs/ONBOARDING.md#what-is-yours-and-what-is-ohias), how to take a new version, and how to report a problem without patient data. It does not say who proves that the bridge works after a change, or how a team proposes a change | Add the first two rows of the table below | A team finds all four rows in the guide |
 
 | Topic | The team that owns the bridge | OHIA |
