@@ -10,7 +10,7 @@ git clone -q $real $LIVE; cd $LIVE; git checkout -q -B main 26f225d; git branch 
 printf '%s\n' "POSTGRES_PASSWORD=$(openssl rand -hex 16)" "API_TOKEN=$(openssl rand -hex 32)" SITE_ADDRESS=:80 HTTP_PORT=8080 HTTPS_PORT=8443 ALLOW_HTTP=1 > .env
 printf 'PUBLIC_BASE_URL=http://localhost:8080' >> .env       # no line end, on purpose
 echo '{"clients":[{"clientId":"a-partner","requestingOrganization":"Organization/x","allowedTargetPrefixes":["https://partner.example.org/fhir"],"jwks":{"keys":[]}}]}' > ../facade/config/clients.json
-docker compose up -d --build > "$T/old-build.log" 2>&1
+for i in 1 2 3; do docker compose up -d --build > "$T/old-build.log" 2>&1 && break; echo "the old version did not build, try $i:"; tail -15 "$T/old-build.log"; [ $i -lt 3 ]; sleep 20; done
 api() { ( set -a; . $LIVE/deploy/.env; curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "$@" ); }
 for i in $(seq 120); do [ "$(api 'http://localhost:8080/fhir/Patient?_count=1') $(api http://localhost:8080/ode/health)" = "200 200" ] && break; sleep 3; done
 ( set -a; . ./.env; ./load_data.sh; git clone -q https://github.com/lp-digitalhealth/ohia-facade-tester.git "$T/t"; cd "$T/t"; python3 -m tester load
