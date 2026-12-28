@@ -14,6 +14,15 @@ fi
 LIVE=~/ohia-fhir-test-server COPY=~/ohia-copy BACKUP=~/ohia-backup
 CASES="baseline patient-access payer-notice hie-referral closing-loop"
 stop() { echo "STOP: $*" >&2; exit 1; }
+# However it ends, also by an error or a closed terminal: say so, and start what the backup stopped.
+paused="" down="" command=${1:-}
+ended() {
+  local code=$?
+  [ -z "$paused" ] || (cd "$LIVE/deploy" && docker compose start facade)
+  [ -z "$down" ] || echo "STOP: THE LIVE SERVER IS DOWN. Run this again: bash live_update.sh restore" >&2
+  [ "$code" = 0 ] || echo "STOP: '$command' did not finish. Keep the lines above." >&2
+}
+trap ended EXIT
 say() { echo; echo "== $*"; }
 with_env() { ( set -a; . "$1/deploy/.env"; set +a; cd "$1/deploy"; shift; "$@" ); }
 get() { curl -fsS --max-time 60 -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/$1"; }
@@ -81,17 +90,17 @@ backup() {
   git rev-parse HEAD > "$part/version.txt"; cp deploy/.env "$part/env"
   [ ! -f facade/config/clients.json ] || cp facade/config/clients.json "$part/clients.json"
   cd deploy
-  with_env "$LIVE" get "ode/receipts?limit=100" > "$part/receipts.json" || stop "the server does not answer at its public address from here. Nothing was changed"
+  with_env "$LIVE" get "ode/receipts?limit=100" > "$part/receipts.json" || stop "the server does not answer from here at the PUBLIC_BASE_URL and API_TOKEN in deploy/.env. Nothing was changed"
   local stores="facade:data"; ! docker compose config --services | grep -x bridge >/dev/null || stores="$stores bridge:data bridge:out"
   say "The server's own part stops for some seconds"
-  trap 'cd "$LIVE/deploy" && docker compose start facade' EXIT
-  docker compose stop facade
+  paused=yes; docker compose stop facade
   docker compose exec -T hapi-db pg_dump -U hapi -Fc hapi </dev/null > "$part/database.dump"
   for s in $stores; do d=${s#*:}; in_volumes_of "${s%:*}" tar -C "/$d" -cz . </dev/null > "$part/${s%:*}-$d.tar.gz"; done
-  docker compose start facade; trap - EXIT
-  mv "$part" "$BACKUP"; backup_is_whole; ls -lh "$BACKUP"
+  docker compose start facade; paused=""
   with_env "$LIVE" answers
-  echo "It holds the server's tokens and private key. Never share it."
+  with_env "$LIVE" get "ode/receipts?limit=100" > "$part/receipts.json"     # again: a start closes a receipt that was still open
+  mv "$part" "$BACKUP"; backup_is_whole; ls -lh "$BACKUP"
+  say "THE BACKUP IS MADE"; echo "It holds the server's tokens and private key. Never share it."
 }
 
 stores_back() {     # the files of the backup into the volumes of the stack in this folder
@@ -109,6 +118,7 @@ copy() {
   local free disk; free=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo); disk=$(df -Pk ~ | awk 'NR==2 {print int($4/1048576)}')
   echo "Free: $free GB of memory, $disk GB of disk"
   [ "$free" -ge 3 ] && [ "$disk" -ge 8 ] || stop "a copy needs about 3 GB of free memory and 8 GB of free disk. It could slow the live server down. Nothing was changed"
+  rm -f "$BACKUP/tested.txt"
   umask 077; git clone -q https://github.com/lp-digitalhealth/ohia-fhir-test-server.git "$COPY"; cd "$COPY/deploy"; umask 022
   chmod -R go+rX "$COPY"
   install -m 600 /dev/null .env
@@ -141,7 +151,9 @@ Y
 }
 
 copy_remove() {
-  [ -f "$COPY/deploy/.env" ] && grep -x COMPOSE_PROJECT_NAME=ohia-copy "$COPY/deploy/.env" >/dev/null || stop "there is no copy in $COPY"
+  [ -e "$COPY" ] || stop "there is no copy in $COPY"
+  if [ ! -s "$COPY/deploy/.env" ]; then rm -rf "$COPY"; echo "The copy had not started yet. It is gone."; return; fi
+  grep -x COMPOSE_PROJECT_NAME=ohia-copy "$COPY/deploy/.env" >/dev/null || stop "$COPY is not a copy that this script made"
   cd "$COPY/deploy"; docker compose -p ohia-copy down -v
   docker image rm ohia-facade:copy ode-360x-bridge:copy || true
   cd ~; rm -rf "$COPY"; echo "The copy is gone."
@@ -151,7 +163,7 @@ settings() {     # the secrets and the registration that the medical practice (U
   cd "$LIVE/deploy"; sed -i -e '$a\' .env
   local v
   for v in EHR_DB_PASSWORD BRIDGE_TOKEN; do
-    grep "^$v=." .env >/dev/null || { sed -i "/^$v=/d" .env; echo "$v=$(openssl rand -hex 32)" >> .env; echo "$v is new"; }
+    [ -n "$(with_env "$LIVE" printenv "$v" || true)" ] || { sed -i "/^$v=/d" .env; echo "$v=$(openssl rand -hex 32)" >> .env; echo "$v is new"; }
   done
   with_env "$LIVE" python3 - <<'PY'
 import json, os
@@ -181,12 +193,13 @@ update() {
   with_env "$LIVE" answers; with_env "$LIVE" old_receipts
   say "Routes and data"; with_env "$LIVE" bash -c 'BASE=$PUBLIC_BASE_URL TOKEN=$API_TOKEN ./check_routes.sh && ./load_data.sh'
   say "The medical practice pushes a referral to the bridge"
+  local pushed=yes
   if grep '^PUBLIC_BASE_URL=.*https://' .env >/dev/null; then
     with_env "$LIVE" bash -c 'curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" -H "Content-Type: application/json" -d "{}" "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/push"' \
-      | python3 -c 'import json, sys; m = json.load(sys.stdin); print("outcome:", m["outcome"]); sys.exit(m["outcome"] != "delivered")'
-    bridge_file
+      | python3 -c 'import json, sys; m = json.load(sys.stdin); print("outcome:", m["outcome"]); sys.exit(m["outcome"] != "delivered")' && bridge_file || pushed=""
   else echo "SKIP the push: it needs an https address"; fi
   say "Tester"; with_env "$LIVE" tester ~/ohia-facade-tester
+  [ -n "$pushed" ] || stop "the update is installed and the other checks passed, but the push to the bridge failed. See: docker compose logs --tail 50 facade bridge"
   say "THE UPDATE IS DONE"
 }
 
@@ -205,17 +218,18 @@ restore() {
   backup_is_whole
   echo "This replaces ALL data of the live server with the backup. What was stored after $(date -r "$BACKUP/database.dump") is lost."
   local answer=""; read -r -p "Type restore to go on: " answer || true; [ "$answer" = restore ] || stop "nothing was changed"
-  cd "$LIVE/deploy"; docker compose stop caddy hapi facade
+  cd "$LIVE/deploy"; docker compose create facade; docker compose up -d --wait hapi-db
+  down=yes; docker compose stop caddy hapi facade
   docker compose exec -T hapi-db psql -q -U hapi -d postgres -c 'DROP DATABASE hapi WITH (FORCE)' -c 'CREATE DATABASE hapi' </dev/null
   docker compose exec -T hapi-db pg_restore -U hapi -d hapi --exit-on-error < "$BACKUP/database.dump"
   stores_back
   docker compose up -d
-  with_env "$LIVE" answers; with_env "$LIVE" old_receipts
+  with_env "$LIVE" answers; down=""; with_env "$LIVE" old_receipts
   say "THE BACKUP IS BACK"
 }
 
 case "${1:-}" in
   backup|copy|update|back|restore) "$1" ;;
   copy-remove) copy_remove ;;
-  *) sed -n '2,4p' "$0"; exit 2 ;;
+  *) trap - EXIT; sed -n '2,4p' "$0"; exit 2 ;;
 esac

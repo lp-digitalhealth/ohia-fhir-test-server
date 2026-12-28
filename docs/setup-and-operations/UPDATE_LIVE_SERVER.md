@@ -21,7 +21,7 @@ This changes nothing on the running server.
 bash ~/live_update.sh backup
 ```
 
-It should end with `PASS the server answers`. The backup is in `~/ohia-backup`: the database, the server's own files with its private key, the settings, the partner list and the list of receipts. **It holds the server's tokens. Never share it.**
+It should end with `THE BACKUP IS MADE`. The backup is in `~/ohia-backup`: the database, the server's own files with its private key, the settings, the partner list and the list of receipts. **It holds the server's tokens. Never share it.**
 
 ## 3. Try the update on a copy
 
@@ -64,7 +64,7 @@ It should end with `THE UPDATE IS DONE`. If your connection breaks, run the same
 
 `payer-notice`, `hie-referral` and `closing-loop` store test records on the server. `hie-referral` overwrites the UC03 sample records. `arex-callback` is left out: it needs a public receiver. The reports are in `~/tester-results/`. They hide the token, so they are safe to share for diagnosis; they do name your server.
 
-Then open the page and look at **Medical practice (EHR)** and at the receipts. When all is well for some days, delete `~/ohia-backup`.
+Then open the page and look at **Medical practice (EHR)** and at the receipts. When all is well for some days, delete `~/ohia-backup`, and `~/ohia-backup.part` if it is there.
 
 ## If something fails
 
@@ -81,7 +81,7 @@ Then open the page and look at **Medical practice (EHR)** and at the receipts. W
 bash ~/live_update.sh back
 ```
 
-**Only if the data itself is damaged,** put the backup back. Everything stored after the backup is lost. It asks first:
+**Only if the data itself is damaged,** put the backup back. Everything stored after the backup is lost. It asks first. If your connection breaks, run it again: until it is done, the server is down:
 
 ```bash
 bash ~/live_update.sh restore

@@ -24,13 +24,13 @@ eval "${G[0]}"; U=~/live_update.sh
 export COMPOSE_PROJECT_NAME=deploy PUBLIC_BASE_URL=http://localhost:8080 HTTP_PORT=8080 API_TOKEN=wrong SITE_ADDRESS=:99
 echo "##### BEFORE THERE IS A BACKUP"; before=$(state)
 for c in copy update restore back; do refuses "there is no backup" bash $U $c; done
-echo "##### BACKUP"; (cd /; eval "${G[1]}") 2>&1 | tee "$T/backup.log"; tail -3 "$T/backup.log" | grep -q "PASS the server answers"
+echo "##### BACKUP"; (cd /; eval "${G[1]}") 2>&1 | tee "$T/backup.log"; tail -3 "$T/backup.log" | grep -q "THE BACKUP IS MADE"
 refuses "ohia-backup exists" bash $U backup; refuses "was not tried on a copy" bash $U update
 [ "$(state)" = "$before" ] || fail "the backup changed the live server"
 echo "##### DAMAGED BACKUPS"
 cp ~/ohia-backup/database.dump "$T/d"; head -c 100000 "$T/d" > ~/ohia-backup/database.dump; refuses "database in the backup is damaged" bash $U copy; echo restore | bash $U restore > "$T/no.log" 2>&1 && fail "restored a damaged dump"; cp "$T/d" ~/ohia-backup/database.dump
 cp ~/ohia-backup/facade-data.tar.gz "$T/f"; : > ~/ohia-backup/facade-data.tar.gz; echo restore | bash $U restore > "$T/no.log" 2>&1 && fail "restored an empty archive"; cp "$T/f" ~/ohia-backup/facade-data.tar.gz
-echo "##### NO DOWNLOAD"; mv "$T/server.git" "$T/away"; (cd $LIVE/deploy; refuses "server.git" bash $U copy); mv "$T/away" "$T/server.git"; rm -rf ~/ohia-copy
+echo "##### NO DOWNLOAD"; mv "$T/server.git" "$T/away"; (cd $LIVE/deploy; refuses "server.git" bash $U copy); mv "$T/away" "$T/server.git"; mkdir -p ~/ohia-copy; bash $U copy-remove; [ ! -e ~/ohia-copy ]
 [ "$(state)" = "$before" ] || fail "a refused command changed the live server"
 echo "##### COPY"; (cd $LIVE/deploy; eval "${G[2]}") 2>&1 | tee "$T/copy.log"; grep -q "THE COPY PASSED" "$T/copy.log"
 [ "$(state)" = "$before" ] || { state; echo "$before"; fail "the copy changed the live server"; }
@@ -42,6 +42,9 @@ cd $LIVE/deploy; env -u COMPOSE_PROJECT_NAME docker compose exec -T bridge pytho
 grep -cE '^(EHR_DB_PASSWORD|BRIDGE_TOKEN)=.{64}$' .env | grep -qx 2; now=$(md5sum .env)
 echo "##### UPDATE AGAIN"; bash $U update > "$T/again.log" 2>&1 || { tail -30 "$T/again.log"; fail "a second update"; }; [ "$now" = "$(md5sum .env)" ] || fail "new secrets the second time"
 echo "##### BACK"; eval "${G[5]}" 2>&1 | tail -25; [ "$(git rev-parse HEAD)" = "$(git rev-parse 26f225d)" ]
-echo "##### RESTORE"; refuses "nothing was changed" bash $U restore; echo restore | eval "${G[6]}" 2>&1 | tail -8
-[ "$(api http://localhost:8080/ode/receipts)" = 200 ] || true
+echo "##### RESTORE"; refuses "nothing was changed" bash $U restore; 
+# A restore that breaks half-way says so, and a second one repairs it
+mkdir "$T/bin"; printf '#!/bin/sh\ncase "$*" in *"pg_restore -U hapi"*) exit 1;; esac\nexec %s "$@"\n' "$(command -v docker)" > "$T/bin/docker"; chmod +x "$T/bin/docker"
+echo restore | PATH="$T/bin:$PATH" bash $U restore > "$T/no.log" 2>&1 && fail "a broken restore passed"; grep "THE LIVE SERVER IS DOWN" "$T/no.log"
+echo restore | eval "${G[6]}" 2>&1 | tee "$T/restore.log" | tail -8; grep -q "THE BACKUP IS BACK" "$T/restore.log"; grep -q "PASS old receipts" "$T/restore.log"
 echo "REHEARSAL PASSED"
