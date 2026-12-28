@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## Sprint 6 ends (`docs/`; 2026-12-28)
+- **Bridge:** it is a download with a version, [1.0.1](https://github.com/lp-digitalhealth/ode-360x-adapter/releases/tag/v1.0.1) (its pull requests 73 to 79). The guide ends with the tester's commands, and the bridge's build runs them on every change.
+- **Tester:** it loads the use cases from `ohia-test-data`, also into a team's own FHIR test server, and has a case for a team's own bridge (its pull requests 30 and 32). This server's builds load the use cases before they run the cases (pull request 199).
+- **Checked:** the three points at the end of the [plan](SPRINT_6_PLAN.md#sprint-done-when).
+- **Not changed:** the bridge beside this server is still pinned at `af12362`, from before 1.0. That is part of the [update of the live server](BACKLOG.md#work-moved-out-of-earlier-sprints). Not deployed.
+
 ## One goal for each sprint (`docs/`; 2026-12-27)
 - **Why:** the owner found the scope of sprint 6 too big.
 - **Plans:** [sprint 6](SPRINT_6_PLAN.md) is the bridge only, without new test data: `ohia-facade-tester` loads the use cases from `ohia-test-data`, also into a team's own FHIR server, and gets a case for the bridge. [Sprint 7](SPRINT_7_PLAN.md) is DICOM, [sprint 8](SPRINT_8_PLAN.md) ICD-10 codes. The rest is in the [backlog](BACKLOG.md).

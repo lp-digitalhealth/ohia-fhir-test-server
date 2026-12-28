@@ -1,6 +1,6 @@
 # Current state
 
-What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-27.**
+What is built, what is deployed, and what is waiting on a decision. Written for developers and coding assistants who pick the work up. **As of 2026-12-28.**
 
 Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**. The slice-by-slice record is in [`BUILD_LOG.md`](BUILD_LOG.md); where to start is [`TRANSITION.md`](TRANSITION.md); decisions are in [`PLAN.md`](PLAN.md).
 
@@ -9,6 +9,8 @@ Facts are labelled **VERIFIED** (run and observed, with where) or **UNVERIFIED**
 **What is live on the VM:** the build of pull request 138. The owner updated it on 2026-12-23 and reported that five tester cases passed on it: `baseline`, `patient-access`, `payer-notice`, `hie-referral` and `closing-loop`. `arex-callback` was not run. Statements further down that something was "not deployed" or not checked "on the VM" date from before this update.
 
 **Merged to `main`, not deployed:** the data pins on newer test data, all of sprint 4 (the practice's database, the push to the bridge, and a repair of the token check: pull requests 151 and 153, 2026-12-24), and sprint 5's changes: the US Core columns in the practice's records, the question before a second push, and a newer bridge that keeps its record of each referral on disk. The live server is updated once, after sprint 6 ([backlog](BACKLOG.md)). To update: [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md). Each change has an entry in [`BUILD_LOG.md`](BUILD_LOG.md).
+
+**The bridge as a download (sprint 6; 2026-12-28):** a team outside OHIA installs the [bridge 1.0.1](https://github.com/lp-digitalhealth/ode-360x-adapter/releases/tag/v1.0.1), and OHIA's tester shows pass or fail for each of 16 steps. **VERIFIED** in the bridge's build on Windows, macOS, Linux and Docker, and from the published release on Linux: [`SPRINT_6_PLAN.md`](SPRINT_6_PLAN.md#sprint-done-when). **UNVERIFIED:** a FHIR server other than HAPI behind the bridge. The bridge beside this server is an older commit.
 
 **VERIFIED on the live VM, from the owner's own receipt list (2026-12-02):** a real partner system has sent UC04a to this server since 2026-11-05 and reached success on 2026-11-23 and 2026-12-01: the referral stored in real HAPI (37 entries) and all three attachments collected with matching checksums (two JPEG photos and **one PDF**). Earlier attempts show the partner fixing its side (`invalid_scope`, then `invalid_grant`). This is the first evidence of the receive path working with a real partner and real HAPI.
 

@@ -1,6 +1,6 @@
 # Sprint 6 plan: a team can own the bridge
 
-**Status:** plan, first written 2026-12-24, rewritten 2026-12-27 at the owner's word: the scope was too big. Slice 1 has started. It follows [sprint 5](SPRINT_5_PLAN.md).
+**Status:** done on 2026-12-28; see [the checks](#sprint-done-when). First written 2026-12-24, rewritten 2026-12-27 at the owner's word: the scope was too big. It follows [sprint 5](SPRINT_5_PLAN.md).
 
 **Goal:** a team outside OHIA installs the bridge, proves that it works, and looks after it without asking us.
 
@@ -104,6 +104,10 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 
 ## Sprint done when
 
-1. The bridge installs from its download on a clean machine, and the tester's `bridge` case passes there.
-2. The tester loads its use cases from `ohia-test-data`, also into an empty FHIR server, and holds no copy of a published file.
-3. HL7's validator shows 0 errors on the FHIR that the bridge writes, also from answers and results that come in (2.8).
+| # | Done when | Checked on 2026-12-28 |
+|---|---|---|
+| 1 | The bridge installs from its download on a clean machine, and the tester's `bridge` case passes there | Yes, 16 of 16 steps. The bridge's build follows the guide on Windows, macOS and Linux, and with Docker on Linux. The guide was followed again on Linux, with Python and with Docker, from the [published release 1.0.1](https://github.com/lp-digitalhealth/ode-360x-adapter/releases/tag/v1.0.1) |
+| 2 | The tester loads its use cases from `ohia-test-data`, also into an empty FHIR server, and holds no copy of a published file | Yes. All nine sets into an empty HAPI server: 628 records. A second load added none, and without a yes nothing was written. FHIR servers other than HAPI were not tried |
+| 3 | HL7's validator shows 0 errors on the FHIR that the bridge writes, also from answers and results that come in (2.8) | Yes, in 69 files. Release 1.0.0 had errors in answers and results. 1.0.1 has none: teams should use 1.0.1 |
+
+What the `bridge` case does not notice is in the tester's README, under "Not compared". For example, it does not notice a sentence that a bridge adds to its own note.
