@@ -77,7 +77,10 @@ if [ -d ~/ohia-facade-tester ]; then
 else
   git clone https://github.com/lp-digitalhealth/ohia-facade-tester.git ~/ohia-facade-tester
 fi
+cd ~/ohia-facade-tester && python3 -m tester load
 ```
+
+The last line loads the published use cases that the cases need. It writes nothing to the server.
 
 The five cases below need only Python 3, with no packages to install.
 
