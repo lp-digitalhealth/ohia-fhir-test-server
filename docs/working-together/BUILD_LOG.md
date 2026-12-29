@@ -4,7 +4,7 @@ The slice-by-slice record of what was built, newest first, with what was checked
 
 ## The page: long lines in the lists, and the push message (`facade/`; 2026-12-29)
 - **Fixed:** in "Referrals to send" and "Referral orders" a long line ran over the referral beside it, and on a low screen the list ran over what is below it. Found by the owner on the live server.
-- **Changed:** after a push, the bridge's notes have a heading, and its address and the message number stand under "Technical details".
+- **Changed:** after a push, the bridge's notes have a heading, and its address and the message number stand under "Technical details". The bridge beside this server is pinned at the commit that says its note in plain words, without "billing rail" and "inextricable linkage" (its pull request 81).
 - **Checked:** in a browser at four widths, before and after. The browser check of the practice covers both. Not deployed.
 
 ## The live server is updated (`deploy/`, `docs/`; 2026-12-29)
