@@ -1395,6 +1395,7 @@
       cells(item).forEach(function (c) {
         var td = el('td');
         if (c && typeof c === 'object' && c.nodeType) { td.appendChild(c); } else { td.textContent = c === null || c === undefined ? '' : String(c); }
+        if (td.textContent.length > 60) { td.className = 'long'; }
         row.appendChild(td);
       });
       table.appendChild(row);

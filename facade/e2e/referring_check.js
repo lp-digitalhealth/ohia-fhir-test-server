@@ -99,6 +99,8 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   const sarah = await p.locator('#out').innerText();
   ok('Sarah\'s result shows the radiograph after the root canal first, then the two photos', (await p.locator('#out .thumbs').count()) === 2 && wide.length === 3 && wide.every(w => w >= 600)
     && sarah.includes('D3310') && !sarah.includes('likely a placeholder') && /after (root canal )?treatment/i.test(await p.locator('#out .thumbs').first().innerText()), wide.join(', ') + ' | ' + (await p.locator('#out .thumbs').first().innerText()).replace(/\n/g, ' '));
+  const cut = await p.locator('#out .scroll').evaluateAll(s => s.filter(x => x.scrollWidth > x.clientWidth + 1).length);
+  ok('a long recommendation wraps, so its status stays in view', cut === 0, cut + ' table(s) wider than the page');
   await p.screenshot({ path: out + '/referring-result-uc04a.png', fullPage: true });
   await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row');
   ok('the receiving practice\'s list does not show the returned result as a new referral', (await p.locator('#inbox .work-row').count()) === 1);

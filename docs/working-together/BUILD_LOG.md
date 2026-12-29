@@ -6,6 +6,7 @@ The slice-by-slice record of what was built, newest first, with what was checked
 - **Pins:** all data pins are `ohia-test-data` commit `b8ae5b8` (its pull requests 159 and 161). Load UC04a again after an update.
 - **Data:** the two photos of Sarah Okonkwo's referral are real sample photographs, no longer 8 by 8 pixels.
 - **Built:** "Results returned" has a sample for UC04a beside the one for UC07. It shows the radiograph after the root canal. It is a loaded sample, not an exchange.
+- **Fixed:** a long line in a table (Sarah's follow-up plan) pushed the next column out of view. It wraps now.
 - **Checked:** the Java tests (418), and the page in a browser with a stand-in for HAPI. The build checks it with a real HAPI. Not deployed.
 
 ## The page: long lines in the lists, and the push message (`facade/`; 2026-12-29)
