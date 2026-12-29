@@ -35,6 +35,8 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
     plan.includes('Timothy') && plan.includes('D4341') && plan.includes('BeneCare') && plan.includes('Gainwell') && plan.includes('BC-ASSIGN-') && plan.includes('separate addresses'), plan.slice(0, 400));
   const dx = await p.locator('#pa-detail section').filter({ has: p.locator('h3', { hasText: 'Diagnoses' }) }).innerText();
   ok('the plan sees the diagnosis as text, with no code', dx.includes('Aggressive periodontitis, localized, slight') && !/K05/.test(dx), dx);
+  // the page fetches the images after it shows the request; if they never come, the check below fails
+  await p.waitForFunction(() => document.querySelectorAll('#pa-detail img').length >= 2, null, { timeout: 30000 }).catch(() => {});
   ok('both bitewings are on file with the plan', !plan.includes('not received') && (await p.locator('#pa-detail img').count()) === 2);
   ok('each line shows its area of the mouth', plan.includes('Lower right quadrant') && plan.includes('Lower left quadrant'));
   await p.screenshot({ path: out + '/uc03-pa-plan.png', fullPage: true });
