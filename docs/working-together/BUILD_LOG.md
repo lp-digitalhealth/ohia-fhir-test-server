@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The live server is updated (`deploy/`, `docs/`; 2026-12-29)
+- **What:** from pull request 138 to pull request 203, on an Arm computer, with the bridge for the first time. The backup, the copy and the update ended as the guide says.
+- **Checked:** by the update script on the live server; see [`CURRENT_STATE.md`](CURRENT_STATE.md#where-things-stand). **Not checked:** the page by eye, and `arex-callback`.
+- **Script:** it now says that it waits while the server starts. It was silent for some minutes.
+
 ## The update of the live server is prepared (`deploy/`, `docs/`; 2026-12-28)
 - **Bridge:** the one beside this server is pinned at version 1.0.1. It needs no new setting.
 - **Guide:** [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) is short now: `deploy/live_update.sh` makes a backup, tries the new version on a copy that sends nothing to partners, updates the server with the settings for the medical practice and the bridge, and knows the way back.

@@ -30,7 +30,7 @@ db_image() { docker inspect -f '{{.Config.Image}}' "$(docker compose ps -aq hapi
 in_volumes_of() { local s=$1; shift; docker run --rm -i --volumes-from "$(docker compose ps -aq "$s")" "$(db_image)" "$@"; }
 
 answers() {     # both parts of the server, through the front door, within ten minutes
-  local path code i
+  local path code i; echo "Waiting until the server answers. Some minutes are normal."
   for path in "fhir/Patient?_count=1" ode/health; do
     for i in $(seq 1 121); do
       code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/$path" || true)

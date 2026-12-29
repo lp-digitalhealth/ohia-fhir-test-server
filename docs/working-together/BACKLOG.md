@@ -7,8 +7,8 @@
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | Test the bridge with ONC's own 360X samples (bridge issue 13) | The bridge was tested only with messages that we built from the 360X documents | Each sample is a test, unchanged. A sample that the bridge reads wrongly is fixed or shown to the owner |
-| 2 | Update the live server. Its bridge is pinned at version 1.0.1. Follow `UPDATE_LIVE_SERVER.md` word for word: a backup, a copy, then the live server. Rehearsed on GitHub | One update after sprint 6, not one for each change (owner, 2026-12-26) | No step is missing from it. Old receipts are still there. The practice's records are loaded again |
-| 3 | Push a referral from the live page to its own bridge over public `https` | Never done on the live server | The file appears, and the answer is on the page |
+| 2 | **Done on 2026-12-29:** update the live server, first on a copy | One update after sprint 6, not one for each change (owner, 2026-12-26) | The old receipts are still there, and the practice's records are loaded |
+| 3 | Push a referral from the live page to its own bridge over public `https` | The update script did the same push on 2026-12-29, and the file appeared. Nobody has pressed the button on the live page yet | The answer is on the page |
 | 4 | A bridge that OHIA hosts for the teams during a Connectathon or an OHIA test (owner, 2026-12-27) | The bridge beside the live server only takes referrals in. A team can not read the FHIR or answer. A bridge has one token, and who has it can read every referral, so teams can not share one without seeing each other's | Each team sends, reads and answers its own referrals, and can not read another team's |
 
 **Where the samples are.** ONC, not HL7, publishes them, in the 360X implementation guide on its wiki: [Transaction Contents](https://oncprojectracking.healthit.gov/wiki/x/jwA0BQ). Each transaction's page has a sample message. Another page there names a sample package, `XDM_SAMPLE.ZIP`. The build sessions can not reach that site: the owner allows `oncprojectracking.healthit.gov`, or saves the files. They are not put in a repository before their terms of use are known.
