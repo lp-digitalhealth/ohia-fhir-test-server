@@ -4,7 +4,7 @@ The slice-by-slice record of what was built, newest first, with what was checked
 
 ## The live server is updated (`deploy/`, `docs/`; 2026-12-29)
 - **What:** from pull request 138 to pull request 203, on an Arm computer, with the bridge for the first time. The backup, the copy and the update ended as the guide says.
-- **Checked:** by the update script on the live server; see [`CURRENT_STATE.md`](CURRENT_STATE.md#where-things-stand). **Not checked:** the page by eye, and `arex-callback`.
+- **Checked:** by the update script on the live server; see [`CURRENT_STATE.md`](CURRENT_STATE.md#where-things-stand). The owner saw the pushed referral on the page as "Received by the bridge". **Not checked:** `arex-callback`.
 - **Script:** it now says that it waits while the server starts. It was silent for some minutes.
 
 ## The update of the live server is prepared (`deploy/`, `docs/`; 2026-12-28)
