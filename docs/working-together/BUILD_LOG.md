@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The page: long lines in the lists, and the push message (`facade/`; 2026-12-29)
+- **Fixed:** in "Referrals to send" and "Referral orders" a long line ran over the referral beside it, and on a low screen the list ran over what is below it. Found by the owner on the live server.
+- **Changed:** after a push, the bridge's notes have a heading, and its address and the message number stand under "Technical details".
+- **Checked:** in a browser at four widths, before and after. The browser check of the practice covers both. Not deployed.
+
 ## The update of the live server is prepared (`deploy/`, `docs/`; 2026-12-28)
 - **Bridge:** the one beside this server is pinned at version 1.0.1. It needs no new setting.
 - **Guide:** [`UPDATE_LIVE_SERVER.md`](../setup-and-operations/UPDATE_LIVE_SERVER.md) is short now: `deploy/live_update.sh` makes a backup, tries the new version on a copy that sends nothing to partners, updates the server with the settings for the medical practice and the bridge, and knows the way back.
