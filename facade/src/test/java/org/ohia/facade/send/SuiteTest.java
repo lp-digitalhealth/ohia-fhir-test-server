@@ -68,7 +68,7 @@ class SuiteTest {
             OUTCOME_HOST = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
             OUTCOME_HOST.createContext("/outref/", ex -> {
                 String name = ex.getRequestURI().getPath().substring("/outref/".length());
-                try (var in = SuiteTest.class.getResourceAsStream("/outcome/" + name)) {
+                try (var in = SuiteTest.class.getResourceAsStream(name.contains("/") ? "/" + name : "/outcome/" + name)) {
                     byte[] body = in == null ? new byte[0] : in.readAllBytes();
                     ex.sendResponseHeaders(in == null ? 404 : 200, body.length == 0 ? -1 : body.length);
                     if (body.length > 0) {
@@ -96,6 +96,10 @@ class SuiteTest {
         r.add("facade.outcome.data-base-url", () -> "http://127.0.0.1:" + OUTCOME_HOST.getAddress().getPort());
         r.add("facade.outcome.data-ref", () -> "outref");
         r.add("facade.outcome.bundle", () -> "interaction-04-bundle.json");
+        r.add("facade.outcome.uc04a.bundle", () -> "outcome-uc04a/interaction-04-bundle.json");
+        r.add("facade.outcome.uc04a.payloads.arex-entry-posttreatment-periapical", () -> "outcome-uc04a/radiograph-posttreatment.png");
+        r.add("facade.outcome.uc04a.payloads.arex-entry-photo-1", () -> "uc04a-i1/intraoral-photo-1.jpg");
+        r.add("facade.outcome.uc04a.payloads.arex-entry-photo-2", () -> "uc04a-i1/intraoral-photo-2.jpg");
         for (String[] f : OUTCOME_FILES) {
             r.add("facade.outcome.payloads." + f[0], () -> f[1]);
         }
@@ -276,7 +280,27 @@ class SuiteTest {
         String open = UcStubs.M.readTree(mvc.perform(post("/ode/admin/load-sample?useCase=uc07").header("Authorization", AUTH))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText();
         assertFalse(json("/ode/tests/receiving/" + open).toString().contains("RCV-5.1"));
-        mvc.perform(post("/ode/admin/load-sample?useCase=uc04a&interaction=4").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/ode/admin/load-sample?useCase=uc03&interaction=4").header("Authorization", AUTH)).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void uc04asClosedReferralBringsTheRadiographAfterTheRootCanalAndThePhotos() throws Exception {
+        JsonNode receipt = UcStubs.M.readTree(mvc.perform(post("/ode/admin/load-sample?useCase=uc04a&interaction=4").header("Authorization", AUTH))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("REF-2026-UC04A-001", receipt.get("referralId").asText());
+        assertEquals("uc04a", receipt.get("useCase").asText());
+        java.util.Map<String, String> lists = new java.util.TreeMap<>();
+        for (JsonNode o : receipt.get("objects")) {
+            assertEquals("saved", o.get("status").asText(), o.toString());
+            assertTrue(o.get("viewable").asBoolean(), o.toString());
+            lists.put(o.get("entryId").asText(), o.get("manifestId").asText());
+        }
+        assertEquals(java.util.Map.of("arex-entry-posttreatment-periapical", "arex-manifest-posttreatment",
+                "arex-entry-photo-1", "arex-manifest-intraoral-photos", "arex-entry-photo-2", "arex-manifest-intraoral-photos"), lists);
+        assertTrue(receipt.get("findings").toString().contains("UC04A interaction 4"));
+        JsonNode run = json("/ode/tests/receiving/" + receipt.get("id").asText());
+        assertEquals("pass", result(run, "RCV-5.1"));
+        assertEquals(0, run.get("summary").get("fail").asInt(), run.toPrettyString());
     }
 
     @Test

@@ -19,11 +19,11 @@ export OHIA_TOKEN="the-shared-token"
 ## 1. Download the two Bundles (pinned commit)
 
 ```bash
-curl -fsSL -o joe-castle-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/16cd4d6d971e564bb9a0f2b1888a433f0becbcfb/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/joe-castle/joe-castle-bundle.json
+curl -fsSL -o joe-castle-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/b8ae5b85019dd52f36ff8b1ed8e1985898a53402/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/joe-castle/joe-castle-bundle.json
 ```
 
 ```bash
-curl -fsSL -o sarah-okonkwo-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/16cd4d6d971e564bb9a0f2b1888a433f0becbcfb/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/sarah-okonkwo/sarah-okonkwo-bundle.json
+curl -fsSL -o sarah-okonkwo-bundle.json https://raw.githubusercontent.com/lp-digitalhealth/ohia-test-data/b8ae5b85019dd52f36ff8b1ed8e1985898a53402/2026-CMS-Connectathon/fhir-resources/purpose-built/g10-patient-api/sarah-okonkwo/sarah-okonkwo-bundle.json
 ```
 
 ## 2. Post each Bundle to HAPI

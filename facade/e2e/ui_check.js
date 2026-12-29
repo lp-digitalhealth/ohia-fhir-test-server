@@ -67,7 +67,7 @@ const tester = http.createServer((req, res) => {
   await page.locator('#send-preview button.thumb').first().click();
   check('clicking a photo opens the viewer', await page.locator('#lightbox').isVisible());
   await page.waitForFunction(() => { const i = document.getElementById('lightbox-img'); return i.complete && i.naturalWidth > 0; });
-  check('the viewer shows it large, with its name, type, size and checksum', (await page.locator('#lightbox-title').innerText()) === 'arex-entry-photo-1' && /image\/jpeg, 632 bytes, sha-256 [0-9a-f]{64}/.test(await page.locator('#lightbox-meta').innerText()), await page.locator('#lightbox-meta').innerText());
+  check('the viewer shows it large, with its name, type, size and checksum', (await page.locator('#lightbox-title').innerText()) === 'arex-entry-photo-1' && /image\/jpeg, [0-9]{5,} bytes, sha-256 [0-9a-f]{64}/.test(await page.locator('#lightbox-meta').innerText()), await page.locator('#lightbox-meta').innerText());
   check('it says which image of how many', (await page.locator('#lightbox-count').innerText()) === '1 of 2');
   await page.keyboard.press('ArrowRight');
   check('the right arrow key shows the next image', (await page.locator('#lightbox-title').innerText()) === 'arex-entry-photo-2' && (await page.locator('#lightbox-count').innerText()) === '2 of 2');

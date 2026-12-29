@@ -2,6 +2,12 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## UC04a's images, and its result on the page (`facade/`, `docs/`; 2026-12-29)
+- **Pins:** all data pins are `ohia-test-data` commit `b8ae5b8` (its pull requests 159 and 161). Load UC04a again after an update.
+- **Data:** the two photos of Sarah Okonkwo's referral are real sample photographs, no longer 8 by 8 pixels.
+- **Built:** "Results returned" has a sample for UC04a beside the one for UC07. It shows the radiograph after the root canal. It is a loaded sample, not an exchange.
+- **Checked:** the Java tests (418), and the page in a browser with a stand-in for HAPI. The build checks it with a real HAPI. Not deployed.
+
 ## The page: long lines in the lists, and the push message (`facade/`; 2026-12-29)
 - **Fixed:** in "Referrals to send" and "Referral orders" a long line ran over the referral beside it, and on a low screen the list ran over what is below it. Found by the owner on the live server.
 - **Changed:** after a push, the bridge's notes have a heading, and its address and the message number stand under "Technical details". The bridge beside this server is pinned at the commit that says its note in plain words, without "billing rail" and "inextricable linkage" (its pull request 81).

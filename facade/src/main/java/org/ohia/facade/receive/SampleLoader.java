@@ -92,17 +92,22 @@ public class SampleLoader {
     }
 
     /**
-     * This server's own "referral closed" sample (UC07 interaction 4): the treating practice's report back, filed on the
+     * This server's own "referral closed" sample (interaction 4 of UC07 or UC04a): the treating practice's report back, filed on the
      * receiving side as a partner's would be. The Bundle and every file its image lists point at are fetched from the
      * pinned data commit, and a file is kept only if its bytes match the digest the Bundle declares for it.
      */
-    public Receipt loadOutcome() {
-        if (outcome.bundle() == null || outcome.bundle().isBlank()) {
+    public Receipt loadOutcome(UseCase useCase) {
+        OutcomeProperties.Sample sample = switch (useCase) {
+            case UC07 -> outcome.uc07();
+            case UC04A -> outcome.uc04a();
+            default -> throw new BadDataException("Only UC07 and UC04a have a closed-referral sample (interaction 4).");
+        };
+        if (sample.bundle() == null || sample.bundle().isBlank()) {
             throw new BadDataException("The outcome sample is not configured (facade.outcome).");
         }
         JsonNode bundle;
         try {
-            bundle = mapper.readTree(fetch(outcome.bundle()));
+            bundle = mapper.readTree(fetch(sample.bundle()));
         } catch (IOException e) {
             throw new BadDataException("The outcome sample Bundle is not valid JSON.");
         }
@@ -110,8 +115,8 @@ public class SampleLoader {
             throw new BadDataException("The outcome sample file is not a Bundle.");
         }
         Map<String, byte[]> files = new LinkedHashMap<>();
-        outcome.payloads().forEach((entryId, path) -> files.put(entryId, fetch(path)));
-        Receipt pending = receive.accept(UseCase.UC07, bundle.toString()).pending();
+        sample.payloads().forEach((entryId, path) -> files.put(entryId, fetch(path)));
+        Receipt pending = receive.accept(useCase, bundle.toString()).pending();
 
         // which manifest lists which entry, so each object can say where it belongs
         Map<String, String> manifestOf = new LinkedHashMap<>();
@@ -157,10 +162,10 @@ public class SampleLoader {
         }
         List<ArexClient.Finding> findings = new ArrayList<>(pending.findings());
         findings.add(new ArexClient.Finding(FINDING, "local",
-                "This is this server's own sample of a closed referral (UC07 interaction 4), loaded by an organizer. It is stored as a partner's would be, but the "
+                "This is this server's own sample of a closed referral (" + useCase.id().toUpperCase(java.util.Locale.ROOT) + " interaction 4), loaded by an organizer. It is stored as a partner's would be, but the "
                         + objects.size() + " file(s) were copied from the data repository (data version " + outcome.dataRef() + "). No sender was called and no ARex pull was made."));
         Receipt done = new Receipt(pending.id(), pending.receivedAt(), pending.referralId(), pending.manifestId(), true, pending.hapiEntries(), null, null, null, null,
-                List.of(new ArexClient.Step("sample", true, "loaded from the pinned data; no callback to a sender")), objects, findings, UseCase.UC07.id(), Receipt.COMPLETE);
+                List.of(new ArexClient.Step("sample", true, "loaded from the pinned data; no callback to a sender")), objects, findings, useCase.id(), Receipt.COMPLETE);
         receipts.saveReceipt(done);
         return done;
     }

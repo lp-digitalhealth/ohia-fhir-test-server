@@ -89,6 +89,17 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
     && !(await p.locator('#ret-summary').innerText()).includes('Thank you'));
   ok('it is listed under Results returned', (await p.locator('#outbox .work-row[data-returned]').count()) === 1);
   await p.screenshot({ path: out + '/referring-result.png', fullPage: true });
+  // the same for UC04a: the radiograph after the root canal comes back, and the photos of the referral are real pictures
+  await p.click('#role-referring'); await p.waitForLoadState('networkidle');
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-returned]').length === 1 && document.querySelector('#out-sample-result-uc04a'));
+  await p.click('#out-sample-result-uc04a');
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-returned]').length === 2 && document.querySelector('#out').textContent.includes('Sarah Okonkwo'), null, { timeout: 60000 });
+  await p.waitForFunction(() => { const i = [...document.querySelectorAll('#out img')]; return i.length === 3 && i.every(x => x.complete && x.naturalWidth > 0); }, null, { timeout: 30000 }).catch(() => {});
+  const wide = await p.locator('#out img').evaluateAll(i => i.map(x => x.naturalWidth));
+  const sarah = await p.locator('#out').innerText();
+  ok('Sarah\'s result shows the radiograph after the root canal first, then the two photos', (await p.locator('#out .thumbs').count()) === 2 && wide.length === 3 && wide.every(w => w >= 600)
+    && sarah.includes('D3310') && !sarah.includes('likely a placeholder') && /after (root canal )?treatment/i.test(await p.locator('#out .thumbs').first().innerText()), wide.join(', ') + ' | ' + (await p.locator('#out .thumbs').first().innerText()).replace(/\n/g, ' '));
+  await p.screenshot({ path: out + '/referring-result-uc04a.png', fullPage: true });
   await p.click('#role-practice'); await p.waitForSelector('#inbox .work-row');
   ok('the receiving practice\'s list does not show the returned result as a new referral', (await p.locator('#inbox .work-row').count()) === 1);
   // ---- the treating practice's own record of the visit: front desk and billing (UC07 interactions 3 and 5)
