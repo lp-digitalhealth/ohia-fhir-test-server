@@ -1115,6 +1115,7 @@
         box.appendChild(notes);
       }
       var tech = el('details', null, 'out-more ehr-tech');
+      tech.open = m.outcome === 'unreachable';     // a wrong address is a likely cause
       tech.appendChild(el('summary', 'Technical details'));
       tech.appendChild(el('p', 'Sent to ' + m.client_id + ' at ' + m.target_url + '. Message number ' + m.control_id + '.', 'muted step-detail'));
       box.appendChild(tech);
