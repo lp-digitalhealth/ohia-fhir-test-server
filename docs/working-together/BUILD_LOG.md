@@ -2,6 +2,11 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The page: long lines in the lists, and the push message (`facade/`; 2026-12-29)
+- **Fixed:** in "Referrals to send" and "Referral orders" a long line ran over the referral beside it, and on a low screen the list ran over what is below it. Found by the owner on the live server.
+- **Changed:** after a push, the bridge's notes have a heading, and its address and the message number stand under "Technical details". The bridge beside this server is pinned at the commit that says its note in plain words, without "billing rail" and "inextricable linkage" (its pull request 81).
+- **Checked:** in a browser at four widths, before and after. The browser check of the practice covers both. Not deployed.
+
 ## The live server is updated (`deploy/`, `docs/`; 2026-12-29)
 - **What:** from pull request 138 to pull request 203, on an Arm computer, with the bridge for the first time. The backup, the copy and the update ended as the guide says.
 - **Checked:** by the update script on the live server; see [`CURRENT_STATE.md`](CURRENT_STATE.md#where-things-stand). The owner saw the pushed referral on the page as "Received by the bridge". **Not checked:** `arex-callback`.

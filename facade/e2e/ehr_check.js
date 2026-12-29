@@ -34,6 +34,19 @@ const { FACADE, API_TOKEN } = process.env;
   ok('the push is received, and the bridge names its FHIR file', (await p.locator('#ehr-messages .out-status').getAttribute('data-outcome')) === 'delivered' && sent.includes('REF-2027-008.json'), sent);
   await p.waitForFunction(() => document.querySelector('#ehr-list').textContent.includes('Received by the bridge'));
   ok('the worklist shows it', true);
+  ok('the bridge\'s notes have a heading, and its address stands in the technical details only', (await p.locator('#ehr-messages .ehr-notes li').count()) >= 1
+    && /notes from the bridge/i.test(sent) && !/https?:/.test(sent) && (await p.locator('#ehr-messages .ehr-tech').first().textContent()).includes('Message number '), sent);
+  await p.locator('#ehr-list .work-row').first().focus();
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
+  ok('the keyboard frame stands inside the row, where the list does not cut it off', await p.evaluate(() => {
+    const s = getComputedStyle(document.activeElement);
+    return document.activeElement.matches('#ehr-list .work-row') && parseFloat(s.outlineWidth) > 0 && parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) <= 0;
+  }));
+  ok('no line of the worklist runs out of its pane', await p.evaluate(() => {
+    const pane = document.querySelector('#ehr-list').closest('.worklist').getBoundingClientRect();
+    document.querySelector('#ehr-list .work-from').textContent = 'To Dr. A Very Long Name, DDS, Pediatric Dentistry at a Practice with a Very Long Name';
+    return [...document.querySelectorAll('#ehr-list .work-row span')].every(e => e.getBoundingClientRect().right <= pane.right);
+  }));
   await p.screenshot({ path: out + '/ehr-pushed.png', fullPage: true });
   // The same order a second time: the page asks first.
   await p.click('#ehr-push');

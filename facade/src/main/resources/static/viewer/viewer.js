@@ -1102,14 +1102,23 @@
       var steps = el('ul', null, 'steps');
       if (m.outcome === 'delivered') {
         steps.appendChild(stepLine(a.file ? 'pass' : 'none', a.file ? 'The bridge wrote the FHIR file ' + a.file : 'The bridge named no FHIR file', ''));
-        arr(a.loss_notes).forEach(function (n) { steps.appendChild(stepLine('none', String(n), '')); });
       } else {
         steps.appendChild(stepLine('fail', (m.http_status ? 'Answer ' + m.http_status : 'No answer'), a.detail ? String(a.detail) : typeof m.answer === 'string' && m.answer ? m.answer : m.error || ''));
       }
       if (m.outcome === 'unreachable') { steps.appendChild(stepLine('none', 'The bridge may still have received it. Ask before you push again.', '')); }
       if (m.outcome === 'delivered' && m.error) { steps.appendChild(stepLine('none', m.error, '')); }
       box.appendChild(steps);
-      box.appendChild(el('p', 'To ' + m.client_id + ' at ' + m.target_url + '. Message ' + m.control_id + '.', 'muted step-detail'));
+      if (m.outcome === 'delivered' && arr(a.loss_notes).length) {
+        box.appendChild(el('p', 'Notes from the bridge', 'field-label ehr-gap'));
+        var notes = el('ul', null, 'steps ehr-notes');
+        arr(a.loss_notes).forEach(function (n) { notes.appendChild(stepLine('none', String(n), '')); });
+        box.appendChild(notes);
+      }
+      var tech = el('details', null, 'out-more ehr-tech');
+      tech.open = m.outcome === 'unreachable';     // a wrong address is a likely cause
+      tech.appendChild(el('summary', 'Technical details'));
+      tech.appendChild(el('p', 'Sent to ' + m.client_id + ' at ' + m.target_url + '. Message number ' + m.control_id + '.', 'muted step-detail'));
+      box.appendChild(tech);
       ehrFiles(box, m, false);
       body.appendChild(box);
       if (i === 0 && messages.length > 1) { body.appendChild(el('p', 'Earlier', 'field-label ehr-gap')); }

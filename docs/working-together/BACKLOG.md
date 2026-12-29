@@ -62,4 +62,3 @@ Found on the way, and not fixed. Each is fixed when a sprint works on that part.
 | 5f | UC01's healing check has no CDT code | Test data, for the dentist in the [clinical review](#clinical-review) |
 | 5g | The bridge's intake for a dentist's referral has no field for the tooth. A referral to another dentist therefore does not claim the guide's profile, which requires it | Bridge |
 | 6a | The bridge cuts the summary of a result at 1000 characters and does not say so. The whole note is attached | Bridge |
-| 6b | After a push, the page shows words that a practice does not understand (owner, 2026-12-29): the bridge's sentence about the "billing rail" and the "inextricable linkage", and a line with the bridge's address and the message number. Say it in plain words, under a heading such as "What the 360X format does not carry", and put the address and the number in the technical details | Bridge, and this server's page |
