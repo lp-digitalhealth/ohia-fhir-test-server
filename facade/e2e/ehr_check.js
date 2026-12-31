@@ -60,6 +60,15 @@ const { FACADE, API_TOKEN } = process.env;
   await p.waitForFunction(() => document.querySelectorAll('#ehr-messages .out-status').length === 2);
   ok('"Push again" pushes it once more', (await p.locator('#ehr-messages .out-status').first().getAttribute('data-outcome')) === 'delivered', await p.locator('#ehr-messages').innerText());
 
+  // A bridge that stores on a FHIR server names a Task, and no file.
+  await p.route('**/messages', async r => { const got = await r.fetch(); const all = await got.json(); all.forEach(m => { delete m.answer.file; m.answer.task_id = 'Task/77'; }); r.fulfill({ response: got, json: all }); });
+  await p.click('#ehr-list .work-row');
+  await p.waitForFunction(() => /stored the referral on its FHIR server: Task\/77/.test(document.querySelector('#ehr-messages')?.textContent));
+  ok('a bridge with a FHIR server: the page names the Task', true);
+  await p.unroute('**/messages');
+  await p.click('#ehr-list .work-row');
+  await p.waitForFunction(() => /REF-2027-008\.json/.test(document.querySelector('#ehr-messages')?.textContent));
+
   // The bridge has the order, and its answer does not arrive: the page asks before the next push.
   const noErrors = errs.length;
   await p.click('#ehr-push');

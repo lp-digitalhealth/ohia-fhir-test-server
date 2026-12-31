@@ -140,15 +140,22 @@ jobs:
           docker compose run --rm ehr-db-init   # on a database in use it changes nothing
           seed | grep -q '"changed":0'
           docker compose exec -T hapi-db psql -U hapi -d hapi -tAc "SELECT count(*) FROM public.hfj_resource"
-      - name: The bridge beside the server takes a 360X package and writes the FHIR file
+      - name: The bridge beside the server takes a 360X package and a C-CDA alone, and stores both on the FHIR server
         working-directory: deploy
         run: |
           set -a; . ./.env; set +a
           curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/bridge"; echo
           curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/preview" | grep -q 'OMG^O19'
-          curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
-            --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound"
-          docker compose exec -T bridge cat /out/REF-2027-008.json | grep -q '"ServiceRequest"' && echo "PASS the bridge wrote its file"
+          python3 bridge_check.py send
+          push() { curl -sS --fail-with-body -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
+            --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound"; }
+          push > first.json; python3 bridge_check.py stored < first.json
+          docker compose restart bridge
+          for i in $(seq 1 30); do push > again.json && break; sleep 2; done
+          grep -q already_received again.json || { echo 'the bridge forgot the referral'; cat again.json; exit 1; }
+          if echo '{"referral_id":"REF-NONE","task_id":"no-such-task"}' | python3 bridge_check.py stored; then echo 'the check does not check'; exit 1; fi
+          # The bridge's copy of the order lies beside UC08's own records, which can still be loaded again
+          curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/seed-interactions/uc08"; echo
       - name: Patient-data base answers searches (real pinned data)
         working-directory: deploy
         run: |
@@ -194,7 +201,7 @@ jobs:
           check "platelets 182" "$labs" '[e["resource"]["valueQuantity"]["value"] for e in d["entry"] if e["resource"]["id"] == "observation-angela-lab-platelets"] == [182]'
           check "ten procedures, each with its CDT code" "$(get "Procedure?patient=$P&_count=50")" 'sorted(e["resource"]["code"]["coding"][0]["code"] for e in d["entry"]) == ["D0150", "D0170", "D0210", "D0330"] + ["D4341"] * 4 + ["D7140"] * 2'
           check "the oral evaluation report says treatment is complete" "$(get "DiagnosticReport?patient=$P")" 'd["total"] == 1 and d["entry"][0]["resource"]["conclusionCode"][0]["coding"][0]["code"] == "findings-treatment-complete"'
-          task=$(get 'Task?identifier=urn:ohia:referral-id%7CREF-2027-008')
+          task=$(get 'Task?identifier=urn:ohia:referral-id%7CREF-2027-008&_id=task-oral-evaluation-referral')     # not the one that the bridge stored
           check "one referral task, completed, with the report as its first output" "$task" 'd["total"] == 1 and d["entry"][0]["resource"]["status"] == "completed" and d["entry"][0]["resource"]["output"][0]["valueReference"]["reference"] == "DiagnosticReport/diagnosticreport-angela-oral-evaluation"'
           check "its history runs from requested through accepted to completed" "$(get 'Task/task-oral-evaluation-referral/_history')" '(x := [e["resource"]["status"] for e in d["entry"]]) and [s for i, s in enumerate(x) if i == 0 or x[i - 1] != s][:3] == ["completed", "accepted", "requested"]'
           check "the information request belongs to the referral task" "$(get 'Task/task-clinical-information-request')" 'd["status"] == "completed" and d["partOf"][0]["reference"] == "Task/task-oral-evaluation-referral"'

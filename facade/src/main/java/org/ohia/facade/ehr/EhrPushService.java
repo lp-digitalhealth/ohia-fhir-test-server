@@ -140,7 +140,7 @@ public class EhrPushService {
         return ReferralRequest360x.build(record, props.timeZone(), now);
     }
 
-    /** What is kept of an answer: all but the FHIR content, which is in the bridge's file; or the start of one that is not JSON. */
+    /** What is kept of an answer: all but the FHIR content, which is on the bridge's FHIR server or in its file; or the start of one that is not JSON. */
     private String answer(String body) {
         JsonNode parsed = parsed(body);
         if (parsed != null) {
