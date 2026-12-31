@@ -331,6 +331,7 @@ ul.call-list li:last-child { border-bottom: 0; }
 .provenance.inset { border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; }
 ul.checks.flush { border: 0; border-radius: 0; }
 .block table.grid td:nth-child(1) { white-space: nowrap; }
+.block table.grid td.long { white-space: normal; }   /* a sentence, not a date or a code */
 
 /* ---- prior authorization */
 .cds-card { margin: 12px 14px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 4px; background: var(--card); }

@@ -218,7 +218,7 @@ The facade downloads its test data from the `ohia-test-data` repository **at pin
 | `/ode/admin/seed` or `?useCase=uc07` | UC07 interaction 1: the pediatric root-canal referral package and its two radiographs | HAPI, plus the facade's own stored copy | `facade.seed.data-ref` (and `package-path`) |
 | `/ode/admin/seed?useCase=uc04a` | UC04a interaction 1: the teledentistry referral and its two intraoral photos | HAPI, plus the facade's own stored copy | `facade.use-cases.uc04a.data-ref` |
 | `/ode/admin/load-sample?useCase=uc07` (or `uc04a`) | Files this server's own copy of that referral as a received one, so the practice and plan views have a full record (seeds first if needed). Not a real exchange | HAPI and a receipt | the seed pin of that use case |
-| `/ode/admin/load-sample?useCase=uc07&interaction=4` | UC07 closed-referral sample (the treating practice reports back, with a post-treatment radiograph) | a receipt | `facade.outcome.data-ref` |
+| `/ode/admin/load-sample?useCase=uc07&interaction=4` (or `uc04a`) | The closed-referral sample of that use case (the treating practice reports back, with a post-treatment radiograph) | a receipt | `facade.outcome.data-ref` |
 | `/ode/admin/load-sample-pa` (add `?plan=ctdhp` for Connecticut) | A sample prior-authorization request, with its documents, into the payer stub | facade data volume | `facade.payer.data-ref` |
 | `/ode/admin/seed-patient-access` | The payer's view of the UC07 member for the patient-app base (nine files) | facade data volume, not HAPI | `facade.patient-access.data-ref` |
 | `/ode/admin/seed-provider-access` | The plan's attribution list and member data for the Provider Access base | facade data volume, not HAPI | `facade.provider-access.data-ref` |

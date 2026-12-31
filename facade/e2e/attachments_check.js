@@ -9,6 +9,8 @@ const FACADE = process.env.FACADE || 'http://localhost:8091';
 const TOKEN = process.env.API_TOKEN;
 const DATA = process.env.FACADE_DATA_DIR;
 if (!TOKEN || !DATA) { console.error('API_TOKEN and FACADE_DATA_DIR are required'); process.exit(2); }
+// A picture of 8 by 8 pixels, put in place of the second photo: the page must say that it is tiny.
+const TINY = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCeiiiuU9U//9k=', 'base64');
 (async () => {
   const out = process.argv[2] || '.'; const res = [];
   const ok = (n, c, d) => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (d ? ' | ' + d : '')); };
@@ -33,6 +35,9 @@ if (!TOKEN || !DATA) { console.error('API_TOKEN and FACADE_DATA_DIR are required
   receipt.objects.push({ entryId: 'note-1', fileKey: 'note-1', url: 'https://partner.example/Binary/note-1', declaredContentType: 'text/plain', declaredSize: note.length,
     declaredSha256: 'y', status: 'saved', bytes: note.length, sha256: 'y', sniffedType: null, viewable: false, manifestId: receipt.objects[0].manifestId });
   fs.writeFileSync(path.join(dir, id, 'images', 'note-1.bin'), note);
+  const second = path.join(dir, id, 'images', receipt.objects[1].fileKey + '.bin');
+  if (!fs.existsSync(second)) { throw new Error('no stored photo at ' + second); }
+  fs.writeFileSync(second, TINY);
   fs.writeFileSync(path.join(dir, id, 'receipt.json'), JSON.stringify(receipt));
   fs.writeFileSync(path.join(dir, id, 'images', 'report-1.bin'), pdf);
 
@@ -58,7 +63,7 @@ if (!TOKEN || !DATA) { console.error('API_TOKEN and FACADE_DATA_DIR are required
   await p.click('#rec-tab-images');
   await p.waitForFunction(() => document.querySelectorAll('#rec-panel-images .thumb-size').length === 2, null, { timeout: 30000 }).catch(() => {});
   const imaging = await flat('#rec-panel-images');
-  ok('Imaging says 2 of 2, and gives each image\'s real size with a warning that it is tiny', imaging.includes('2 of 2 retrieved') && imaging.includes('pixels') && imaging.includes('likely a placeholder'), imaging.slice(0, 400));
+  ok('Imaging says 2 of 2, and gives each image\'s real size, with a warning only for the tiny one', imaging.includes('2 of 2 retrieved') && /1200 × \d+ pixels/.test(imaging) && imaging.includes('8 × 8 pixels') && imaging.split('likely a placeholder').length === 2, imaging.slice(0, 600));
   await p.screenshot({ path: out + '/attachments-practice.png', fullPage: true });
 
   await p.click('#role-developer'); await p.click('#tab-received'); await p.waitForSelector('#list tr td');

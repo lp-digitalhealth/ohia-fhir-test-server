@@ -1395,6 +1395,7 @@
       cells(item).forEach(function (c) {
         var td = el('td');
         if (c && typeof c === 'object' && c.nodeType) { td.appendChild(c); } else { td.textContent = c === null || c === undefined ? '' : String(c); }
+        if (td.textContent.length > 60) { td.className = 'long'; }
         row.appendChild(td);
       });
       table.appendChild(row);
@@ -3571,7 +3572,7 @@
     }).catch(function (e) { say(e.message, true); });
   }
 
-  // Results the treating practice sent back (UC07 interaction 4): received Bundles whose referral Task is completed.
+  // Results the treating practice sent back (interaction 4 of UC07 and UC04a): received Bundles whose referral Task is completed.
   function loadReturned(host) {
     return api('/ode/receipts?limit=30').then(function (r) { return r.json(); }).then(function (receipts) {
       return Promise.all(receipts.map(function (r) {
@@ -3588,18 +3589,26 @@
       var back = all.filter(function (x) { return x.referral && x.referral.closed; });
       var head = el('div', null, 'pane-head sub-head');
       head.appendChild(el('h2', 'Results returned'));
-      var sample = el('button', 'Load the UC07 result sample', 'secondary small');
-      sample.type = 'button';
-      sample.id = 'out-sample-result';
-      sample.addEventListener('click', function () {
-        sample.disabled = true;
-        say('Loading this server\u2019s sample of a closed referral...');
-        apiPost('/ode/admin/load-sample?useCase=uc07&interaction=4').then(function (r) { return r.json(); }).then(function (receipt) {
-          outgoing.open = receipt.id;
-          return loadOutbox().then(function () { return openReturned(receipt.id); });
-        }).catch(function (e) { say(e.message, true); sample.disabled = false; });
+      var samples = el('span', null, 'toolbar');
+      samples.setAttribute('role', 'group');
+      samples.setAttribute('aria-label', 'Load a sample result');
+      samples.appendChild(el('span', 'Load a sample', 'field-label'));
+      [['uc07', 'out-sample-result', 'Joe Castle, root canal finished'], ['uc04a', 'out-sample-result-uc04a', 'Sarah Okonkwo, root canal finished']].forEach(function (x) {
+        var sample = el('button', useCaseLabel(x[0]), 'secondary small');
+        sample.type = 'button';
+        sample.id = x[1];
+        sample.title = 'This server\u2019s ' + useCaseLabel(x[0]) + ' result sample: ' + x[2];
+        sample.addEventListener('click', function () {
+          sample.disabled = true;
+          say('Loading this server\u2019s sample of a closed referral...');
+          apiPost('/ode/admin/load-sample?useCase=' + x[0] + '&interaction=4').then(function (r) { return r.json(); }).then(function (receipt) {
+            outgoing.open = receipt.id;
+            return loadOutbox().then(function () { return openReturned(receipt.id); });
+          }).catch(function (e) { say(e.message, true); sample.disabled = false; });
+        });
+        samples.appendChild(sample);
       });
-      head.appendChild(sample);
+      head.appendChild(samples);
       host.appendChild(head);
       if (!back.length) { host.appendChild(el('p', 'No treating practice has reported back yet.', 'empty pad')); return; }
       host.appendChild(el('p', back.length + ' returned, newest first', 'work-count'));

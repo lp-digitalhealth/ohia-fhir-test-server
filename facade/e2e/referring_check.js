@@ -110,6 +110,22 @@ if (!TOKEN) { console.error('API_TOKEN is required'); process.exit(2); }
   await p.click('#role-developer'); await p.click('#tab-tests'); await p.click('#suite-receiving');
   await p.waitForFunction(() => document.querySelector('#suite-rail').textContent.includes('RCV-5'));
   ok('the developer\'s tests judge it on closing the loop', (await p.locator('#suite-rail').innerText()).includes('6/6'));
+  // the same for UC04a: the radiograph after the root canal comes back, and the photos of the referral are real pictures
+  // opening the workspace redraws its list: mark the old button, and wait for the new one
+  await p.evaluate(() => { document.querySelector('#out-sample-result-uc04a').setAttribute('data-old', '1'); });
+  await p.click('#role-referring');
+  await p.waitForSelector('#out-sample-result-uc04a:not([data-old])', { timeout: 30000 });
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-returned]').length === 1, null, { timeout: 30000 });
+  await p.click('#out-sample-result-uc04a');
+  await p.waitForFunction(() => document.querySelectorAll('#outbox .work-row[data-returned]').length === 2 && document.querySelector('#out').textContent.includes('Sarah Okonkwo'), null, { timeout: 60000 });
+  await p.waitForFunction(() => { const i = [...document.querySelectorAll('#out img')]; return i.length === 3 && i.every(x => x.complete && x.naturalWidth > 0); }, null, { timeout: 30000 }).catch(() => {});
+  const wide = await p.locator('#out img').evaluateAll(i => i.map(x => x.naturalWidth));
+  const sarah = await p.locator('#out').innerText();
+  ok('Sarah\'s result shows the radiograph after the root canal first, then the two photos', (await p.locator('#out .thumbs').count()) === 2 && wide.length === 3 && wide.every(w => w >= 600)
+    && sarah.includes('D3310') && !sarah.includes('likely a placeholder') && /after (root canal )?treatment/i.test(await p.locator('#out .thumbs').first().innerText()), wide.join(', ') + ' | ' + (await p.locator('#out .thumbs').first().innerText()).replace(/\n/g, ' '));
+  const cut = await p.locator('#out .scroll').evaluateAll(s => s.filter(x => x.scrollWidth > x.clientWidth + 1).length);
+  ok('a long recommendation wraps, so its status stays in view', cut === 0, cut + ' table(s) wider than the page');
+  await p.screenshot({ path: out + '/referring-result-uc04a.png', fullPage: true });
   await p.click('#forget');
   ok('"Forget token" empties the workspace', (await p.locator('#outbox').innerText()).trim() === '' && (await p.locator('#out').innerText()).trim() === '');
   ok('no script errors', errs.length === 0, errs.join(' ; '));

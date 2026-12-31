@@ -105,7 +105,7 @@ All `POST`, token. Each checks the whole set first and changes nothing if anythi
 | `/ode/admin/seed-interactions/uc05` | the four UC05 interactions, in story order; Subscriptions are stored switched off |
 | `/ode/admin/seed-interactions/uc08` | UC08 interactions 2 to 6, in the same way |
 | `/ode/admin/seed-ehr?useCase=uc08` | the kidney practice's own records, ten tables in PostgreSQL schema `ehr` (migrations in `src/main/resources/ehr-db`) |
-| `/ode/admin/load-sample?useCase=uc07\|uc04a` | files this server's own copy of the referral as a received one (seeds first if needed); `&interaction=4` (UC07 only) files the closed-referral sample |
+| `/ode/admin/load-sample?useCase=uc07\|uc04a` | files this server's own copy of the referral as a received one (seeds first if needed); `&interaction=4` files the closed-referral sample of that use case |
 | `/ode/admin/load-sample-pa[?plan=dentaquest\|ctdhp]` | a sample prior-authorization request for a plan, with its documents |
 | `/ode/admin/route-sample?useCase=uc03` | sends this server's UC03 referral through its own HIE seat |
 | `GET /ode/package[?useCase=]`, `GET /ode/package/bundle[?useCase=]` | what is seeded, and the package from the stored copy |
@@ -277,4 +277,4 @@ Copy `config/clients.example.json` to `config/clients.json` (git-ignored) and ad
 - Checks are structural. No FHIR profile validation is done, and the HL7 validator has not been run on the served data.
 - Not implemented: ARex manifest signature verification and download resume; the PDex bulk export, member opt-out and SMART Backend Services on the Provider Access base; SMART login, `vread`, `_include`/`_revinclude`, paging beyond `_count`, guardian access and writes on the patient-app base; any write on the EOB path. The relevant capability statements say so.
 - Sending covers UC07 and UC04a interaction 1 and the UC03 messages that travel through the HIE seat. The UC07 interaction-2 (prior authorization) side is played by the payer stub, and the interaction-4 closed referral exists as a loaded sample, not as a sent exchange.
-- Sample images: the UC07 radiographs are real, watermarked sample radiographs; the two UC04a intraoral photos are still placeholders. The ARex Provenance signature in the data is a placeholder.
+- Sample images: the UC07 and UC04a radiographs and the two UC04a photos are real, watermarked sample images, not the patients'. The ARex Provenance signature in the data is a placeholder.

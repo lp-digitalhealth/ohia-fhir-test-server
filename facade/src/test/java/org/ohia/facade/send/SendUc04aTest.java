@@ -200,8 +200,8 @@ class SendUc04aTest {
         assertEquals(2, m.entries().size());
         for (PerSendCopier.Entry e : m.entries()) {
             assertEquals("image/jpeg", e.contentType());
-            assertEquals(632, e.size());
             byte[] stored = packages.payload(e.originalEntryId()).orElseThrow();
+            assertEquals(stored.length, e.size());
             assertEquals(e.sha256(), SeedService.sha256(stored));
         }
         assertTrue(access.entitled("tester-a", m.manifestId()).isPresent(), "the tester, playing the practice, may retrieve it");
@@ -263,7 +263,7 @@ class SendUc04aTest {
                 .andExpect(jsonPath("$.entries.length()").value(2))
                 .andExpect(jsonPath("$.entries[0].entryId").value("arex-entry-photo-1"))
                 .andExpect(jsonPath("$.entries[0].contentType").value("image/jpeg"))
-                .andExpect(jsonPath("$.entries[0].size").value(632));
+                .andExpect(jsonPath("$.entries[0].size").value(UcStubs.uc04aBytes("intraoral-photo-1.jpg").length));
     }
 
     /** Control: if the stored bytes are not really an image, they are offered only as a download, never inline. */

@@ -47,7 +47,7 @@ Taken from [`CURRENT_STATE.md`](CURRENT_STATE.md) (as it stood on 2026-12-02; ro
 | ARex manifest signatures are not verified; the server identifies as one organization whichever seat it plays | `PLAN.md` S6; `TRANSITION.md` |
 | No release tags; the HAPI image is `latest`. (Updated 2026-12-21: the build and test on every pull request, task A3, exists since 2026-12-09; whether it is a required check on `main` is a repository setting and was not checked) | `git tag`; `deploy/docker-compose.yml`; `.github/workflows/ci.yml` |
 | The tester's `arex-callback`, `payer-notice` and `hie-referral` cases have not been run against the live server (updated 2026-12-21: `payer-notice` and `hie-referral` run in this repository's build, against a server installed from `deploy/`, not the live one); its public receiver, teaching site and automation are not built | `ohia-facade-tester/README.md` |
-| Open questions on licences for wider access: CDT (O8), the radiograph dataset's ethics statement, the UC04a placeholder photos | `PLAN.md` O8; `CURRENT_STATE.md` |
+| Open questions on licences for wider access: CDT (O8), and the ethics and consent statements of the image datasets (radiographs and photos) | `PLAN.md` O8; `CURRENT_STATE.md` |
 
 ## 3. Work streams and tasks
 

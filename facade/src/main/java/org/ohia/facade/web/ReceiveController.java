@@ -106,10 +106,7 @@ public class ReceiveController {
             @RequestParam(defaultValue = "1") String interaction) {
         UseCase uc = UseCase.parse(useCase);
         if ("4".equals(interaction)) {
-            if (uc != UseCase.UC07) {
-                throw new BadDataException("Only UC07 has a closed-referral sample (interaction 4).");
-            }
-            return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.loadOutcome());
+            return noStore(ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)).body(samples.loadOutcome(uc));
         }
         if (!"1".equals(interaction)) {
             throw new BadDataException("interaction must be 1 (the referral) or 4 (the referral closed).");
