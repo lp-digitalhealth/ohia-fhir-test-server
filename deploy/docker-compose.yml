@@ -99,23 +99,28 @@ services:
       # "nobody registered" rather than Docker creating a directory in its place.
       - ../facade/config:/config:ro
 
-  # The 360X bridge (ode-360x-adapter, Python): takes a 360X package at /360x/inbound and writes an ODE FHIR file. Built
-  # from a PINNED commit: version 1.0.1, and a note in plain words that came after it; bump it deliberately. Only that one address is reachable, through Caddy. The
-  # bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
+  # The 360X bridge (ode-360x-adapter, Python): takes a referral at /360x/inbound, as a 360X package or a C-CDA alone, and stores it on
+  # the FHIR server above. Built from a PINNED commit, after version 1.0.1: the first that takes a C-CDA alone; bump it deliberately. Only that one address
+  # is reachable, through Caddy. The bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#caaaefd36ca8495aa55f1ae0a77da705ecc9c176}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#3aa01818c7aaab8098787a0280a06f59b3623419}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped
+    depends_on:
+      - hapi
     environment:
-      ODE_ADAPTER_FHIR_BACKEND: file
-      ODE_ADAPTER_OUTPUT_DIR: /out
+      ODE_ADAPTER_FHIR_BACKEND: generic-r4
+      ODE_ADAPTER_ODE_BASE_URL: http://hapi:8080/fhir      # inside this network, past Caddy: no token
+      ODE_ADAPTER_DRY_RUN: "false"
+      # Its own record since it stores on the FHIR server. The older one, referrals.sqlite3, names records that were only in files.
+      ODE_ADAPTER_STORE_FILE: /data/referrals-fhir.sqlite3
       ODE_ADAPTER_INBOUND_TOKEN: ${BRIDGE_TOKEN:-}
       # How many days the bridge keeps its record of a referral after it closes. Chosen during setup, in .env.
       ODE_ADAPTER_STORE_KEEP_DAYS: ${BRIDGE_KEEP_DAYS:-90}
     volumes:
-      - bridge_out:/out
+      - bridge_out:/out        # the FHIR files from before it stored on the FHIR server
       - bridge_data:/data      # the record of each referral, and the audit log
 
   caddy:

@@ -14,9 +14,9 @@ Five containers (and one that prepares the database and ends, `ehr-db-init`), st
 | `hapi` | HAPI FHIR JPA server (R4), the FHIR store | only through Caddy |
 | `hapi-db` | PostgreSQL 16, the store's database | no |
 | `facade` | Java 21 service built from [`../facade`](../facade): referral sender and receiver (UC03, UC04a, UC07), ARex content server, payer stub, Provider Access and patient-app FHIR bases, the `/viewer/` page | only through Caddy |
-| `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a 360X package and writes an ODE FHIR file | only `POST /360x/inbound`, through Caddy |
+| `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a referral as a 360X package or as a C-CDA alone, and stores it on the FHIR server | only `POST /360x/inbound`, through Caddy |
 
-Six named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files), `bridge_data` (the bridge's record of each referral, and its audit log), `caddy_data` (certificates) and `caddy_config`.
+Six named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files from before it stored on the FHIR server), `bridge_data` (the bridge's record of each referral, and its audit log), `caddy_data` (certificates) and `caddy_config`.
 
 ### What Caddy exposes
 
@@ -30,7 +30,7 @@ Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared
 | `/fhir/*` (everything else) | HAPI | yes |
 | `/ode/*` and `/hie/*` (seeding, send, receipts, tests, identity, health, HIE seat) | facade | yes |
 | `/arex/*` (ARex content, OAuth token endpoint, JWKS) | facade | no: the facade enforces its own ARex tokens |
-| `POST /360x/inbound` (a 360X package) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
+| `POST /360x/inbound` (a 360X package, or a C-CDA alone) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
 | `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |
 | `/patient-access/fhir/*` (patient-app base) | facade | yes |
@@ -271,15 +271,17 @@ To push the kidney practice's referral (UC08) from the page, the bridge must be 
 }
 ```
 
-Set `EHR_DB_PASSWORD` and `BRIDGE_TOKEN` in `.env`, run `docker compose up -d`, and load the practice's records. `GET /ode/ehr/bridge` says whether the entry and the token are in place. Then on the page: **Medical practice (EHR)**, open the order, **Push referral**. To see the file that the bridge wrote:
+Set `EHR_DB_PASSWORD` and `BRIDGE_TOKEN` in `.env`, run `docker compose up -d`, and load the practice's records. `GET /ode/ehr/bridge` says whether the entry and the token are in place. Then on the page: **Medical practice (EHR)**, open the order, **Push referral**. The page then names the Task that the bridge stored on the FHIR server. To see all that have the order's number:
 
 ```bash
-docker compose exec bridge cat /out/REF-2027-008.json
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/fhir/Task?identifier=urn:ohia:referral-id%7CREF-2027-008"
 ```
 
+- The bridge stores what it receives as new records, with its own patient. It changes only records that it stored itself. UC08's published records have the same number and stay as they are, so the search finds both. The bridge's also have the practice's own number (`urn:oid:2.999.360.8.1.2`).
+- To play a practice that sends to this server from its own computer, use the medical record screen of the [facade tester](https://github.com/lp-digitalhealth/ohia-facade-tester). Each send has a new number.
 - The server calls the bridge at its **public** address, so the host must be able to reach its own public name, and the address must be `https`. A push from a plain-HTTP install is refused (the same rule as for sending a referral).
 - The bridge keeps a small record of each referral in the volume `bridge_data`. It survives a restart. A record is deleted `BRIDGE_KEEP_DAYS` days after its referral closes.
-- Before it pushes an order a second time, the page asks. A second push replaces the order's file.
+- Before it pushes an order a second time, the page asks. A second push stores the order anew and closes the first one (`cancelled` and `revoked`).
 - The push is HTTPS with a shared token. That step is not 360X, which uses Direct secure email.
 
 ## 10. Day to day and updating

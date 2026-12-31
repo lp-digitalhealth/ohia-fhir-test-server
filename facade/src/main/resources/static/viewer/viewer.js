@@ -1101,7 +1101,8 @@
       var a = m.answer && typeof m.answer === 'object' ? m.answer : {};
       var steps = el('ul', null, 'steps');
       if (m.outcome === 'delivered') {
-        steps.appendChild(stepLine(a.file ? 'pass' : 'none', a.file ? 'The bridge wrote the FHIR file ' + a.file : 'The bridge named no FHIR file', ''));
+        steps.appendChild(stepLine(a.file || a.task_id ? 'pass' : 'none', a.file ? 'The bridge wrote the FHIR file ' + a.file
+          : a.task_id ? 'The bridge stored the referral on its FHIR server: Task/' + String(a.task_id).replace(/^Task\//, '') : 'The bridge named no FHIR record', ''));
       } else {
         steps.appendChild(stepLine('fail', (m.http_status ? 'Answer ' + m.http_status : 'No answer'), a.detail ? String(a.detail) : typeof m.answer === 'string' && m.answer ? m.answer : m.error || ''));
       }
