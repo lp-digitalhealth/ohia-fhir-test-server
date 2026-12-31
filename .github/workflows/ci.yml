@@ -146,16 +146,14 @@ jobs:
           set -a; . ./.env; set +a
           curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/bridge"; echo
           curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/preview" | grep -q 'OMG^O19'
-          set -o pipefail
-          sent=../facade/src/test/resources/uc08-kidney/01-request-coded
-          push() { curl -sS --fail-with-body -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H "Content-Type: $1" --data-binary @- "$PUBLIC_BASE_URL/360x/inbound"; }
-          push application/zip < $sent/package.zip | ./bridge_stored.sh
-          sed 's/REF-2027-008/REF-CI-ALONE/g' $sent/document.xml | push application/xml | ./bridge_stored.sh
+          python3 bridge_check.py send
+          push() { curl -sS --fail-with-body -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
+            --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound"; }
+          push > first.json; python3 bridge_check.py stored < first.json
           docker compose restart bridge
-          for i in $(seq 1 30); do push application/zip < $sent/package.zip > again.json && break; sleep 2; done
+          for i in $(seq 1 30); do push > again.json && break; sleep 2; done
           grep -q already_received again.json || { echo 'the bridge forgot the referral'; cat again.json; exit 1; }
-          ./bridge_stored.sh < again.json
-          echo '{"referral_id":"REF-CI-ALONE","task_id":"no-such-task"}' | ./bridge_stored.sh && { echo "the check does not check"; exit 1; } || true
+          if echo '{"referral_id":"REF-NONE","task_id":"no-such-task"}' | python3 bridge_check.py stored; then echo 'the check does not check'; exit 1; fi
           # The bridge's copy of the order lies beside UC08's own records, which can still be loaded again
           curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/admin/seed-interactions/uc08"; echo
       - name: Patient-data base answers searches (real pinned data)

@@ -281,7 +281,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/fhir/Task?identifier=urn:ohia:r
 - To play a practice that sends to this server from its own computer, use the medical record screen of the [facade tester](https://github.com/lp-digitalhealth/ohia-facade-tester). Each send has a new number.
 - The server calls the bridge at its **public** address, so the host must be able to reach its own public name, and the address must be `https`. A push from a plain-HTTP install is refused (the same rule as for sending a referral).
 - The bridge keeps a small record of each referral in the volume `bridge_data`. It survives a restart. A record is deleted `BRIDGE_KEEP_DAYS` days after its referral closes.
-- Before it pushes an order a second time, the page asks. A second push stores the order anew and closes the first one (`cancelled` and `revoked`).
+- Before it pushes an order a second time, the page asks. A second push stores the order anew and closes the first one (`cancelled` and `revoked`). If the bridge answered 502 because the FHIR server was very slow (more than 30 seconds), the first one may have been stored all the same and stays open.
+- Who has `BRIDGE_TOKEN` can add referrals to the FHIR server without the shared token, up to 25 MB each. Give it only to those who should.
 - The push is HTTPS with a shared token. That step is not 360X, which uses Direct secure email.
 
 ## 10. Day to day and updating

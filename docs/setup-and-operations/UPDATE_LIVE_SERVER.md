@@ -49,7 +49,7 @@ It installs exactly the version that the copy tried. It also:
 - makes the two secrets that the medical practice (UC08) and the 360X bridge need, if they are missing, and shows neither;
 - registers the server's own bridge, so that the page may push a referral to it. Your other partners stay as they are;
 - checks the routes and the old receipts, and loads the test data again;
-- pushes the medical practice's referral to the bridge, and looks for it on the FHIR server;
+- pushes the medical practice's referral to the bridge, and looks for it on the FHIR server. If somebody already answered that referral, it sends a new one instead;
 - runs the five tester cases.
 
 It should end with `THE UPDATE IS DONE`. If your connection breaks, run the same command again.

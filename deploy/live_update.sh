@@ -140,8 +140,7 @@ Y
   docker compose up -d
   with_env "$COPY" answers; with_env "$COPY" old_receipts
   say "Routes and data"; with_env "$COPY" bash -c 'BASE=$PUBLIC_BASE_URL TOKEN=$API_TOKEN ./check_routes.sh && ./load_data.sh'
-  with_env "$COPY" bash -c 'set -o pipefail; curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H "Content-Type: application/zip" \
-    --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound" | ./bridge_stored.sh'
+  say "The bridge"; with_env "$COPY" python3 bridge_check.py send
   say "Tester"; ALLOW_HTTP=1 with_env "$COPY" tester "$COPY/tester"
   git -C "$COPY" rev-parse HEAD > "$BACKUP/tested.txt"
   say "THE COPY PASSED. Next: copy-remove, then update"
@@ -192,8 +191,13 @@ update() {
   say "The medical practice pushes a referral to the bridge"
   local pushed=yes
   if grep '^PUBLIC_BASE_URL=.*https://' .env >/dev/null; then
+    local code=0
     with_env "$LIVE" bash -c 'set -o pipefail; curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $API_TOKEN" -H "Content-Type: application/json" -d "{}" \
-      "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/push" | ./bridge_stored.sh' || pushed=""
+      "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/push" | python3 bridge_check.py stored' || code=$?
+    if [ "$code" = 3 ]; then       # somebody answered this referral: the bridge rightly refuses to start it again. Try a new one
+      echo "The practice's own referral was answered before, so a new one is sent instead."
+      with_env "$LIVE" python3 bridge_check.py send || pushed=""
+    elif [ "$code" != 0 ]; then pushed=""; fi
   else echo "SKIP the push: it needs an https address"; fi
   say "Tester"; with_env "$LIVE" tester ~/ohia-facade-tester
   [ -n "$pushed" ] || stop "the update is installed and the other checks passed, but the push to the bridge failed. See: docker compose logs --tail 50 facade bridge"
@@ -216,7 +220,9 @@ restore() {
   echo "This replaces ALL data of the live server with the backup. What was stored after $(date -r "$BACKUP/database.dump") is lost."
   local answer=""; read -r -p "Type restore to go on: " answer || true; [ "$answer" = restore ] || stop "nothing was changed"
   cd "$LIVE/deploy"; docker compose create facade; docker compose up -d --wait hapi-db
-  down=yes; docker compose stop caddy hapi facade
+  # The bridge too: with its old record still open, it would change records that are no longer its own. An old version has none.
+  # shellcheck disable=SC2046
+  down=yes; docker compose stop caddy hapi facade $(docker compose config --services | grep -x bridge)
   docker compose exec -T hapi-db psql -q -U hapi -d postgres -c 'DROP DATABASE hapi WITH (FORCE)' -c 'CREATE DATABASE hapi' </dev/null
   docker compose exec -T hapi-db pg_restore -U hapi -d hapi --exit-on-error < "$BACKUP/database.dump"
   stores_back
