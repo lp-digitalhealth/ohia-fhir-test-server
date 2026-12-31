@@ -226,6 +226,9 @@ restore() {
   docker compose exec -T hapi-db psql -q -U hapi -d postgres -c 'DROP DATABASE hapi WITH (FORCE)' -c 'CREATE DATABASE hapi' </dev/null
   docker compose exec -T hapi-db pg_restore -U hapi -d hapi --exit-on-error < "$BACKUP/database.dump"
   stores_back
+  if [ ! -e "$BACKUP/bridge-data.tar.gz" ] && docker compose config --services | grep -x bridge >/dev/null; then      # a backup from before the bridge
+    in_volumes_of bridge sh -c 'rm -f /data/referrals-fhir.sqlite3*' </dev/null
+  fi
   docker compose up -d
   with_env "$LIVE" answers; down=""; with_env "$LIVE" old_receipts
   say "THE BACKUP IS BACK"
