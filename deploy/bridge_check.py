@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Does the 360X bridge store what it takes on the FHIR server? Needs deploy/.env in the environment.
 
-  bridge_check.py send              sends UC08's published referral twice, as a 360X package and as a C-CDA alone, each under a new
-                                    number, and reads it back from the FHIR server. A new number: one that the bridge knows proves nothing.
+  bridge_check.py send              sends UC08's published referral three times, as a 360X package, as a C-CDA alone and as an HL7 v2 message
+                                    alone, each under a new number, and reads it back from the FHIR server. A new number: one that the bridge knows proves nothing.
   bridge_check.py stored < answer   reads back the referral of an answer of the bridge, or of a push that the page made.
                                     Exit code 3: the bridge refused, because the referral with this number is already under way.
   bridge_check.py answer            sends a C-CDA alone, accepts it as the dentist, and collects the 360X answer as the practice.
@@ -84,7 +84,8 @@ def stored(said, what):
 
 def send():
     for what, kind, make in (("a 360X package", "application/zip", package),
-                             ("a C-CDA alone", "application/xml", lambda n: (SENT / "document.xml").read_bytes().replace(NUMBER, n))):
+                             ("a C-CDA alone", "application/xml", lambda n: (SENT / "document.xml").read_bytes().replace(NUMBER, n)),
+                             ("an HL7 v2 message alone", "application/hl7-v2", lambda n: (SENT / "message.hl7").read_bytes().replace(NUMBER, n))):
         number = "REF-" + secrets.token_hex(4).upper()
         status, said, text = ask("/360x/inbound", "BRIDGE_TOKEN", make(number.encode()), kind)
         if status != 200 or not said:

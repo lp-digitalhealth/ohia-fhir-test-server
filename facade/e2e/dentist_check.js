@@ -1,9 +1,9 @@
 // Browser check of the dentist's side (Playwright, Chromium): a referral that came through the bridge is opened and accepted.
-// Started by dentist_e2e.sh. Env: FACADE, API_TOKEN. Arguments: the referral's number, a folder for screenshots.
+// Started by dentist_e2e.sh. Env: FACADE, API_TOKEN. Arguments: the referral's number, a folder for screenshots, and the number of one that is an HL7 v2 message alone.
 const { chromium } = require('playwright');
 const { FACADE, API_TOKEN } = process.env;
 (async () => {
-  const number = process.argv[2], out = process.argv[3] || '.'; const res = [];
+  const number = process.argv[2], out = process.argv[3] || '.', order = process.argv[4]; const res = [];
   const ok = (n, c, d) => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (d && !c ? ' | ' + d : '')); };
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
@@ -16,10 +16,17 @@ const { FACADE, API_TOKEN } = process.env;
   await row.waitFor();
   const line = await row.innerText();
   ok('the referral stands in the worklist, as new', ['Angela Brooks', 'New', 'Helen Voss'].every(w => line.includes(w)), line);
-  ok('the referral of another day is there too, and is another row', await p.locator('#bridge-inbox .work-row').count() === 2);
+  ok('the other referrals are there too, each in its own row', await p.locator('#bridge-inbox .work-row').count() === 3);
   await p.screenshot({ path: out + '/dentist-inbox.png' });
-  await row.click();
+  await p.locator('#bridge-inbox .work-row', { hasText: order }).click();
   await p.waitForSelector('#bridge-accept');
+  const bare = await p.locator('#chart').innerText(), alerts = await p.locator('.alerts').innerText();
+  ok('an order alone: the patient, who asks, the reason, the date and the insurance', ['Angela Brooks', 'Helen Voss', 'Oral evaluation before kidney transplant', 'Feb 16, 2027', 'Referral, insurance'].every(w => bare.includes(w)), bare.slice(0, 900));
+  ok('no allergies or medications were sent, and the page says so, not that there are none', alerts.includes('Allergies: not sent') && alerts.includes('Medications: not sent') && !alerts.includes('No known'), alerts);
+  ok('the dentist is told to ask the practice', (await p.locator('#bridge-notes').innerText()).includes('does not mean that the patient has none'));
+  await p.screenshot({ path: out + '/dentist-order-alone.png', fullPage: true });
+  await row.click();
+  await p.waitForFunction(() => document.querySelector('#bridge-accept') && document.querySelector('.alerts').textContent.includes('No known drug allergies'));
   const record = await p.locator('#chart').innerText();
   ok('the record opens with the patient, who asks, and the doctor\'s own words', ['Angela Brooks', '1968-09-12', 'Helen Voss', 'Oral evaluation before kidney transplant'].every(w => record.includes(w)), record.slice(0, 700));
   ok('it offers no exchange record, which a referral from the bridge does not have', !(await p.locator('#chart-to-exchange').count()));
@@ -42,7 +49,7 @@ const { FACADE, API_TOKEN } = process.env;
   const bar = await p.locator('#bridge-answer').innerText();
   ok('after Accept the record says so, and the button is gone', bar.includes('Accepted'), bar);
   await p.waitForFunction(n => [...document.querySelectorAll('#bridge-inbox .work-row')].some(r => r.textContent.includes(n) && r.textContent.includes('Accepted')), number);
-  ok('so does the worklist, and the other referral is still new', (await p.locator('#bridge-inbox .work-row', { hasText: 'New' }).count()) === 1);
+  ok('so does the worklist, and the others are still new', (await p.locator('#bridge-inbox .work-row', { hasText: 'New' }).count()) === 2);
   await p.screenshot({ path: out + '/dentist-accepted.png', fullPage: true });
   ok('no error on the page', !errs.length, errs.join(' | '));
   await b.close();

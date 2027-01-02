@@ -1258,7 +1258,7 @@
     });
   }
 
-  // Referrals that came as 360X or as a C-CDA alone: the bridge stored them on the FHIR server, so there is no receipt for them.
+  // Referrals that came as 360X, as a C-CDA alone or as an HL7 v2 message alone: the bridge stored them on the FHIR server, so there is no receipt for them.
   function bridgeStatus(f) {
     return f.status === 'requested' || f.status === 'received' ? ['New', 'calm'] : [f.step || f.status, f.status === 'accepted' ? 'good' : ''];
   }

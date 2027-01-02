@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The dentist accepts a referral that came through the bridge, end to end (UC08): two C-CDA documents alone -> the real bridge
+# The dentist accepts a referral that came through the bridge, end to end (UC08): two C-CDA documents alone and an HL7 v2 message alone -> the real bridge
 # (ode-360x-adapter, Python) -> a FHIR server -> the page -> Accept -> the practice collects the 360X answer.
 #
 # Needs: HAPI (the FHIR base of a server), the built jar, BRIDGE_DIR (a checkout of ode-360x-adapter, installed with
@@ -29,12 +29,14 @@ for _ in $(seq 1 100); do curl -fs -o /dev/null --max-time 3 "$HAPI/metadata" &&
 up "$FACADE/internal/health" "$WORK/facade.log"
 
 new() { python3 -c 'import secrets; print("REF-" + secrets.token_hex(4).upper())'; }
-ONE=$(new); TWO=$(new)
+ONE=$(new); TWO=$(new); THREE=$(new)
 for number in "$TWO" "$ONE"; do
   sed "s/REF-2027-008/$number/g" "$HERE/../src/test/resources/uc08-kidney/01-request-coded/document.xml" |
     curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/xml' --data-binary @- "$BRIDGE/360x/inbound"
 done
-node "$HERE/dentist_check.js" "$ONE" "$WORK/shots" || { echo "Last lines of the logs:"; tail -n 20 "$WORK/bridge.log" "$WORK/facade.log"; exit 1; }
+sed "s/REF-2027-008/$THREE/g" "$HERE/../src/test/resources/uc08-kidney/01-request-coded/message.hl7" |
+  curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/hl7-v2' --data-binary @- "$BRIDGE/360x/inbound"
+node "$HERE/dentist_check.js" "$ONE" "$WORK/shots" "$THREE" || { echo "Last lines of the logs:"; tail -n 20 "$WORK/bridge.log" "$WORK/facade.log"; exit 1; }
 python3 "$HERE/../../deploy/bridge_check.py" collected "$ONE" "$BRIDGE"
 if python3 "$HERE/../../deploy/bridge_check.py" collected "$TWO" "$BRIDGE" > /dev/null 2>&1; then echo 'FAIL an answer waits for a referral that nobody accepted'; exit 1; fi
 echo "PASS nothing waits for the referral that nobody accepted"
