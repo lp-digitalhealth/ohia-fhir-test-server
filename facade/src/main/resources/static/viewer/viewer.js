@@ -1317,7 +1317,7 @@
     bar.id = 'bridge-answer';
     var state = bridgeStatus(f);
     bar.appendChild(chip(state[0], state[1]));
-    if (!f.canAccept) { bar.appendChild(el('span', f.status === 'accepted' ? 'The answer for the doctor is made.' : f.note)); return bar; }
+    if (!f.canAccept) { bar.appendChild(el('span', f.note)); return bar; }
     bar.appendChild(el('span', 'The doctor is waiting for an answer.'));
     var b = el('button', 'Accept referral');
     b.type = 'button';

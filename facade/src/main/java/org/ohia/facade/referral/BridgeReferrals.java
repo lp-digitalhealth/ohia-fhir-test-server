@@ -153,7 +153,8 @@ public class BridgeReferrals {
         String status = task.path("status").asText();
         boolean told = held.path("accepted").asBoolean();
         if (told && "accepted".equals(status)) {
-            return "This referral is already accepted.";
+            return held.path("cancellation").asText("").isEmpty() ? "This referral is already accepted. The answer for the doctor is made."
+                    : "You accepted this referral. Since then the practice asked to cancel it. It can not be answered on this page yet.";
         }
         if (told && TO_ACCEPT.contains(status) && !Set.of("closing", "confirmed").contains(held.path("cancellation").asText(""))) {
             return null;          // the doctor was told, and only the Task is left: also if the practice asked to cancel since

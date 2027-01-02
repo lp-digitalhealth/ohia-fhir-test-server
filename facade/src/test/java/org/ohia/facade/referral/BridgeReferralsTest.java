@@ -189,6 +189,8 @@ class BridgeReferralsTest {
         accept().andExpect(status().isConflict()).andExpect(jsonPath("$.error").value(Matchers.containsString("already accepted")));
         assertFalse(calls.contains("POST /ode/task-event") || calls.contains("PATCH /fhir/Task/77"), calls.toString());
         read(ALL).andExpect(jsonPath("$.referrals[0].canAccept").value(false)).andExpect(jsonPath("$.referrals[0].step").value("Accepted"));
+        episode.put("cancellation", "requested");              // the dentist has to see it
+        read(ALL).andExpect(jsonPath("$.referrals[0].canAccept").value(false)).andExpect(jsonPath("$.referrals[0].note").value(Matchers.containsString("asked to cancel")));
     }
 
     @Test
