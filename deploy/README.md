@@ -14,7 +14,7 @@ Five containers (and one that prepares the database and ends, `ehr-db-init`), st
 | `hapi` | HAPI FHIR JPA server (R4), the FHIR store | only through Caddy |
 | `hapi-db` | PostgreSQL 16, the store's database | no |
 | `facade` | Java 21 service built from [`../facade`](../facade): referral sender and receiver (UC03, UC04a, UC07), ARex content server, payer stub, Provider Access and patient-app FHIR bases, the `/viewer/` page | only through Caddy |
-| `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a referral as a 360X package or as a C-CDA alone, and stores it on the FHIR server | only `POST /360x/inbound`, through Caddy |
+| `bridge` | the 360X bridge, [`ode-360x-adapter`](https://github.com/lp-digitalhealth/ode-360x-adapter) (Python), built from the commit that the Compose file pins: takes a referral as a 360X package, as a C-CDA alone or as an HL7 v2 message alone, and stores it on the FHIR server | only `POST /360x/inbound`, through Caddy |
 
 Six named volumes hold state: `pgdata` (the database), `facade_data` (the facade's stored data and signing key), `bridge_out` (the bridge's FHIR files from before it stored on the FHIR server), `bridge_data` (the bridge's record of each referral, and its audit log), `caddy_data` (certificates) and `caddy_config`.
 
@@ -30,7 +30,7 @@ Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared
 | `/fhir/*` (everything else) | HAPI | yes |
 | `/ode/*` and `/hie/*` (seeding, send, receipts, tests, identity, health, HIE seat) | facade | yes |
 | `/arex/*` (ARex content, OAuth token endpoint, JWKS) | facade | no: the facade enforces its own ARex tokens |
-| `POST /360x/inbound` (a 360X package, or a C-CDA alone) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
+| `POST /360x/inbound` (a 360X package, a C-CDA alone, or an HL7 v2 message alone) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
 | `GET /360x/outbox/<referral number>` (the dentist's answers, for the practice that sent the referral) | bridge | no: the same `BRIDGE_TOKEN` |
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
 | `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |

@@ -140,7 +140,7 @@ jobs:
           docker compose run --rm ehr-db-init   # on a database in use it changes nothing
           seed | grep -q '"changed":0'
           docker compose exec -T hapi-db psql -U hapi -d hapi -tAc "SELECT count(*) FROM public.hfj_resource"
-      - name: The bridge beside the server takes a 360X package and a C-CDA alone, and stores both on the FHIR server
+      - name: The bridge beside the server takes a 360X package, a C-CDA alone and an HL7 v2 message alone, and stores them on the FHIR server
         working-directory: deploy
         run: |
           set -a; . ./.env; set +a
