@@ -203,7 +203,7 @@ Found by running and reading the bridge for its documents. **All are fixed (2026
 | 6.8 | With a HAPI server, a change of status does not arrive and the inbox is empty | Bridge pull request 68 (issue 61) |
 | 6.9 | The FHIR of the dentist's own referral had 19 validator errors for the demo page's example, and the build did not check it | Bridge pull request 71 (issue 66) |
 
-Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8 of [sprint 8](SPRINT_8_PLAN.md)).
+Two others were found before and are fixed: medicines that stand only in a medication list were left out of an answer (bridge pull request 59), and a code from an unknown system was labelled ICD-10-CM (bridge pull request 58, item 8 of [sprint 9 (was 8)](SPRINT_9_PLAN.md)).
 
 ## Slice 8. UC07's documents
 
@@ -220,7 +220,7 @@ UC07 is the pediatric root canal (Joe Castle, Texas Medicaid). Its FHIR data exi
 | 8.7 | Joe has an abscess and is sensitive to cold | **Decided 2026-12-26:** take out the sensitivity to cold | It is in no UC07 document, and not in the data or Joe's chart. Three older documents keep it |
 | 8.8 | The exam has no CDT code. The same in UC01, UC02, UC04a and UC05 | **Decided 2026-12-26:** add it, use case by use case. UC01 also gets `D0230` for its second periapical film. **Done** (`ohia-test-data` pull request 154): UC01 and UC05 `D0150`, UC04a `D0140`. UC02 had `D0140` | Each exam has its code |
 
-**Added by the owner on 2026-12-27, and done:** UC07 includes the patient's side, with three messages to Linda, Joe's guardian; and the radiographs go from dentist to dentist, and to Linda's app, as DICOM by SMART Imaging Access. The test data has the DICOM files. The service that hands them out is planned in [sprint 7](SPRINT_7_PLAN.md).
+**Added by the owner on 2026-12-27, and done:** UC07 includes the patient's side, with three messages to Linda, Joe's guardian; and the radiographs go from dentist to dentist, and to Linda's app, as DICOM by SMART Imaging Access. The test data has the DICOM files. The service that hands them out is planned in [sprint 8 (was 7)](SPRINT_8_PLAN.md).
 
 No new CDT codes without the owner's word.
 
@@ -352,7 +352,7 @@ US Core 6.1.0 has rules for the request only. The guide says so. The test data d
 | No trial by outside teams in sprint 6: that is what a Connectathon is for | 2026-12-26 |
 | SNODENT is taken out of both referral profiles | 2026-12-26 |
 | **The clinicians' original descriptions are kept in every use case.** Codes and their official names are for informaticists. They may stand beside the words for clarity, never in their place. A dentist is never made to code | 2026-12-26 |
-| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is [sprint 8](SPRINT_8_PLAN.md) since 2026-12-27 | 2026-12-26 |
+| The bridge should find a likely ICD-10-CM code, with a certainty, from the dentist's description and the CDT code together. It is [sprint 9 (was 8)](SPRINT_9_PLAN.md) since 2026-12-27 | 2026-12-26 |
 
 ---
 

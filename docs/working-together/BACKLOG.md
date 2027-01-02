@@ -1,6 +1,6 @@
 # Backlog
 
-**Status:** a list, started 2026-12-26 as sprint 7. No item belongs to a sprint. [Sprint 6](SPRINT_6_PLAN.md) is done. Next are [7](SPRINT_7_PLAN.md) and [8](SPRINT_8_PLAN.md).
+**Status:** a list, started 2026-12-26 as sprint 7. No item belongs to a sprint. [Sprint 6](SPRINT_6_PLAN.md) is done. Next are [7](SPRINT_7_PLAN.md), [8](SPRINT_8_PLAN.md) and [9](SPRINT_9_PLAN.md).
 
 ## Work moved out of earlier sprints
 
@@ -10,7 +10,7 @@
 | 2 | **Done on 2026-12-29:** update the live server, first on a copy | One update after sprint 6, not one for each change (owner, 2026-12-26) | The old receipts are still there, and the practice's records are loaded |
 | 3 | **Done on 2026-12-29:** a referral pushed to the live server's own bridge over public `https` | Never done on the live server before | The file appeared, and the owner saw "Received by the bridge" on the page |
 | 4 | A bridge that OHIA hosts for the teams during a Connectathon or an OHIA test (owner, 2026-12-27) | The bridge beside the live server only takes referrals in. Since issue 210 a team can read the FHIR on the server, but it can not answer. A bridge has one token, and who has it can read every referral, so teams can not share one without seeing each other's | Each team sends, reads and answers its own referrals, and can not read another team's |
-| 5 | ARex 0.3.0 (draft of 2026-12-28). This server follows 0.2.0 | Its sign-in is FAST Security (UDAP) first, and SMART Backend Services only as the fallback. The image lists look the same. Not decided yet | The owner says when, or that 0.2.0 stays |
+| 5 | ARex 0.3.0 (draft of 2026-12-28). This server follows 0.2.0 | Its sign-in is FAST Security (UDAP) first, and SMART Backend Services only as the fallback. The image lists look the same. **Decided on 2027-01-02: [sprint 7](SPRINT_7_PLAN.md)** | See slice 5 there |
 
 **Where the samples are.** ONC, not HL7, publishes them, in the 360X implementation guide on its wiki: [Transaction Contents](https://oncprojectracking.healthit.gov/wiki/x/jwA0BQ). Each transaction's page has a sample message. Another page there names a sample package, `XDM_SAMPLE.ZIP`. The build sessions can not reach that site: the owner allows `oncprojectracking.healthit.gov`, or saves the files. They are not put in a repository before their terms of use are known.
 
