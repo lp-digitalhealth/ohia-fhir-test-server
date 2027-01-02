@@ -66,6 +66,20 @@ Each slice has its own issue, branch and draft pull request. A second agent revi
 | 2.3 | The person's identity (OpenID Connect), longer access (refresh tokens), taking consent back, and a check of a token (introspection) | After consent is taken back, the app gets nothing |
 | 2.4 | Linda signs in and sees Joe, her son | Her app gets Joe's records as his guardian, and no one else's |
 
+### Slice 2b. What the patient sees, on both sides
+
+Asked for by the owner on 2027-01-02. Read here as: the app that a patient uses (the tester, on a workstation), and what this server shows the patient. The patients are Angela Brooks (UC08), Joe Castle with his mother Linda (UC07), and Sarah Okonkwo (UC04a).
+
+| # | Side | Work | Done when |
+|---|---|---|---|
+| 2b.1 | Tester | A patient's app in the browser, beside the medical record screen. It signs in at the server and keeps its tokens out of the page | Joe's claims and his chart open after login and consent, and nothing without |
+| 2b.2 | Tester | The referral as the patient sees it: who asked, who will see them, by when, accepted or not, in plain words | Angela's app changes to "accepted" after the dentist has accepted |
+| 2b.3 | Server | The patient's own page: log in, which apps have access, take it back | After it is taken back, the app of 2b.1 gets nothing |
+| 2b.4 | Server | The referral at an address for patients, with the same access rules. Today it is only on `/fhir`, which no patient's app may open | Angela's app gets her referral, and no one else's |
+| 2b.5 | Both | Only what helps a patient: no codes, no system names, readable on a phone and with a screen reader | The page check opens every screen at the width of a phone |
+
+Needs 2.1 to 2.3. The "Family's app" workspace on this server's page shows a part of this today, without a login. It stays until the new app shows the same.
+
 ### Slice 3. Bulk export
 
 | # | Work | Done when |
@@ -116,7 +130,7 @@ Partners on 0.2.0 sign in with SMART Backend Services. 0.3.0 keeps that as the f
 | 7.3 | A guide for teams: which route, how to register, first request | Someone who did not build it connects with the guide alone |
 | 7.4 | Update the live server, first on a copy | The old receipts are there, and the shared token still works until the owner turns it off |
 
-**Order.** 1 comes first. 2 and 3 need 1. 4 needs 1, and 4.4 needs 2. 5 needs 4. 6 grows with each slice. 7 is last, but Inferno runs from slice 2 on.
+**Order.** 1 comes first. 2 and 3 need 1, and 2b needs 2. 4 needs 1, and 4.4 needs 2. 5 needs 4. 6 grows with each slice. 7 is last, but Inferno runs from slice 2 on.
 
 **First pull request:** slice 1.1 and discovery only. It changes nobody's access.
 
@@ -128,10 +142,11 @@ Partners on 0.2.0 sign in with SMART Backend Services. 0.3.0 keeps that as the f
 | 2 | ARex leaves the purposes of use to guides such as ours (arex-67). Which ones? | Treatment between clinicians, payment to a plan. To be confirmed before slice 4.3 |
 | 3 | When does the shared token end? | Address by address, after the teams have moved. Not in this sprint's update |
 | 4 | How does a test patient log in? | With a test password that the organizer gives out. The records are invented, but the page is public |
+| 5 | Is "the patient on both sides" the patient's app **and** what the server shows the patient, as in slice 2b? Or the patient at the medical **and** at the dental practice? | The first. The second can be added: Angela's app would then open both practices |
 
 ## Risks
 
-- This sprint is larger than sprint 6. Slices 1, 2, 4 and 5 are the core. Slice 3 can move without harm to ARex, but (g)(10) is not complete without it.
+- This sprint is larger than sprint 6. Slices 1, 2, 2b, 4 and 5 are the core. Slice 3 can move without harm to ARex, but (g)(10) is not complete without it.
 - A mistake here opens records or locks teams out. So each rule gets a test that must fail, and a security review of its own comes before the live update.
 - Inferno's UDAP kit tests version 1.0 of the guide. What is new in 2.0.0 is covered only by our own tests.
 - ARex is a draft and can change again.
