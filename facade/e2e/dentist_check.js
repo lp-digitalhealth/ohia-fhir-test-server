@@ -1,9 +1,9 @@
 // Browser check of the dentist's side (Playwright, Chromium): a referral that came through the bridge is opened and accepted.
-// Started by dentist_e2e.sh. Env: FACADE, API_TOKEN. Arguments: the referral's number, a folder for screenshots, and the number of one that is an HL7 v2 message alone.
+// Started by dentist_e2e.sh. Env: FACADE, API_TOKEN. Arguments: the referral's number, a folder for screenshots, the number of one that is an HL7 v2 message alone, and of one with only old contact details.
 const { chromium } = require('playwright');
 const { FACADE, API_TOKEN } = process.env;
 (async () => {
-  const number = process.argv[2], out = process.argv[3] || '.', order = process.argv[4]; const res = [];
+  const number = process.argv[2], out = process.argv[3] || '.', order = process.argv[4], old = process.argv[5]; const res = [];
   const ok = (n, c, d) => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (d && !c ? ' | ' + d : '')); };
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
@@ -25,8 +25,13 @@ const { FACADE, API_TOKEN } = process.env;
   ok('no allergies or medications were sent, and the page says so, not that there are none', alerts.includes('Allergies: not sent') && alerts.includes('Medications: not sent') && !alerts.includes('No known'), alerts);
   ok('the dentist is told to ask the practice', (await p.locator('#bridge-notes').innerText()).includes('does not mean that the patient has none'));
   await p.screenshot({ path: out + '/dentist-order-alone.png', fullPage: true });
+  await p.locator('#bridge-inbox .work-row', { hasText: old }).click();
+  await p.waitForFunction(() => /angela@example.org/.test((document.querySelector('.patient-contact') || {}).textContent));
+  const none = await p.locator('.patient-contact').first().innerText();
+  ok('only old ones and an email: the page says that there is no current phone or address, and shows the email', none.includes('No current phone or address') && !/Old Road|Hackberry|555-0100/.test(none), none);
   await row.click();
   await p.waitForFunction(() => document.querySelector('#bridge-accept') && document.querySelector('.alerts').textContent.includes('No known drug allergies'));
+  await p.waitForFunction(() => /Hackberry/.test((document.querySelector('.patient-contact') || {}).textContent));
   const record = await p.locator('#chart').innerText();
   ok('the record opens with the patient, who asks, and the doctor\'s own words', ['Angela Brooks', '1968-09-12', 'Helen Voss', 'Oral evaluation before kidney transplant'].every(w => record.includes(w)), record.slice(0, 700));
   const contact = await p.locator('.patient-contact').first().innerText();

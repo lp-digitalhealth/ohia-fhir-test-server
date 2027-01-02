@@ -787,7 +787,8 @@
       subscriber: display(idx, coverage.subscriber),
       relationship: concept(coverage.relationship),
       group: arr(coverage['class']).filter(function (c) { return str(obj(arr(obj(obj(c).type).coding)[0]).code) === 'group'; }).map(function (c) { return str(obj(c).value); })[0] || '',
-      oldContact: !!(arr(patient.telecom).length || arr(patient.address).length),
+      email: str(obj(current(arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'email'; }))).value),
+      otherContact: !!(arr(patient.telecom).length || arr(patient.address).length),
       phone: str(obj(current(arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }))).value),
       address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(current(patient.address)))),
       toPracticeNpi: (function (org) { return arr(obj(org).identifier).filter(function (i) { return str(obj(i).system) === 'http://hl7.org/fhir/sid/us-npi'; }).map(function (i) { return str(obj(i).value); })[0] || ''; }(
@@ -1563,7 +1564,7 @@
     var yrs = age(f.birthDate);
     names.appendChild(el('p', [f.birthDate ? 'DOB ' + f.birthDate : '', yrs ? yrs + ' yrs' : '', f.gender].filter(Boolean).join('  ·  '), 'patient-sub'));
     if (f.phone || f.address) { names.appendChild(el('p', [f.phone, f.address].filter(Boolean).join('  ·  '), 'patient-contact')); }
-    else if (f.oldContact) { names.appendChild(el('p', 'Only old contact details were sent', 'patient-contact')); }
+    else if (f.otherContact) { names.appendChild(el('p', ['No current phone or address in the patient\'s data', f.email].filter(Boolean).join('  ·  '), 'patient-contact')); }
     id.appendChild(names);
     head.appendChild(id);
     var strip = el('div', null, 'patient-strip');
