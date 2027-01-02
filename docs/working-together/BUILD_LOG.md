@@ -2,6 +2,13 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The bridge that follows Clinical Order Workflows (`deploy/`; 2027-01-02)
+- **Pin:** the bridge is at its pull request 96.
+- **Changed by it:** after a decline the order stays open (`active`), because only who placed it closes it. A decline after an accept sets the task to `failed`. Each task points to its order with `basedOn`.
+  If the practice had already asked to cancel, a decline closes the order.
+- **Not changed:** the 360X messages, and the page of this server.
+- **Checked:** the browser check of the dentist's side with the real bridge. Not deployed.
+
 ## The bridge that follows HL7's published guides (`deploy/`, `facade/`; 2027-01-02)
 - **Pin:** the bridge is at its pull request 94. It takes its codes from HL7's own files. What the guides leave open is in its [page for their authors](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/spec/mapping/for-the-authors.md).
 - **Changed:** from a C-CDA, the bridge now sends every name, address and phone of the patient, with the old ones marked. The worklist and the record show the one that is good today. If there is no current phone or address, the page says so.
