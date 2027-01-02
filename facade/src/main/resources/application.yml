@@ -182,6 +182,11 @@ facade:
       client-id: ${FACADE_EHR_BRIDGE_CLIENT:ode-360x-bridge}
       url: ${FACADE_EHR_BRIDGE_URL:${facade.public-base-url}/360x/inbound}
       token: ${FACADE_EHR_BRIDGE_TOKEN:}
+  bridge:
+    # The same bridge, asked inside the compose network for the dentist's side: which referrals it stored on HAPI, and "accepted".
+    # Empty = the receiving practice's page shows no referrals from a bridge.
+    url: ${FACADE_BRIDGE_URL:}
+    token: ${FACADE_EHR_BRIDGE_TOKEN:}
   hie:
     # The HIE seat for UC03 ("Connie"): this server accepts a Bundle at /hie/connie/fhir, records who sent it and who it
     # is for, and passes it on unchanged. A Bundle for one of self-organizations is delivered inside this server (it

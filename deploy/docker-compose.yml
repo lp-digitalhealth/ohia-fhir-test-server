@@ -92,6 +92,8 @@ services:
       FACADE_EHR_DB_PASSWORD: ${EHR_DB_PASSWORD:-}
       # Where the practice pushes its referral: the bridge below, at this server's public address (/360x/inbound).
       FACADE_EHR_BRIDGE_TOKEN: ${BRIDGE_TOKEN:-}
+      # The same bridge inside this network, for the dentist's side: the referrals that it stored, and "accepted".
+      FACADE_BRIDGE_URL: http://bridge:8000
     volumes:
       - facade_data:/data
       # The tester registry lives at facade/config/clients.json (not in git; see
@@ -100,11 +102,11 @@ services:
       - ../facade/config:/config:ro
 
   # The 360X bridge (ode-360x-adapter, Python): takes a referral at /360x/inbound, as a 360X package or a C-CDA alone, and stores it on
-  # the FHIR server above. Built from a PINNED commit, after version 1.0.1: the first that takes a C-CDA alone; bump it deliberately. Only that one address
-  # is reachable, through Caddy. The bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
+  # the FHIR server above. Built from a PINNED commit, after version 1.0.1: the first that keeps the dentist's answers for the practice; bump it deliberately. Only
+  # /360x/inbound and /360x/outbox/{number} are reachable, through Caddy. The bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#3aa01818c7aaab8098787a0280a06f59b3623419}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#dfe173d518c8392f93575d150a1f1b269a2ac2f6}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped
@@ -114,6 +116,9 @@ services:
       ODE_ADAPTER_FHIR_BACKEND: generic-r4
       ODE_ADAPTER_ODE_BASE_URL: http://hapi:8080/fhir      # inside this network, past Caddy: no token
       ODE_ADAPTER_DRY_RUN: "false"
+      # The dentist's answer is a real 360X package. It waits here until the practice collects it at /360x/outbox/{number}.
+      ODE_ADAPTER_IHE_CODEC: xdm-zip
+      ODE_ADAPTER_IHE_TRANSPORT: mailbox
       # Its own record since it stores on the FHIR server. The older one, referrals.sqlite3, names records that were only in files.
       ODE_ADAPTER_STORE_FILE: /data/referrals-fhir.sqlite3
       ODE_ADAPTER_INBOUND_TOKEN: ${BRIDGE_TOKEN:-}

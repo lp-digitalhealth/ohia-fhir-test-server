@@ -147,6 +147,7 @@ jobs:
           curl -fsS -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/bridge"; echo
           curl -fsS -X POST -H "Authorization: Bearer $API_TOKEN" "$PUBLIC_BASE_URL/ode/ehr/referrals/REF-2027-008/preview" | grep -q 'OMG^O19'
           python3 bridge_check.py send
+          python3 bridge_check.py answer
           push() { curl -sS --fail-with-body -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/zip' \
             --data-binary @../facade/src/test/resources/uc08-kidney/01-request-coded/package.zip "$PUBLIC_BASE_URL/360x/inbound"; }
           push > first.json; python3 bridge_check.py stored < first.json
@@ -282,6 +283,10 @@ jobs:
           docker run -d --name e2e-pg -p 5432:5432 -e POSTGRES_USER=hapi -e POSTGRES_PASSWORD=throwaway -e POSTGRES_DB=hapi postgres:16-alpine
           for i in $(seq 1 30); do psql -tAc 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
           WORK="$RUNNER_TEMP/e2e/ehr" BRIDGE_DIR="$PWD/bridge" facade/e2e/ehr_e2e.sh
+      - name: The dentist accepts a referral that came through the bridge, on the page
+        run: |
+          facade/e2e/hapi_docker.sh
+          HAPI=http://127.0.0.1:8090/fhir WORK="$RUNNER_TEMP/e2e/dentist" BRIDGE_DIR="$PWD/bridge" facade/e2e/dentist_e2e.sh
       - name: Run every end-to-end check
         run: |
           facade/e2e/hapi_docker.sh

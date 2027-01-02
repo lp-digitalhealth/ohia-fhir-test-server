@@ -1253,12 +1253,87 @@
   }
 
   function markOpenRow() {
-    Array.prototype.forEach.call($('inbox').querySelectorAll('button.work-row'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('#inbox button.work-row, #bridge-inbox button.work-row'), function (b) {
       b.setAttribute('aria-current', b.getAttribute('data-receipt') === openReceipt ? 'true' : 'false');
     });
   }
 
+  // Referrals that came as 360X or as a C-CDA alone: the bridge stored them on the FHIR server, so there is no receipt for them.
+  function bridgeStatus(f) {
+    return f.status === 'requested' || f.status === 'received' ? ['New', 'calm'] : [f.step || f.status, f.status === 'accepted' ? 'good' : ''];
+  }
+
+  function loadBridgeInbox() {
+    var host = $('bridge-inbox');
+    return getJson('/ode/bridge/referrals').then(function (got) {
+      clear(host);
+      if (!got.referrals.length) { return; }
+      host.appendChild(el('p', got.referrals.length + ' through the 360X bridge, newest first', 'work-count'));
+      var list = el('ul', null, 'work');
+      got.referrals.forEach(function (f) {
+        var li = el('li');
+        var open = el('button', null, 'work-row');
+        open.type = 'button';
+        open.setAttribute('data-receipt', 'bridge:' + f.taskId);
+        var top = el('span', null, 'work-top');
+        top.appendChild(el('span', f.patient || 'Referral ' + f.number, 'work-who'));
+        top.appendChild(el('span', clock(f.receivedAt), 'work-when'));
+        open.appendChild(top);
+        open.appendChild(el('span', f.service || 'No service named', 'work-what'));
+        var foot = el('span', null, 'work-foot');
+        var state = bridgeStatus(f);
+        foot.appendChild(chip(state[0], state[1]));
+        if (f.seenBy) { foot.appendChild(chip('See by ' + day(f.seenBy))); }
+        foot.appendChild(el('span', f.number + (f.from ? ', ' + f.from : ''), 'work-from'));
+        open.appendChild(foot);
+        open.addEventListener('click', function () { openBridgeReferral(f.taskId); });
+        li.appendChild(open);
+        list.appendChild(li);
+      });
+      host.appendChild(list);
+      markOpenRow();
+    }).catch(function (e) {
+      clear(host);
+      host.appendChild(el('p', 'The referrals from the 360X bridge could not be read. ' + e.message, 'empty pad'));
+    });
+  }
+
+  function openBridgeReferral(taskId) {
+    say('Opening the record...');
+    openReceipt = 'bridge:' + taskId;
+    return getJson('/ode/bridge/referrals/' + encodeURIComponent(taskId)).then(function (got) {
+      if (openReceipt !== 'bridge:' + taskId) { return; }        // another one was opened meanwhile
+      var f = got.referral;
+      renderChart({ id: 'bridge:' + taskId, bridge: f, receivedAt: f.receivedAt, referralId: f.number, objects: [], state: 'complete' }, got.bundle);
+      say('');
+    }).catch(function (e) { say(e.message, true); });
+  }
+
+  // The dentist's answer. The server tells the bridge, which makes the 360X message for the doctor, and changes the referral's Task.
+  function acceptBar(f) {
+    var bar = el('div', null, 'answer-bar');
+    bar.id = 'bridge-answer';
+    var state = bridgeStatus(f);
+    bar.appendChild(chip(state[0], state[1]));
+    if (!f.canAccept) { bar.appendChild(el('span', f.status === 'accepted' ? 'The answer for the doctor is made.' : f.note)); return bar; }
+    bar.appendChild(el('span', 'The doctor is waiting for an answer.'));
+    var b = el('button', 'Accept referral');
+    b.type = 'button';
+    b.id = 'bridge-accept';
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      say('Accepting...');
+      apiPost('/ode/bridge/referrals/' + encodeURIComponent(f.taskId) + '/accept').then(function () {
+        return Promise.all([loadBridgeInbox(), openReceipt === 'bridge:' + f.taskId ? openBridgeReferral(f.taskId) : null]);
+      }).then(function () { say('Referral ' + f.number + ' is accepted. The bridge has made the answer for the doctor.'); })
+        .catch(function (e) { b.disabled = false; say(e.message, true); });
+    });
+    bar.appendChild(b);
+    return bar;
+  }
+
   function loadInbox() {
+    loadBridgeInbox();
     say('Loading referrals...');
     return api('/ode/receipts?limit=30').then(function (r) { return r.json(); }).then(function (receipts) {
       return Promise.all(receipts.map(function (r) {
@@ -1277,7 +1352,7 @@
       var host = $('inbox');
       clear(host);
       say('');
-      if (!items.length) { host.appendChild(el('p', 'No referrals have been received.', 'empty pad')); return; }
+      if (!items.length) { host.appendChild(el('p', 'No referrals have been received as FHIR.', 'empty pad')); return; }
       host.appendChild(el('p', items.length + ' received, newest first', 'work-count'));
       var list = el('ul', null, 'work');
       items.forEach(function (x) {
@@ -1483,6 +1558,7 @@
     field(strip, 'Referred for', f.tooth ? 'Tooth ' + shortTooth(f.tooth) : '');
     head.appendChild(strip);
     host.appendChild(head);
+    if (r.bridge) { host.appendChild(acceptBar(r.bridge)); }
 
     // ---- tabs
     var problems = all(idx, 'Condition');
@@ -1547,7 +1623,7 @@
     problems.filter(function (c) { return arr(c.category).some(function (k) { return arr(obj(k).coding).some(function (x) { return str(obj(x).code) === 'problem-list-item'; }); }); })
       .forEach(function (c) { alerts.appendChild(chip('Medical history: ' + (str(obj(c.code).text) || concept(c.code)), 'hot')); });
     flags.forEach(function (x) { alerts.appendChild(chip(concept(x.code) || 'Alert', 'hot')); });
-    allergies.forEach(function (a) { alerts.appendChild(chip('Allergy: ' + concept(a.code), 'hot')); });
+    allergies.forEach(function (a) { alerts.appendChild(/^no known/i.test(concept(a.code)) ? chip(concept(a.code), 'plain') : chip('Allergy: ' + concept(a.code), 'hot')); });
     if (!allergies.length) { alerts.appendChild(chip('Allergies: not sent', 'plain')); }
     alerts.appendChild(chip(meds.length ? 'Medications: ' + meds.length : 'Medications: not sent', 'plain'));
     if (f.guardian) { alerts.appendChild(chip('Minor or dependent: consent from ' + f.guardian.replace(/\s*\(.*$/, ''), 'calm')); }
@@ -1556,12 +1632,12 @@
     var clinicalCount = problems.length + findings.length + done.length + reports.length + meds.length + allergies.length + flags.length;
     var gain = el('p', null, 'provenance');
     gain.appendChild(el('strong', 'Arrived electronically from ' + source + ', ' + clock(r.receivedAt) + '. '));
-    gain.appendChild(el('span', 'Referral, insurance, ' + clinicalCount + ' clinical entries, ' + (docs.length + attached.filter(function (o) { return o.status === 'saved'; }).length) + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
+    gain.appendChild(el('span', 'Referral, ' + (all(idx, 'Coverage').length ? 'insurance, ' : '') + clinicalCount + ' clinical entries, ' + (docs.length + attached.filter(function (o) { return o.status === 'saved'; }).length) + ' document(s) and ' + pictures.length + ' image(s) came ready to file. Nothing on this record was typed in at this practice.'));
     host.appendChild(gain);
     var strip = el('div', null, 'route-strip');
     strip.hidden = true;
     host.appendChild(strip);
-    loadRouteStrip(strip, r.id);
+    if (!r.bridge) { loadRouteStrip(strip, r.id); }
     host.appendChild(panels);
 
     // ---- Referral
@@ -1597,7 +1673,7 @@
     fact(dl, 'Referral status', [f.status, f.step].filter(Boolean).join(' · '));
     left.appendChild(dl);
     var actions = el('p', null, 'row pad');
-    actions.appendChild(exchangeButton(r.id));
+    if (!r.bridge) { actions.appendChild(exchangeButton(r.id)); }
     left.appendChild(actions);
     cols.appendChild(left);
 
@@ -1617,6 +1693,21 @@
     right.appendChild(el('p', 'As the referring practice recorded it. Eligibility has not been re-checked with the carrier from here.', 'pane-foot'));
     cols.appendChild(right);
     pReferral.appendChild(cols);
+    if (r.bridge) {          // free text that 360X carries, and what the bridge could not read: the dentist has to see both
+      notesBlock('bridge-doctor-notes', 'Notes from the referring practice', obj(all(idx, 'ServiceRequest')[0]).note);
+      notesBlock('bridge-notes', 'What the bridge tells you', obj(all(idx, 'Task')[0]).note);
+    }
+    function notesBlock(id, title, notes) {
+      var said = arr(notes).map(function (n) { return str(obj(n).text); }).filter(Boolean);
+      if (!said.length) { return; }
+      var box = el('section', null, 'block');
+      box.id = id;
+      var bh = el('div', null, 'block-head');
+      bh.appendChild(el('h3', title));
+      box.appendChild(bh);
+      said.forEach(function (t) { box.appendChild(el('p', t, 'doc-text pad')); });
+      pReferral.appendChild(box);
+    }
 
     // ---- Clinical
     var marks = {};
@@ -4309,6 +4400,7 @@
     $('chart-card').hidden = true;
     $('chart-empty').hidden = false;
     openReceipt = '';
+    clear($('bridge-inbox'));
     clear($('payer-feed'));
     clear($('payer-detail'));
     $('payer-detail-card').hidden = true;

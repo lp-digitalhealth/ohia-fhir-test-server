@@ -75,11 +75,16 @@
 	# /payer/benecare and /payer/gainwell are the two Connecticut parties of UC03 (BeneCare assigns, Gainwell approves).
 	@payer path /payer/fhir /payer/fhir/* /payer/benecare/* /payer/gainwell/* /cds-services /cds-services/*
 	@viewer path /viewer /viewer/*
-	# The 360X bridge. Only the address that takes a package: its others have no sign-in. It checks its own token (not
-	# the shared one), so no token is asked for here.
+	# The 360X bridge. Only the address that takes a package, and the one where the practice collects the answers: the others
+	# are for the dentist's side. It checks its own token (not the shared one), so no token is asked for here.
 	@bridge {
 		path /360x/inbound
 		method POST
+	}
+
+	@bridge_answers {
+		path /360x/outbox/*
+		method GET
 	}
 
 	# Oral claims-sharing EOBs (read and search) are served by the facade, not HAPI. Every method except OPTIONS goes
@@ -169,6 +174,10 @@
 	}
 
 	handle @bridge {
+		reverse_proxy bridge:8000
+	}
+
+	handle @bridge_answers {
 		reverse_proxy bridge:8000
 	}
 

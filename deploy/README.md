@@ -31,6 +31,7 @@ Routes are defined in [`Caddyfile`](Caddyfile). The facade handlers are declared
 | `/ode/*` and `/hie/*` (seeding, send, receipts, tests, identity, health, HIE seat) | facade | yes |
 | `/arex/*` (ARex content, OAuth token endpoint, JWKS) | facade | no: the facade enforces its own ARex tokens |
 | `POST /360x/inbound` (a 360X package, or a C-CDA alone) | bridge | no: the bridge checks its own token (`BRIDGE_TOKEN`), which is not the shared one |
+| `GET /360x/outbox/<referral number>` (the dentist's answers, for the practice that sent the referral) | bridge | no: the same `BRIDGE_TOKEN` |
 | `/viewer/*` (the static page) | facade | no: the page asks you for the token |
 | `/patient-access/fhir/metadata` and `OPTIONS` below `/patient-access/fhir` | facade | no |
 | `/patient-access/fhir/*` (patient-app base) | facade | yes |
@@ -283,6 +284,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/fhir/Task?identifier=urn:ohia:r
 - The bridge keeps a small record of each referral in the volume `bridge_data`. It survives a restart. A record is deleted `BRIDGE_KEEP_DAYS` days after its referral closes.
 - Before it pushes an order a second time, the page asks. A second push stores the order anew and closes the first one (`cancelled` and `revoked`). If the bridge answered 502 because the FHIR server was very slow (more than 30 seconds), the first one may have been stored all the same and stays open.
 - Who has `BRIDGE_TOKEN` can add referrals to the FHIR server without the shared token, up to 25 MB each. Give it only to those who should.
+- **The dentist answers** on the page: **Receiving practice**, open the referral, **Accept referral**. The bridge makes the 360X answer, and the referral's Task becomes `accepted`. The answer waits at `/360x/outbox/<referral number>` until the practice collects it. That stands for the practice's secure mailbox. It has clinical content, and is deleted with the bridge's record of the referral.
+- Who has `BRIDGE_TOKEN` can also read every answer that waits there. So it is for test data only.
 - The push is HTTPS with a shared token. That step is not 360X, which uses Direct secure email.
 
 ## 10. Day to day and updating

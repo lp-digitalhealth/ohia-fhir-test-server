@@ -45,6 +45,11 @@ public class ApiExceptionHandler {
         return body(HttpStatus.CONFLICT, e.getMessage(), null);
     }
 
+    @ExceptionHandler(org.ohia.facade.common.ConflictException.class)
+    ResponseEntity<Map<String, Object>> conflict(org.ohia.facade.common.ConflictException e) {
+        return body(HttpStatus.CONFLICT, e.getMessage(), null);
+    }
+
     @ExceptionHandler(EhrUnavailableException.class)
     ResponseEntity<Map<String, Object>> ehrUnavailable(EhrUnavailableException e) {
         return body(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), null);
