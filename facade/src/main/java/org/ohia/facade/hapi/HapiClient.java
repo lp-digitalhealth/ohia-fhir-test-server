@@ -63,6 +63,33 @@ public class HapiClient {
         throw new UpstreamException(resp.statusCode(), "HAPI error reading " + type + "/" + id);
     }
 
+    /** A search, as it is now: HAPI would repeat an earlier answer for a minute. {@code query} is ours, never a caller's. */
+    public String search(String query) {
+        HttpResponse<String> resp = send(HttpRequest.newBuilder(URI.create(base + "/" + query)).timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/fhir+json").header("Cache-Control", "no-cache").GET().build());
+        if (resp.statusCode() != 200) {
+            throw new UpstreamException(resp.statusCode(), "HAPI refused a search: " + truncate(resp.body()));
+        }
+        return resp.body();
+    }
+
+    /** Changes one resource, if it still has this version. False: it was changed meanwhile, and nothing was done. */
+    public boolean patch(String type, String id, String jsonPatch, String version) {
+        if (!TYPE.matcher(type).matches() || !ID.matcher(id).matches() || !ID.matcher(version).matches()) {
+            throw new IllegalArgumentException("Unsafe resource reference: " + type + "/" + id);
+        }
+        HttpResponse<String> resp = send(HttpRequest.newBuilder(URI.create(base + "/" + type + "/" + id)).timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json-patch+json").header("Accept", "application/fhir+json").header("If-Match", "W/\"" + version + "\"")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonPatch, StandardCharsets.UTF_8)).build());
+        if (resp.statusCode() == 409 || resp.statusCode() == 412) {
+            return false;
+        }
+        if (resp.statusCode() / 100 != 2) {
+            throw new UpstreamException(resp.statusCode(), "HAPI refused to change " + type + "/" + id + ": " + truncate(resp.body()));
+        }
+        return true;
+    }
+
     private HttpResponse<String> send(HttpRequest req) {
         try {
             return http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));

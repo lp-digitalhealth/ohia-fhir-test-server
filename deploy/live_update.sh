@@ -140,7 +140,7 @@ Y
   docker compose up -d
   with_env "$COPY" answers; with_env "$COPY" old_receipts
   say "Routes and data"; with_env "$COPY" bash -c 'BASE=$PUBLIC_BASE_URL TOKEN=$API_TOKEN ./check_routes.sh && ./load_data.sh'
-  say "The bridge"; with_env "$COPY" python3 bridge_check.py send
+  say "The bridge"; with_env "$COPY" python3 bridge_check.py send; with_env "$COPY" python3 bridge_check.py answer
   say "Tester"; ALLOW_HTTP=1 with_env "$COPY" tester "$COPY/tester"
   git -C "$COPY" rev-parse HEAD > "$BACKUP/tested.txt"
   say "THE COPY PASSED. Next: copy-remove, then update"
@@ -199,8 +199,10 @@ update() {
       with_env "$LIVE" python3 bridge_check.py send || pushed=""
     elif [ "$code" != 0 ]; then pushed=""; fi
   else echo "SKIP the push: it needs an https address"; fi
+  say "The dentist accepts a referral, and the practice collects the answer"
+  with_env "$LIVE" python3 bridge_check.py answer || pushed=""
   say "Tester"; with_env "$LIVE" tester ~/ohia-facade-tester
-  [ -n "$pushed" ] || stop "the update is installed and the other checks passed, but the push to the bridge failed. See: docker compose logs --tail 50 facade bridge"
+  [ -n "$pushed" ] || stop "the update is installed and the other checks passed, but a referral through the bridge failed. See: docker compose logs --tail 50 facade bridge"
   say "THE UPDATE IS DONE"
 }
 
