@@ -25,6 +25,7 @@ FACADE_HAPI_BASE_URL="$HAPI" FACADE_BRIDGE_URL="$BRIDGE" FACADE_EHR_BRIDGE_TOKEN
 PIDS="$PIDS $!"
 up() { for _ in $(seq 1 60); do curl -fs -o /dev/null --max-time 2 "$1" && return 0; sleep 1; done; echo "No answer from $1"; tail -n 30 "$2"; exit 1; }
 up "$BRIDGE/healthz" "$WORK/bridge.log"
+for _ in $(seq 1 100); do curl -fs -o /dev/null --max-time 3 "$HAPI/metadata" && break; sleep 3; done      # a new HAPI needs a minute or two
 up "$FACADE/internal/health" "$WORK/facade.log"
 
 new() { python3 -c 'import secrets; print("REF-" + secrets.token_hex(4).upper())'; }
