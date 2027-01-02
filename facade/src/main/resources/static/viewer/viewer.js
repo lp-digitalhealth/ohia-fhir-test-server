@@ -677,10 +677,21 @@
   function all(idx, type) { return idx.byType[type] || []; }
   function resolve(idx, reference) { return idx.byRef[refKey(obj(reference).reference)] || null; }
 
+  // Of several addresses, phones or names: the first that is good today, and one for a while, for bills or to stay anonymous only if there is no other.
+  // None if all are old. BridgeReferrals.java has the same rule for the worklist.
+  function current(list) {
+    var today = new Date().toISOString();
+    var good = arr(list).filter(function (x) {
+      var start = str(obj(obj(x).period).start).slice(0, 10), end = str(obj(obj(x).period).end).slice(0, 10);
+      return ['old', 'maiden'].indexOf(str(obj(x).use)) < 0 && !(end && end < today.slice(0, end.length)) && !(start > today.slice(0, start.length));
+    });
+    return good.filter(function (x) { return ['temp', 'billing', 'anonymous', 'nickname'].indexOf(str(obj(x).use)) < 0; })[0] || good[0];
+  }
+
   function personName(r) {
     var n = obj(r).name;
     if (typeof n === 'string') { return n; }
-    var first = obj(arr(n)[0]);
+    var first = obj(current(n) || arr(n)[0]);
     if (str(first.text)) { return first.text; }
     return arr(first.given).map(str).concat([str(first.family)]).filter(Boolean).join(' ');
   }
@@ -776,8 +787,10 @@
       subscriber: display(idx, coverage.subscriber),
       relationship: concept(coverage.relationship),
       group: arr(coverage['class']).filter(function (c) { return str(obj(arr(obj(obj(c).type).coding)[0]).code) === 'group'; }).map(function (c) { return str(obj(c).value); })[0] || '',
-      phone: arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }).map(function (t) { return str(obj(t).value); })[0] || '',
-      address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(arr(patient.address)[0]))),
+      email: str(obj(current(arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'email'; }))).value),
+      otherContact: !!(arr(patient.telecom).length || arr(patient.address).length),
+      phone: str(obj(current(arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }))).value),
+      address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(current(patient.address)))),
       toPracticeNpi: (function (org) { return arr(obj(org).identifier).filter(function (i) { return str(obj(i).system) === 'http://hl7.org/fhir/sid/us-npi'; }).map(function (i) { return str(obj(i).value); })[0] || ''; }(
         (function (target) { return target && target.resourceType === 'PractitionerRole' ? resolve(idx, target.organization) : target; }(resolve(idx, arr(sr.performer)[0]))))),
       toothNumbers: toothNumbers(sr.bodySite).concat(toothNumbers(firstProblem.bodySite)),
@@ -1551,6 +1564,7 @@
     var yrs = age(f.birthDate);
     names.appendChild(el('p', [f.birthDate ? 'DOB ' + f.birthDate : '', yrs ? yrs + ' yrs' : '', f.gender].filter(Boolean).join('  ·  '), 'patient-sub'));
     if (f.phone || f.address) { names.appendChild(el('p', [f.phone, f.address].filter(Boolean).join('  ·  '), 'patient-contact')); }
+    else if (f.otherContact) { names.appendChild(el('p', ['No current phone or address in the patient\'s data', f.email].filter(Boolean).join('  ·  '), 'patient-contact')); }
     id.appendChild(names);
     head.appendChild(id);
     var strip = el('div', null, 'patient-strip');

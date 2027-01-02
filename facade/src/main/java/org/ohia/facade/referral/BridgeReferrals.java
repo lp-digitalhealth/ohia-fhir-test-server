@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -214,8 +215,29 @@ public class BridgeReferrals {
         return found.getOrDefault(reference.path("reference").asText(), mapper.missingNode());
     }
 
-    private static String name(JsonNode person) {
-        JsonNode n = person.path("name").path(0);
+    /** Of several names, the one that is good today: viewer.js has the same rule (current), so that the list and the record agree. */
+    private JsonNode current(JsonNode names) {
+        String today = LocalDate.now(clock).toString();
+        List<JsonNode> good = new ArrayList<>();
+        for (JsonNode n : names) {
+            String start = day(n.path("period").path("start"));
+            String end = day(n.path("period").path("end"));
+            if (!Set.of("old", "maiden").contains(n.path("use").asText()) && (end.isEmpty() || end.compareTo(today.substring(0, end.length())) >= 0)
+                    && start.compareTo(today.substring(0, start.length())) <= 0) {
+                good.add(n);
+            }
+        }
+        return good.stream().filter(n -> !Set.of("temp", "anonymous", "nickname").contains(n.path("use").asText())).findFirst()
+                .orElse(good.isEmpty() ? names.path(0) : good.get(0));
+    }
+
+    private static String day(JsonNode time) {
+        String said = time.asText();
+        return said.substring(0, Math.min(10, said.length()));
+    }
+
+    private String name(JsonNode person) {
+        JsonNode n = current(person.path("name"));
         List<String> words = new ArrayList<>();
         n.path("prefix").forEach(p -> words.add(p.asText()));
         n.path("given").forEach(g -> words.add(g.asText()));

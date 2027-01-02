@@ -2,6 +2,13 @@
 
 The slice-by-slice record of what was built, newest first, with what was checked and what was not at the time. [`CURRENT_STATE.md`](CURRENT_STATE.md) is the summary; read that first. Entries describe the state when they were written: where one says "not merged" or "not deployed", check `CURRENT_STATE.md` and the git history for what is true now.
 
+## The bridge that follows HL7's published guides (`deploy/`, `facade/`; 2027-01-02)
+- **Pin:** the bridge is at its pull request 94. It takes its codes from HL7's own files. What the guides leave open is in its [page for their authors](https://github.com/lp-digitalhealth/ode-360x-adapter/blob/main/spec/mapping/for-the-authors.md).
+- **Changed:** from a C-CDA, the bridge now sends every name, address and phone of the patient, with the old ones marked. The worklist and the record show the one that is good today. If there is no current phone or address, the page says so.
+- **Confidential:** an address that the sender marks as confidential is not in the patient's data. It still stands in the original document on the FHIR server.
+- **Before this, without an entry of their own:** the 360X bridge is connected to the FHIR server (pull request 211, 2026-12-30), the dentist sees and accepts a referral that came through it (215, 2027-01-01), and an HL7 v2 message alone reaches the dentist (217, 2027-01-02).
+- **Checked:** the browser check of the dentist's side with the real bridge. Not deployed.
+
 ## UC04a's images, and its result on the page (`facade/`, `docs/`; 2026-12-29)
 - **Pins:** all data pins are `ohia-test-data` commit `b8ae5b8` (its pull requests 159 and 161). Load UC04a again after an update.
 - **Data:** the two photos of Sarah Okonkwo's referral are real sample photographs, no longer 8 by 8 pixels.
