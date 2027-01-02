@@ -82,7 +82,7 @@ class BridgeReferralsTest {
 
     static String others() {
         return ("{'resourceType':'ServiceRequest','id':'8','code':{'text':'Oral evaluation'},'occurrencePeriod':{'end':'2027-02-16'},'subject':{'reference':'Patient/2'},'requester':{'reference':'PractitionerRole/5'},'replaces':[{'reference':'ServiceRequest/1'}],'reasonReference':[{'reference':'Condition/10'}]};"
-                + "{'resourceType':'Patient','id':'2','name':[{'given':['Angela'],'family':'Brooks'}]};{'resourceType':'PractitionerRole','id':'5','practitioner':{'reference':'Practitioner/6'},'organization':{'reference':'Organization/4'}};"
+                + "{'resourceType':'Patient','id':'2','name':[{'use':'old','given':['Angela'],'family':'Miller'},{'given':['Ann'],'family':'Ended','period':{'end':'2010'}},{'given':['Ann'],'family':'Later','period':{'start':'2999-01'}},{'use':'anonymous','family':'Doe'},{'given':['Angela'],'family':'Brooks','period':{'start':'2010'}}]};{'resourceType':'PractitionerRole','id':'5','practitioner':{'reference':'Practitioner/6'},'organization':{'reference':'Organization/4'}};"
                 + "{'resourceType':'Practitioner','id':'6','name':[{'prefix':['Dr.'],'given':['Helen'],'family':'Voss'}]};{'resourceType':'Organization','id':'4','name':'Kidney Center'};{'resourceType':'Condition','id':'10','code':{'text':'Mine'}};"
                 + "{'resourceType':'Task','id':'70','status':'cancelled','focus':{'reference':'ServiceRequest/1'}};{'resourceType':'ServiceRequest','id':'1','reasonReference':[{'reference':'Condition/11'}]};{'resourceType':'Condition','id':'11','code':{'text':'Of the replaced one'}}").replace('\'', '"');
     }

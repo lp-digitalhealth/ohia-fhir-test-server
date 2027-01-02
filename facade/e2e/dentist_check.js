@@ -31,6 +31,7 @@ const { FACADE, API_TOKEN } = process.env;
   ok('the record opens with the patient, who asks, and the doctor\'s own words', ['Angela Brooks', '1968-09-12', 'Helen Voss', 'Oral evaluation before kidney transplant'].every(w => record.includes(w)), record.slice(0, 700));
   const contact = await p.locator('.patient-contact').first().innerText();
   ok('the address and the phone are those of today, not the old ones that the note gives first', /\d/.test(contact) && !/Old Road|Oldtown|555-0100/.test(contact), contact);
+  ok('and so is the name', !record.includes('Miller') && !line.includes('Miller'), record.slice(0, 200));
   ok('it offers no exchange record, which a referral from the bridge does not have', !(await p.locator('#chart-to-exchange').count()));
   ok('the doctor\'s notes stand on the first tab, with the bleeding risk', (await p.locator('#bridge-doctor-notes').innerText()).includes('bleeding risk before any extraction'));
   ok('and what the bridge could not read: no date, no insurance', /no date to be seen by[^]*no insurance/.test(await p.locator('#bridge-notes').innerText()) && !record.includes('Referral, insurance'));
