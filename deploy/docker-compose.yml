@@ -101,12 +101,12 @@ services:
       # "nobody registered" rather than Docker creating a directory in its place.
       - ../facade/config:/config:ro
 
-  # The 360X bridge (ode-360x-adapter, Python): takes a referral at /360x/inbound, as a 360X package or a C-CDA alone, and stores it on
-  # the FHIR server above. Built from a PINNED commit, after version 1.0.1: the first that keeps the dentist's answers for the practice; bump it deliberately. Only
+  # The 360X bridge (ode-360x-adapter, Python): takes a referral at /360x/inbound, as a 360X package, a C-CDA alone or an HL7 v2 message alone, and stores it on
+  # the FHIR server above. Built from a PINNED commit, after version 1.0.1: the first that takes an HL7 v2 message alone; bump it deliberately. Only
   # /360x/inbound and /360x/outbox/{number} are reachable, through Caddy. The bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#920e0938e96eb2c92c33536acf85d2a370f7bc9a}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#6ac31fcf751fc0b804b74205fae91ec9d7b26595}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped

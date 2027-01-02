@@ -354,7 +354,7 @@ Listed so you can recognise them. They load the pinned test data, trigger sends,
 | `POST /ode/admin/load-sample`, `POST /ode/admin/load-sample-pa` | Put this server's own sample referral or prior-authorization request on the receiving side. |
 | `POST /ode/admin/route-sample` | Send the UC03 sample through the HIE seat. |
 | `POST /ode/send*`, `/ode/sends*`, `/ode/manifests*`, `/ode/clients`, `/ode/package*` | See section 3. |
-| `POST /360x/inbound` | The 360X bridge beside this server: takes a 360X package (`application/zip`) or a C-CDA alone (`application/xml`) and stores it on this FHIR server. Its own token. A separate service: see the `ode-360x-adapter` repository. |
+| `POST /360x/inbound` | The 360X bridge beside this server: takes a 360X package (`application/zip`), a C-CDA alone (`application/xml`) or an HL7 v2 message alone (`application/hl7-v2`) and stores it on this FHIR server. Its own token. A separate service: see the `ode-360x-adapter` repository. |
 | `GET /ode/story/uc03`, `/ode/story/uc03/steps/{n}`, `/ode/practice/uc07/record`, `/ode/practice/uc03/record`, `/ode/hie/sample`, `/ode/payer/plans`, `/ode/payer/assignments`, `/ode/payer/prior-authorizations*` | Read-only views the organizer's web page uses. |
 
 Organizer guides: [ONBOARDING_TESTERS.md](../setup-and-operations/ONBOARDING_TESTERS.md) and [TOUR_OF_THE_PAGE.md](../setup-and-operations/TOUR_OF_THE_PAGE.md). Installing the server: [deploy/README.md](../../deploy/README.md).
