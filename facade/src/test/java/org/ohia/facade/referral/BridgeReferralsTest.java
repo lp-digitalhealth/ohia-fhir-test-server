@@ -81,7 +81,7 @@ class BridgeReferralsTest {
     }
 
     static String others() {
-        return ("{'resourceType':'ServiceRequest','id':'8','code':{'text':'Oral evaluation'},'occurrencePeriod':{'end':'2027-02-16'},'subject':{'reference':'Patient/2'},'requester':{'reference':'PractitionerRole/5'},'reasonReference':[{'reference':'Condition/10'}]};"
+        return ("{'resourceType':'ServiceRequest','id':'8','code':{'text':'Oral evaluation'},'occurrencePeriod':{'end':'2027-02-16'},'subject':{'reference':'Patient/2'},'requester':{'reference':'PractitionerRole/5'},'replaces':[{'reference':'ServiceRequest/1'}],'reasonReference':[{'reference':'Condition/10'}]};"
                 + "{'resourceType':'Patient','id':'2','name':[{'given':['Angela'],'family':'Brooks'}]};{'resourceType':'PractitionerRole','id':'5','practitioner':{'reference':'Practitioner/6'},'organization':{'reference':'Organization/4'}};"
                 + "{'resourceType':'Practitioner','id':'6','name':[{'prefix':['Dr.'],'given':['Helen'],'family':'Voss'}]};{'resourceType':'Organization','id':'4','name':'Kidney Center'};{'resourceType':'Condition','id':'10','code':{'text':'Mine'}};"
                 + "{'resourceType':'Task','id':'70','status':'cancelled','focus':{'reference':'ServiceRequest/1'}};{'resourceType':'ServiceRequest','id':'1','reasonReference':[{'reference':'Condition/11'}]};{'resourceType':'Condition','id':'11','code':{'text':'Of the replaced one'}}").replace('\'', '"');
@@ -214,6 +214,16 @@ class BridgeReferralsTest {
         accept().andExpect(status().isOk());
         assertEquals("accepted", task.path("status").asText());
         assertFalse(calls.contains("POST /ode/task-event"), calls.toString());       // the doctor gets one answer, not two
+        // the same when the doctor, who has the answer, asks to cancel before it is repaired
+        task.put("status", "requested");
+        episode.put("cancellation", "requested");
+        accept().andExpect(status().isOk());
+        assertEquals("accepted", task.path("status").asText());
+        for (String closed : List.of("closing", "confirmed")) {
+            task.put("status", "requested");
+            episode.put("cancellation", closed);
+            accept().andExpect(status().isConflict());
+        }
     }
 
     @Test

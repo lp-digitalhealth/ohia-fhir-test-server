@@ -96,8 +96,16 @@ public class BridgeReferrals {
     }
 
     private static void follow(JsonNode resource, String key, Map<String, JsonNode> found, Map<String, JsonNode> own) {
-        if (own.putIfAbsent(key, resource) == null) {
-            resource.findValuesAsText("reference").stream().filter(found::containsKey).forEach(next -> follow(found.get(next), next, found, own));
+        if (own.putIfAbsent(key, resource) != null) {
+            return;
+        }
+        boolean task = key.startsWith("Task/");
+        for (String next : resource.findValuesAsText("reference")) {
+            // One Task leads to one request. Any other, such as the one that this request replaces, is another referral.
+            boolean another = next.startsWith("Task/") || next.startsWith("ServiceRequest/") && !(task && next.equals(resource.path("focus").path("reference").asText()));
+            if (!another && found.containsKey(next)) {
+                follow(found.get(next), next, found, own);
+            }
         }
     }
 
@@ -144,13 +152,16 @@ public class BridgeReferrals {
     private static String whyNot(JsonNode held, JsonNode task) {
         String status = task.path("status").asText();
         boolean told = held.path("accepted").asBoolean();
-        if (!held.path("cancellation").asText("").isEmpty()) {          // JSON null reads as ""
-            return "The practice asked to cancel this referral.";
-        }
         if (told && "accepted".equals(status)) {
             return "This referral is already accepted.";
         }
-        if (TO_ACCEPT.contains(status) && (told || "requested".equals(held.path("status").asText())) || !told && "accepted".equals(status)) {
+        if (told && TO_ACCEPT.contains(status) && !Set.of("closing", "confirmed").contains(held.path("cancellation").asText(""))) {
+            return null;          // the doctor was told, and only the Task is left: also if the practice asked to cancel since
+        }
+        if (!held.path("cancellation").asText("").isEmpty()) {          // JSON null reads as ""
+            return "The practice asked to cancel this referral.";
+        }
+        if (TO_ACCEPT.contains(status) && "requested".equals(held.path("status").asText()) || !told && "accepted".equals(status)) {
             return null;
         }
         return "This referral can not be accepted any more: it is " + status + ".";

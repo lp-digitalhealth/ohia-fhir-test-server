@@ -1265,7 +1265,9 @@
 
   function loadBridgeInbox() {
     var host = $('bridge-inbox');
+    var asked = token;
     return getJson('/ode/bridge/referrals').then(function (got) {
+      if (token !== asked) { return; }        // the token was forgotten meanwhile
       clear(host);
       if (!got.referrals.length) { return; }
       host.appendChild(el('p', got.referrals.length + ' through the 360X bridge, newest first', 'work-count'));
@@ -1507,10 +1509,11 @@
 
   function openChart(receiptId) {
     say('Opening the record...');
+    openReceipt = receiptId;
     Promise.all([
       api('/ode/receipts/' + encodeURIComponent(receiptId)).then(function (r) { return r.json(); }),
       payloadOf(receiptId)
-    ]).then(function (got) { renderChart(got[0], got[1]); say(''); }).catch(function (e) { say(e.message, true); });
+    ]).then(function (got) { if (openReceipt === receiptId) { renderChart(got[0], got[1]); say(''); } }).catch(function (e) { say(e.message, true); });
   }
 
   function field(host, label, value) {
