@@ -106,7 +106,7 @@ services:
   # /360x/inbound and /360x/outbox/{number} are reachable, through Caddy. The bridge checks its own token: without BRIDGE_TOKEN it refuses every push.
   bridge:
     build:
-      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#eeb0dbdd1b04cf080ba0ea7b1efa3ab73d798d93}
+      context: ${BRIDGE_CONTEXT:-https://github.com/lp-digitalhealth/ode-360x-adapter.git#6ec7e10a6b3772bc8447ef6bc4cf4dd77794eeaa}
       dockerfile: docker/Dockerfile.python
     image: ode-360x-bridge:local
     restart: unless-stopped
