@@ -75,7 +75,7 @@ HL7's validator is not part of the tester. The bridge's build runs it.
 | Decision | When |
 |---|---|
 | The packages are published on the bridge repository's GitHub releases. Not in the public registry (PyPI) | 2026-12-27 |
-| Sprint 6 is the bridge only. DICOM is [sprint 7](SPRINT_7_PLAN.md), ICD-10 codes are [sprint 8](SPRINT_8_PLAN.md) | 2026-12-27 |
+| Sprint 6 is the bridge only. DICOM is [sprint 8 (was 7)](SPRINT_8_PLAN.md), ICD-10 codes are [sprint 9 (was 8)](SPRINT_9_PLAN.md) | 2026-12-27 |
 | No new test data. The tester loads, and reloads, the use cases from `ohia-test-data` | 2026-12-27 |
 | `ohia-facade-tester` is extended; no separate test kit | 2026-12-27 |
 | The tester can also load the use cases into a team's own FHIR server | 2026-12-27 |
