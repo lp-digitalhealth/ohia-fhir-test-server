@@ -677,10 +677,19 @@
   function all(idx, type) { return idx.byType[type] || []; }
   function resolve(idx, reference) { return idx.byRef[refKey(obj(reference).reference)] || null; }
 
+  // Of several addresses, phones or names: the first that is still good. One marked old, or whose time is over, is never shown as today's.
+  function current(list) {
+    var today = new Date().toISOString();
+    return arr(list).filter(function (x) {
+      var end = str(obj(obj(x).period).end).slice(0, 10);
+      return ['old', 'maiden'].indexOf(str(obj(x).use)) < 0 && !(end && end < today.slice(0, end.length));
+    })[0];
+  }
+
   function personName(r) {
     var n = obj(r).name;
     if (typeof n === 'string') { return n; }
-    var first = obj(arr(n)[0]);
+    var first = obj(current(n) || arr(n)[0]);
     if (str(first.text)) { return first.text; }
     return arr(first.given).map(str).concat([str(first.family)]).filter(Boolean).join(' ');
   }
@@ -776,8 +785,8 @@
       subscriber: display(idx, coverage.subscriber),
       relationship: concept(coverage.relationship),
       group: arr(coverage['class']).filter(function (c) { return str(obj(arr(obj(obj(c).type).coding)[0]).code) === 'group'; }).map(function (c) { return str(obj(c).value); })[0] || '',
-      phone: arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }).map(function (t) { return str(obj(t).value); })[0] || '',
-      address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(arr(patient.address)[0]))),
+      phone: str(obj(current(arr(patient.telecom).filter(function (t) { return str(obj(t).system) === 'phone'; }))).value),
+      address: (function (a) { return arr(a.line).map(str).concat([str(a.city), str(a.state), str(a.postalCode)]).filter(Boolean).join(', '); }(obj(current(patient.address)))),
       toPracticeNpi: (function (org) { return arr(obj(org).identifier).filter(function (i) { return str(obj(i).system) === 'http://hl7.org/fhir/sid/us-npi'; }).map(function (i) { return str(obj(i).value); })[0] || ''; }(
         (function (target) { return target && target.resourceType === 'PractitionerRole' ? resolve(idx, target.organization) : target; }(resolve(idx, arr(sr.performer)[0]))))),
       toothNumbers: toothNumbers(sr.bodySite).concat(toothNumbers(firstProblem.bodySite)),

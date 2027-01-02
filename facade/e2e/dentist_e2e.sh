@@ -30,8 +30,10 @@ up "$FACADE/internal/health" "$WORK/facade.log"
 
 new() { python3 -c 'import secrets; print("REF-" + secrets.token_hex(4).upper())'; }
 ONE=$(new); TWO=$(new); THREE=$(new)
+# Both notes give an address and a phone first that are no longer good: the page must not show them.
+OLD='<addr use="BAD"><streetAddressLine>1 Old Road</streetAddressLine><city>Oldtown</city></addr><telecom use="BAD" value="tel:+1-999-555-0100"/>'
 for number in "$TWO" "$ONE"; do
-  sed "s/REF-2027-008/$number/g" "$HERE/../src/test/resources/uc08-kidney/01-request-coded/document.xml" |
+  sed -e "s/REF-2027-008/$number/g" -e "0,/<addr/s|<addr|$OLD<addr|" "$HERE/../src/test/resources/uc08-kidney/01-request-coded/document.xml" |
     curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $BRIDGE_TOKEN" -H 'Content-Type: application/xml' --data-binary @- "$BRIDGE/360x/inbound"
 done
 sed "s/REF-2027-008/$THREE/g" "$HERE/../src/test/resources/uc08-kidney/01-request-coded/message.hl7" |
